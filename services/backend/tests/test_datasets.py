@@ -1,5 +1,6 @@
 """Dataset states: available, cached, stale after a provider failure, failed, unavailable."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -7,11 +8,19 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from fishingrpt.api.caching import cache_control
 from fishingrpt.api.main import app
 from fishingrpt.api.routes.locations import get_service
 from fishingrpt.cache import CacheKey, LocalCache
 from fishingrpt.locations import get_spot
-from fishingrpt.models import TideCurve, TideData, TideEvent
+from fishingrpt.models import (
+    DatasetAvailable,
+    DatasetMeta,
+    DatasetUnavailable,
+    TideCurve,
+    TideData,
+    TideEvent,
+)
 from fishingrpt.providers import ProviderError
 from fishingrpt.services.datasets import DatasetFailedError, DatasetService
 
@@ -153,3 +162,53 @@ async def test_unreadable_cache_entry_is_a_miss(
     await service.cache.set(CacheKey("tides", spot.id), {"data": {"old": "format"}}, 60)
     result = await service.tides(spot)
     assert result.status == "available" and coops.calls == 1
+
+
+async def test_spots_on_the_same_station_share_one_provider_call(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, _ = setup
+    oceanfront, pier = (
+        get_spot("virginia-beach-oceanfront"),
+        get_spot("virginia-beach-fishing-pier"),
+    )
+    assert oceanfront and pier
+    a, b = await service.tides(oceanfront), await service.tides(pier)
+    assert a.status == b.status == "available"
+    assert a.meta.sources[0].station_id == b.meta.sources[0].station_id
+    assert coops.calls == 1
+
+
+async def test_concurrent_requests_build_once(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, _ = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    results = await asyncio.gather(*(service.tides(spot) for _ in range(4)))
+    assert all(r.status == "available" for r in results)
+    assert coops.calls == 1
+
+
+def test_responses_carry_cache_control(client: Any) -> None:
+    http, _ = client
+    fresh = http.get("/v1/locations/rudee-inlet/tides")
+    assert fresh.headers["cache-control"] == "public, max-age=900, stale-while-revalidate=60"
+
+
+def test_cache_control_follows_the_dataset_state() -> None:
+    meta = DatasetMeta(fetched_at=NOW, expires_at=NOW + timedelta(minutes=5), sources=[])
+    data = TideData(curve=TideCurve(start=NOW, interval_minutes=10, heights_m=[]), events=[])
+    available = DatasetAvailable[TideData](status="available", meta=meta, data=data)
+    stale = DatasetAvailable[TideData](status="stale", meta=meta, data=data)
+    assert cache_control(available, NOW) == "public, max-age=300, stale-while-revalidate=60"
+    assert cache_control(available, NOW + timedelta(hours=1)).startswith("public, max-age=0,")
+    assert cache_control(stale, NOW) == "public, max-age=60"
+    assert cache_control(DatasetUnavailable(reason="none"), NOW) == "public, max-age=3600"
+
+
+def test_api_asks_crawlers_to_stay_away(client: Any) -> None:
+    http, _ = client
+    response = http.get("/robots.txt")
+    assert response.status_code == 200
+    assert "Disallow: /" in response.text

@@ -17,3 +17,7 @@ github_repository = "khang1999/fishingrpt"
 # Lambda configuration
 lambda_memory  = 512
 lambda_timeout = 30
+
+# Cap concurrent Lambda executions once the account concurrency quota is above 10
+# (Service Quotas > AWS Lambda > Concurrent executions); until then leave it unset.
+# lambda_reserved_concurrency = 20

@@ -120,6 +120,8 @@ resource "aws_lambda_function" "api" {
   runtime       = "python3.12"
   memory_size   = var.lambda_memory
   timeout       = var.lambda_timeout
+  # Caps cost and provider load if a crawler or bot floods the API; -1 leaves it unreserved
+  reserved_concurrent_executions = var.lambda_reserved_concurrency
 
   # Use placeholder initially, deploy script updates the actual code
   filename         = data.archive_file.lambda_placeholder.output_path
@@ -154,8 +156,8 @@ resource "aws_apigatewayv2_api" "main" {
 
   cors_configuration {
     allow_origins = ["*"]
-    allow_methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
-    allow_headers = ["*"]
+    allow_methods = ["GET", "OPTIONS"]
+    allow_headers = ["accept"]
     max_age       = 86400
   }
 
@@ -170,9 +172,11 @@ resource "aws_apigatewayv2_stage" "default" {
   name        = "$default"
   auto_deploy = true
 
+  # Account-wide request limit for the API. Each report page makes four requests,
+  # and repeat requests are absorbed by the S3 dataset cache and Cache-Control.
   default_route_settings {
-    throttling_burst_limit = 1000
-    throttling_rate_limit  = 500
+    throttling_burst_limit = var.throttle_burst
+    throttling_rate_limit  = var.throttle_rate
   }
 }
 

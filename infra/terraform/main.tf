@@ -58,6 +58,10 @@ module "api" {
   certificate_arn = var.certificate_arn
   lambda_memory   = var.lambda_memory
   lambda_timeout  = var.lambda_timeout
+
+  lambda_reserved_concurrency = var.lambda_reserved_concurrency
+  throttle_rate               = var.api_throttle_rate
+  throttle_burst              = var.api_throttle_burst
 }
 
 # Role for the scheduled site rebuild in GitHub Actions; created only where

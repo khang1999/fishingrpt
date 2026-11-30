@@ -39,14 +39,19 @@ from fishingrpt.providers.astronomy import build_astronomy
 from fishingrpt.providers.ndbc import BuoyObservation, NdbcProvider
 from fishingrpt.providers.noaa import CoopsProvider
 from fishingrpt.providers.nws import NwsProvider, daily_from_hourly, hourly_from_grid
+from fishingrpt.services.memo import AsyncMemo
 
 T = TypeVar("T", bound=BaseModel)
+R = TypeVar("R")
 
 # Farther than this, a station is labeled as nearby rather than at the spot
 AT_SPOT_KM = 2.0
 # Buoy observations older than this are not shown as current conditions
 MAX_OBSERVATION_AGE = timedelta(hours=6)
 RECENT_TEMPERATURES = timedelta(hours=24)
+# How long a provider result is reused for other spots on the same station. Short, so
+# a dataset built from a shared result is never much older than its fetch time says.
+SHARED_RESULT_SECONDS = 600
 
 
 class DatasetFailedError(Exception):
@@ -103,15 +108,33 @@ class DatasetService:
         ndbc: NdbcProvider | None = None,
         nws: NwsProvider | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        memo: AsyncMemo | None = None,
     ) -> None:
         self.cache = cache
         self.coops = coops or CoopsProvider()
         self.ndbc = ndbc or NdbcProvider()
         self.nws = nws or NwsProvider()
         self.clock = clock
+        self.memo = memo or AsyncMemo()
         self.settings = get_settings()
 
+    async def _shared(self, key: tuple[object, ...], fetch: Callable[[], Awaitable[R]]) -> R:
+        return await self.memo.get(key, SHARED_RESULT_SECONDS, fetch)
+
     async def _load(
+        self,
+        name: str,
+        spot: Spot,
+        ttl: int,
+        model: type[T],
+        build: Callable[[Window], Awaitable[tuple[T, list[DataSource]]]],
+    ) -> DatasetAvailable[T]:
+        # Concurrent requests for the same dataset share one cache read and build
+        return await self.memo.get(
+            ("dataset", name, spot.id), 0, lambda: self._load_once(name, spot, ttl, model, build)
+        )
+
+    async def _load_once(
         self,
         name: str,
         spot: Spot,
@@ -168,7 +191,10 @@ class DatasetService:
             )
 
         async def build(w: Window) -> tuple[TideData, list[DataSource]]:
-            data = await self.coops.tides(station.id, w.start, w.end)
+            data = await self._shared(
+                ("coops-tides", station.id, w.start, w.end),
+                lambda: self.coops.tides(station.id, w.start, w.end),
+            )
             return data, [station_source("NOAA CO-OPS", station, "predicted")]
 
         return await self._load("tides", spot, self.settings.ttl_tides, TideData, build)
@@ -199,7 +225,10 @@ class DatasetService:
             )
 
         async def build(w: Window) -> tuple[WeatherData, list[DataSource]]:
-            props = await self.nws.gridpoint(grid.office, grid.grid_x, grid.grid_y)
+            props = await self._shared(
+                ("nws-gridpoint", grid.office, grid.grid_x, grid.grid_y),
+                lambda: self.nws.gridpoint(grid.office, grid.grid_x, grid.grid_y),
+            )
             hourly = hourly_from_grid(props, w.start, w.end)
             if not hourly:
                 raise ProviderError(self.nws.name, "the forecast has no hourly values")
@@ -226,13 +255,14 @@ class DatasetService:
 
         async def build(w: Window) -> tuple[WaterData, list[DataSource]]:
             now = self.clock()
-            buoys: dict[str, list[BuoyObservation]] = {}
             failures: list[ProviderError] = []
 
+            # Temperature and waves often come from the same buoy, shared by nearby spots
             async def buoy(station_id: str) -> list[BuoyObservation]:
-                if station_id not in buoys:
-                    buoys[station_id] = await self.ndbc.observations(station_id)
-                return buoys[station_id]
+                return await self._shared(
+                    ("ndbc-observations", station_id),
+                    lambda: self.ndbc.observations(station_id),
+                )
 
             async def attempt[R](part: Callable[[], Awaitable[R | None]]) -> R | None:
                 # One failing station leaves the other water measurements in place
@@ -250,11 +280,11 @@ class DatasetService:
                     readings = hourly_readings(await buoy(station.id), now)
                     provider = "NOAA NDBC"
                 else:
-                    readings = [
-                        r
-                        for r in await self.coops.water_temperature(station.id)
-                        if now - r.time <= RECENT_TEMPERATURES
-                    ]
+                    recorded = await self._shared(
+                        ("coops-water-temperature", station.id),
+                        lambda: self.coops.water_temperature(station.id),
+                    )
+                    readings = [r for r in recorded if now - r.time <= RECENT_TEMPERATURES]
                     provider = "NOAA CO-OPS"
                 if not readings or now - readings[-1].time > MAX_OBSERVATION_AGE:
                     return None
@@ -272,7 +302,10 @@ class DatasetService:
                 station = stations.currents
                 if station is None:
                     return None
-                events = await self.coops.currents(station.id, station.bin, w.start, w.end)
+                events = await self._shared(
+                    ("coops-currents", station.id, station.bin, w.start, w.end),
+                    lambda: self.coops.currents(station.id, station.bin, w.start, w.end),
+                )
                 return TidalCurrents(
                     source=station_source("NOAA CO-OPS", station, "predicted"), events=events
                 )

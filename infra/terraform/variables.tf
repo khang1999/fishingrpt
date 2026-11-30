@@ -56,3 +56,21 @@ variable "lambda_timeout" {
   type        = number
   default     = 30
 }
+
+variable "lambda_reserved_concurrency" {
+  description = "Reserved concurrent executions for the API Lambda; -1 for unreserved. AWS requires 10 unreserved per account, so new accounts (limit 10) must stay at -1 until the quota is raised."
+  type        = number
+  default     = -1
+}
+
+variable "api_throttle_rate" {
+  description = "Steady-state API requests per second"
+  type        = number
+  default     = 50
+}
+
+variable "api_throttle_burst" {
+  description = "API request burst capacity"
+  type        = number
+  default     = 100
+}
