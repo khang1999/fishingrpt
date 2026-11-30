@@ -10,8 +10,8 @@
 #   ./deploy.sh site <stage> # Rebuild and upload only the static site (daily rebuild)
 #
 # Prerequisites for staging/prod:
-#   - AWS CLI profile "fishingrpt"
-#   - Terraform state backend bootstrapped and enabled (see infra/README.md)
+#   - AWS CLI profile "khangnguyen" (the shared account; see infra/README.md)
+#   - Account baseline applied and the state backend enabled (see infra/README.md)
 #
 # Site mode reads SITE_BUCKET, DISTRIBUTION_ID, API_URL and SITE_URL from the
 # environment when set, falling back to Terraform outputs. CI sets
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-AWS_PROFILE="${FISHINGRPT_AWS_PROFILE-fishingrpt}"
+AWS_PROFILE="${FISHINGRPT_AWS_PROFILE-khangnguyen}"
 PROFILE_ARGS=()
 [ -n "$AWS_PROFILE" ] && PROFILE_ARGS=(--profile "$AWS_PROFILE")
 REGION="us-east-1"
@@ -38,7 +38,7 @@ tf_output() {
 
 # Each stage keeps its own state file in the shared backend bucket
 tf_init() {
-    terraform -chdir="$TF_DIR" init -input=false -reconfigure -backend-config="key=$1/terraform.tfstate"
+    terraform -chdir="$TF_DIR" init -input=false -reconfigure -backend-config="key=fishingrpt/$1/terraform.tfstate"
 }
 
 build_lambda() {
@@ -53,7 +53,7 @@ require_remote_state() {
     # Refuse to deploy with local state, which would be lost or diverge.
     if ! grep -qE '^[[:space:]]*backend "s3"' "$TF_DIR/main.tf"; then
         echo "❌ Terraform remote state is not enabled."
-        echo "   Run infra/terraform/backend-bootstrap, then uncomment the backend \"s3\" block"
+        echo "   Apply infra/terraform/account-baseline, then uncomment the backend \"s3\" block"
         echo "   in infra/terraform/main.tf and run 'terraform init -migrate-state'."
         echo "   See infra/README.md."
         exit 1

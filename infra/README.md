@@ -17,47 +17,80 @@ Terraform configuration for AWS deployment.
 └─────────────────┘     └─────────────────┘
 ```
 
+## The shared AWS account
+
+Fishing Report is deployed to the `khangnguyen` AWS account, which also hosts other projects.
+The conventions that keep projects apart:
+
+- **Names.** Every resource is prefixed `fishingrpt-<stage>-` and tagged `Project=fishingrpt`
+  (`Project=shared` for the baseline), so cost reports and the console filter cleanly by project.
+- **State.** One shared bucket and lock table, one key per project and stage:
+  `fishingrpt/staging/terraform.tfstate`, `fishingrpt/prod/terraform.tfstate`. Another project
+  uses its own prefix, e.g. `otherproject/prod/terraform.tfstate`.
+- **Account guard.** The AWS provider has `allowed_account_ids`, so a wrong `--profile` (this
+  machine also has `macropuzzles`, a different account) fails instead of deploying there.
+- **GitHub Actions.** The account has one OIDC provider, created by the baseline. Each project
+  creates its own deploy role that trusts it, scoped to that project's repository and resources.
+- **Access.** Day-to-day deploys should use an IAM user or role limited to this project's
+  resources, not the account's administrator credentials (see "Credentials" below).
+
 ## Prerequisites
 
-1. AWS CLI configured with profile `fishingrpt`
+1. AWS CLI profile `khangnguyen` (`aws configure --profile khangnguyen`), then check it:
+   `aws sts get-caller-identity --profile khangnguyen`. The `Account` it prints is the value for
+   `aws_account_id`.
 2. Terraform >= 1.5.0
 3. Domain `fishingrpt.com` configured in Route 53 (for production)
 
 ## First-time setup
 
-### 1. Bootstrap Terraform state backend
+### 1. Apply the account baseline (once per account, not per project)
+
+Creates the shared state bucket and lock table, the GitHub OIDC provider and, optionally, a
+monthly cost alert. Use an administrator profile.
 
 ```bash
-cd infra/terraform/backend-bootstrap
+cd infra/terraform/account-baseline
 terraform init
-terraform apply
+terraform apply -var aws_account_id=<12-digit id> -var budget_email=you@example.com
 ```
+
+If this account's baseline already exists (another project applied it), skip this step and use
+its `state_bucket_name` output.
 
 ### 2. Enable remote state
 
-Uncomment the `backend "s3"` block in `infra/terraform/main.tf`:
+Set `aws_account_id` in `staging.tfvars` and `prod.tfvars`, then uncomment the `backend "s3"`
+block in `infra/terraform/main.tf` with the bucket name from step 1:
 
 ```hcl
 backend "s3" {
-  bucket         = "fishingrpt-terraform-state"
+  bucket         = "khangnguyen-terraform-state-<account id>"
   region         = "us-east-1"
-  dynamodb_table = "fishingrpt-terraform-locks"
+  dynamodb_table = "terraform-locks"
   encrypt        = true
-  profile        = "fishingrpt"
+  profile        = "khangnguyen"
 }
 ```
 
 ### 3. Initialize and apply
 
-Each stage has its own state file, selected with `-backend-config` when initializing.
-`deploy.sh` does this for you; by hand:
+Each project and stage has its own state file, selected with `-backend-config`. `deploy.sh`
+does this for you; by hand:
 
 ```bash
 cd infra/terraform
-terraform init -reconfigure -backend-config="key=staging/terraform.tfstate"
+terraform init -reconfigure -backend-config="key=fishingrpt/staging/terraform.tfstate"
 terraform plan -var-file=staging.tfvars
 terraform apply -var-file=staging.tfvars
 ```
+
+### Credentials
+
+`aws configure` stores keys in `~/.aws/credentials`, outside the repository; never put them in a
+`.env` file or commit them. Prefer an IAM user (or IAM Identity Center) over the root user, turn
+on MFA, and rotate keys you have pasted anywhere. Once the first deploy works, a deploy user
+limited to `fishingrpt-*` resources is a better daily credential than administrator access.
 
 ## Environments
 
@@ -107,8 +140,8 @@ morning by `.github/workflows/site-rebuild.yml`. It runs `./deploy.sh site prod`
 that can only sync the site bucket and invalidate its distribution; GitHub assumes it through
 OIDC, so no AWS keys are stored in GitHub.
 
-1. Apply prod (`./deploy.sh prod`). `github_repository` in `prod.tfvars` creates the GitHub OIDC
-   provider and the role.
+1. Apply prod (`./deploy.sh prod`). `github_repository` in `prod.tfvars` creates the deploy role,
+   which trusts the account baseline's GitHub OIDC provider.
 2. Add repository variables from the Terraform outputs: `SITE_DEPLOY_ROLE_ARN`
    (`site_deploy_role_arn`), `SITE_BUCKET`, `DISTRIBUTION_ID`, `API_URL` and `SITE_URL`.
 3. Run the workflow once from the Actions tab to check it.

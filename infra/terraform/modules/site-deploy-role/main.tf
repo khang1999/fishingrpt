@@ -3,12 +3,9 @@
 
 data "aws_caller_identity" "current" {}
 
-# One GitHub OIDC provider exists per AWS account; only the prod stage creates it
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
-  # AWS validates GitHub's certificate chain itself; the thumbprint is required but unused
-  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
+# One GitHub OIDC provider exists per AWS account; infra/terraform/account-baseline creates it
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
 }
 
 data "aws_iam_policy_document" "trust" {
@@ -16,7 +13,7 @@ data "aws_iam_policy_document" "trust" {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
     }
     condition {
       test     = "StringEquals"

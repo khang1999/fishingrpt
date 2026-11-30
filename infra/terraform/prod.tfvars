@@ -2,7 +2,10 @@
 
 environment = "prod"
 aws_region  = "us-east-1"
-aws_profile = "fishingrpt"
+aws_profile = "khangnguyen"
+
+# 12-digit ID of the shared AWS account (verify: aws sts get-caller-identity --profile khangnguyen)
+aws_account_id = "REPLACE_WITH_12_DIGIT_ACCOUNT_ID"
 
 # Domains - configure after DNS setup
 api_domain  = "api.fishingrpt.com"

@@ -14,22 +14,25 @@ terraform {
     }
   }
 
-  # State stored in S3 with DynamoDB locking
-  # Uncomment after running backend-bootstrap. The state key is set per stage by
-  # deploy.sh (-backend-config="key=<stage>/terraform.tfstate") so staging and prod
-  # never share state.
+  # State lives in the shared account's state bucket (created by ../account-baseline).
+  # Uncomment after applying the baseline, using its state_bucket_name output. The key is
+  # set per stage by deploy.sh (-backend-config="key=fishingrpt/<stage>/terraform.tfstate")
+  # so projects and stages never share state.
   # backend "s3" {
-  #   bucket         = "fishingrpt-terraform-state"
+  #   bucket         = "khangnguyen-terraform-state-<account id>"
   #   region         = "us-east-1"
-  #   dynamodb_table = "fishingrpt-terraform-locks"
+  #   dynamodb_table = "terraform-locks"
   #   encrypt        = true
-  #   profile        = "fishingrpt"
+  #   profile        = "khangnguyen"
   # }
 }
 
 provider "aws" {
   region  = var.aws_region
   profile = var.aws_profile
+  # Several projects share this account, and other profiles on this machine point at
+  # other accounts; never apply to the wrong one
+  allowed_account_ids = [var.aws_account_id]
 
   default_tags {
     tags = {

@@ -7,9 +7,18 @@ variable "aws_region" {
 }
 
 variable "aws_profile" {
-  description = "AWS CLI profile to use"
+  description = "AWS CLI profile to use; set per stage in the tfvars file"
   type        = string
-  default     = "fishingrpt"
+  default     = "khangnguyen"
+}
+
+variable "aws_account_id" {
+  description = "12-digit ID of the shared AWS account; Terraform refuses to run against any other account"
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
+    error_message = "aws_account_id must be exactly 12 digits."
+  }
 }
 
 variable "environment" {
@@ -40,7 +49,7 @@ variable "site_domain" {
 }
 
 variable "github_repository" {
-  description = "GitHub repository (owner/name) allowed to run the daily site rebuild; empty to skip the role"
+  description = "GitHub repository (owner/name) allowed to run the daily site rebuild; empty to skip the role. Needs the account baseline's OIDC provider."
   type        = string
   default     = ""
 }
