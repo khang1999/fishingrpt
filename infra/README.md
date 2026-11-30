@@ -5,17 +5,22 @@ Terraform configuration for AWS deployment.
 ## Architecture
 
 ```
-┌─────────────────┐     ┌─────────────────┐
-│   CloudFront    │     │  API Gateway    │
-│   (CDN + SSL)   │     │   (HTTP API)    │
-└────────┬────────┘     └────────┬────────┘
-         │                       │
-         ▼                       ▼
-┌─────────────────┐     ┌─────────────────┐
-│    S3 Bucket    │     │     Lambda      │
-│  (Next.js SSG)  │     │   (FastAPI)     │
-└─────────────────┘     └─────────────────┘
+                      ┌──────────────────────────────┐
+ visitors ───────────▶│  CloudFront (CDN + SSL)      │
+                      │  /*      static site         │
+                      │  /api/*  cached API          │
+                      └───────┬──────────────┬───────┘
+                              │              │ cache miss only
+                              ▼              ▼
+                     ┌─────────────┐  ┌─────────────┐   ┌─────────────┐
+                     │  S3 bucket  │  │ API Gateway │──▶│   Lambda    │──▶ NOAA, NWS, NDBC
+                     │ (Next.js)   │  │ (HTTP API)  │   │  (FastAPI)  │    (and an S3 cache)
+                     └─────────────┘  └─────────────┘   └─────────────┘
 ```
+
+The site calls the API at `<site>/api/v1/locations/<id>/<dataset>`, the same origin as the page.
+Most requests end at CloudFront. Only a cache miss reaches Lambda, and Lambda goes to the data
+providers only when its own dataset cache has expired.
 
 ## The shared AWS account
 
@@ -96,8 +101,8 @@ limited to `fishingrpt-*` resources is a better daily credential than administra
 
 | Environment | Site | API |
 |-------------|------|-----|
-| staging | CloudFront URL | API Gateway URL |
-| prod | fishingrpt.com | api.fishingrpt.com |
+| staging | CloudFront URL | CloudFront URL + `/api` |
+| prod | fishingrpt.com | fishingrpt.com/api |
 
 ## Custom domains
 
@@ -105,7 +110,8 @@ Before enabling custom domains:
 
 1. Create ACM certificate for `fishingrpt.com` and `*.fishingrpt.com`
 2. Update `certificate_arn` in `prod.tfvars`
-3. Update `site_domain` and `api_domain` in `prod.tfvars`
+3. Update `site_domain` in `prod.tfvars` (the API is served under `/api`, so it needs no domain
+   of its own)
 4. Apply and configure DNS records
 
 ## Deployment
@@ -115,9 +121,32 @@ Before enabling custom domains:
 ```
 
 This applies Terraform, uploads the Lambda code, builds the site with
-`NEXT_PUBLIC_FORECAST_API_URL` set to the deployed API, syncs it to S3 and invalidates
-CloudFront. It then checks that pages load, that `/about` redirects to `/about/`, and that
-a missing page returns 404.
+`NEXT_PUBLIC_FORECAST_API_URL` set to `<site>/api`, syncs it to S3 and invalidates
+CloudFront. It then checks that pages load, that `/about` redirects to `/about/`, that a
+missing page returns 404, and that the API answers through CloudFront.
+
+### API caching
+
+The `/api/*` behavior in `modules/frontend` puts the API behind the site's CloudFront cache.
+
+- **Cache key: the path.** A response depends only on the location and the dataset, both in the
+  path. Query strings, cookies and headers are neither forwarded nor part of the key, so
+  `?x=1` cannot create new cache entries or bypass the cache. If an endpoint ever takes a
+  parameter that changes its response, add it to the cache policy in the same change.
+- **Lifetime.** The API sets `Cache-Control` from each dataset's expiry (at most 15 minutes,
+  one minute after a failed provider refresh). The policy keeps any response for at least
+  30 seconds, so a burst at the moment of expiry is served from cache, and CloudFront sends
+  concurrent misses for the same URL to the origin once.
+- **Edge filter.** `modules/frontend/api-viewer-request.js` maps `/api/...` to the API's own
+  paths and answers every path that is not a location or one of its four datasets with 404 at
+  the edge, so made-up URLs never reach Lambda. Test it with
+  `node --test infra/terraform/modules/frontend/api-viewer-request.test.mjs`.
+- **Limits.** The API Gateway URL still works directly, uncached, behind a throttle
+  (`api_throttle_rate`, `api_throttle_burst`). Failed responses (5xx) are not cached for long.
+  CloudFront replaces a 403 or 404 from any origin with the site's HTML 404 page, which the
+  site treats as "could not be loaded" either way.
+- **Invalidation.** A deploy invalidates `/*`, which includes the API, so a new backend version
+  is never answered from old cached responses.
 
 ### Static site routing
 

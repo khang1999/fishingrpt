@@ -32,8 +32,18 @@ class HourlyWeather(CamelModel):
     wind_from_deg: float
 
 
+class DayCoverage(CamelModel):
+    """The hours a daily summary was computed from, so a partial day is not read as a full one."""
+
+    kind: Literal["full", "remaining"]
+    hours: int
+    starts_at: Instant
+    ends_at: Instant
+
+
 class DailyWeather(CamelModel):
     date: LocalDate
+    coverage: DayCoverage
     condition: WeatherCondition
     high_c: float
     low_c: float

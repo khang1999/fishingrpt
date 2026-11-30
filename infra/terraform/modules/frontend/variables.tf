@@ -14,3 +14,9 @@ variable "certificate_arn" {
   type        = string
   default     = ""
 }
+
+variable "api_origin_domain" {
+  description = "Domain of the API (API Gateway) to serve under /api/*; empty leaves the site without an API behavior"
+  type        = string
+  default     = ""
+}

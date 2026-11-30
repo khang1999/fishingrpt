@@ -143,8 +143,20 @@ export interface HourlyWeather {
   windFromDeg: number;
 }
 
+/**
+ * Which hours a daily summary covers. "remaining" is the rest of the current day, from
+ * the hour in progress; its highs, lows and maximums describe only those hours.
+ */
+export interface DayCoverage {
+  kind: "full" | "remaining";
+  hours: number;
+  startsAt: Instant;
+  endsAt: Instant;
+}
+
 export interface DailyWeather {
   date: LocalDate;
+  coverage: DayCoverage;
   condition: WeatherCondition;
   highC: number;
   lowC: number;

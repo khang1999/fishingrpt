@@ -37,7 +37,7 @@ variable "certificate_arn" {
 }
 
 variable "api_domain" {
-  description = "Custom domain for API Gateway (e.g., api.fishingrpt.com)"
+  description = "Custom domain for API Gateway. Leave empty: the site serves the API under /api through CloudFront"
   type        = string
   default     = ""
 }

@@ -107,6 +107,7 @@ describe("weather cells", () => {
     daily: [
       {
         date: "2026-11-30",
+        coverage: { kind: "full", hours: 24, startsAt: "2026-11-30T05:00:00Z", endsAt: "2026-12-01T05:00:00Z" },
         condition: "rain",
         highC: 11,
         lowC: 5,

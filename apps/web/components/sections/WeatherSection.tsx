@@ -3,6 +3,7 @@
 import { WeatherIcon } from "@/components/forecast/WeatherIcon";
 import { DataSourceLine } from "@/components/status/DataSourceLine";
 import { SectionMessage } from "@/components/status/SectionMessage";
+import { coverageNote, isRemainingDay } from "@/lib/forecast/coverage";
 import { astronomyFor, hourlyInRange, isDaylight } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { WEATHER_LABELS } from "@/lib/format/labels";
@@ -83,6 +84,15 @@ export function WeatherSection() {
                 <dl className="grid grid-cols-3 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-0 sm:divide-x sm:divide-rule">
                   <Stat label="Feels like" value={optional(current.feelsLikeC, (v) => formatTemperature(v, tu))} />
                   <Stat label="Precipitation" value={formatPercent(current.precipProbability)} />
+                  {isRemainingDay(daily) && (
+                    <>
+                      <Stat
+                        label={`Rest of today, ${coverageNote(daily, timeZone, timeFormat)}`}
+                        value={`${formatTemperatureValue(daily.lowC, tu)}–${formatTemperature(daily.highC, tu)}`}
+                      />
+                      <Stat label="Precipitation, rest of today" value={formatPercent(daily.precipProbabilityMax)} />
+                    </>
+                  )}
                   <Stat label="Cloud cover" value={optional(current.cloudCover, formatPercent)} />
                   <Stat label="Humidity" value={optional(current.humidity, formatPercent)} />
                   <Stat label="Pressure" value={optional(current.pressureHpa, (v) => formatPressure(v, pu))} />

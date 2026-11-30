@@ -31,7 +31,7 @@ jobs:
         working-directory: apps/web
         run: npx vitest run
       - name: CloudFront Function tests
-        run: node --test infra/terraform/modules/frontend/viewer-request.test.mjs
+        run: node --test infra/terraform/modules/frontend/*.test.mjs
       - name: Static build
         run: bun run build
 

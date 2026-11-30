@@ -233,7 +233,9 @@ class DatasetService:
             if not hourly:
                 raise ProviderError(self.nws.name, "the forecast has no hourly values")
             dates = [w.today + timedelta(days=i) for i in range(7)]
-            data = WeatherData(hourly=hourly, daily=daily_from_hourly(hourly, spot.timezone, dates))
+            data = WeatherData(
+                hourly=hourly, daily=daily_from_hourly(hourly, spot.timezone, dates, self.clock())
+            )
             source = DataSource(
                 provider="National Weather Service",
                 station_id=f"{grid.office} {grid.grid_x},{grid.grid_y}",

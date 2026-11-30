@@ -168,7 +168,7 @@ function Preview({ spot }: { spot: Spot }) {
                     )}
                   </Row>
                   <Row label="Weather">
-                    {hour && daily ? (
+                    {hour ? (
                       <span className="inline-flex items-center gap-1.5">
                         <WeatherIcon
                           condition={hour.condition}
@@ -177,7 +177,7 @@ function Preview({ spot }: { spot: Spot }) {
                         />
                         {formatTemperature(hour.temperatureC, temperatureUnit)}{" "}
                         {WEATHER_LABELS[hour.condition].toLowerCase()}
-                        <span className="text-ink-muted">· precip {formatPercent(daily.precipProbabilityMax)}</span>
+                        <span className="text-ink-muted">· precip {formatPercent(daily ? daily.precipProbabilityMax : hour.precipProbability)}</span>
                       </span>
                     ) : (
                       "—"

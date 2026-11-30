@@ -7,8 +7,8 @@ aws_profile = "khangnguyen"
 # 12-digit ID of the shared AWS account (verify: aws sts get-caller-identity --profile khangnguyen)
 aws_account_id = "991091355172"
 
-# Domains - configure after DNS setup
-api_domain  = "api.fishingrpt.com"
+# Domain - configure after DNS setup. The API is served from the same domain under /api
+# through CloudFront, so it needs no domain of its own (api_domain stays empty).
 site_domain = "fishingrpt.com"
 
 # SSL Certificate - create in ACM for fishingrpt.com and *.fishingrpt.com

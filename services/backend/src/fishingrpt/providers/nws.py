@@ -4,10 +4,10 @@ import math
 import re
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from fishingrpt.models import DailyWeather, HourlyWeather
+from fishingrpt.models import DailyWeather, DayCoverage, HourlyWeather
 from fishingrpt.models.weather import WeatherCondition
 from fishingrpt.providers.base import Provider
 
@@ -153,31 +153,65 @@ def mean_direction(degrees: list[float], weights: list[float]) -> float:
     return round(math.degrees(math.atan2(x, y))) % 360
 
 
-def daily_from_hourly(
-    hours: list[HourlyWeather], timezone: str, dates: list[date], min_hours: int = 18
-) -> list[DailyWeather]:
-    """Days need most of their hours forecast, or highs and lows would mislead."""
+def summarize_day(
+    day: list[HourlyWeather], d: date, kind: Literal["full", "remaining"]
+) -> DailyWeather:
+    gusts = [h.wind_gust_ms for h in day if h.wind_gust_ms is not None]
+    return DailyWeather(
+        date=d.isoformat(),
+        coverage=DayCoverage(
+            kind=kind,
+            hours=len(day),
+            starts_at=min(h.time for h in day),
+            ends_at=max(h.time for h in day) + HOUR,
+        ),
+        condition=max((h.condition for h in day), key=lambda c: SEVERITY[c]),
+        high_c=max(h.temperature_c for h in day),
+        low_c=min(h.temperature_c for h in day),
+        precip_probability_max=max(h.precip_probability for h in day),
+        wind_speed_max_ms=max(h.wind_speed_ms for h in day),
+        wind_gust_max_ms=max(gusts) if gusts else None,
+        prevailing_wind_from_deg=mean_direction(
+            [h.wind_from_deg for h in day], [h.wind_speed_ms for h in day]
+        ),
+    )
+
+
+def full_day_from_hourly(
+    hours: list[HourlyWeather], timezone: str, d: date, min_hours: int = 18
+) -> DailyWeather | None:
+    """A full day needs most of its hours forecast, or its highs and lows would mislead."""
     tz = ZoneInfo(timezone)
+    day = [h for h in hours if h.time.astimezone(tz).date() == d]
+    return summarize_day(day, d, "full") if len(day) >= min_hours else None
+
+
+def remaining_day_from_hourly(
+    hours: list[HourlyWeather], timezone: str, d: date, now: datetime, min_hours: int = 3
+) -> DailyWeather | None:
+    """The hours of `d` that are still ahead, for the day in progress.
+
+    This is a different summary from a full day: it covers only the hours from the current
+    one to the end of the local day, and says so in its coverage. Too few hours left, and
+    there is nothing useful to summarize.
+    """
+    tz = ZoneInfo(timezone)
+    day = [h for h in hours if h.time.astimezone(tz).date() == d and h.time + HOUR > now]
+    return summarize_day(day, d, "remaining") if len(day) >= min_hours else None
+
+
+def daily_from_hourly(
+    hours: list[HourlyWeather], timezone: str, dates: list[date], now: datetime
+) -> list[DailyWeather]:
+    """Full-day summaries, plus a remaining-day summary for today when it has no full one."""
+    today = now.astimezone(ZoneInfo(timezone)).date()
     days: list[DailyWeather] = []
     for d in dates:
-        day = [h for h in hours if h.time.astimezone(tz).date() == d]
-        if len(day) < min_hours:
-            continue
-        gusts = [h.wind_gust_ms for h in day if h.wind_gust_ms is not None]
-        days.append(
-            DailyWeather(
-                date=d.isoformat(),
-                condition=max((h.condition for h in day), key=lambda c: SEVERITY[c]),
-                high_c=max(h.temperature_c for h in day),
-                low_c=min(h.temperature_c for h in day),
-                precip_probability_max=max(h.precip_probability for h in day),
-                wind_speed_max_ms=max(h.wind_speed_ms for h in day),
-                wind_gust_max_ms=max(gusts) if gusts else None,
-                prevailing_wind_from_deg=mean_direction(
-                    [h.wind_from_deg for h in day], [h.wind_speed_ms for h in day]
-                ),
-            )
-        )
+        day = full_day_from_hourly(hours, timezone, d)
+        if day is None and d == today:
+            day = remaining_day_from_hourly(hours, timezone, d, now)
+        if day is not None:
+            days.append(day)
     return days
 
 

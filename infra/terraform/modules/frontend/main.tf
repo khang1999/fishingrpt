@@ -80,6 +80,62 @@ resource "aws_cloudfront_function" "viewer_request" {
 }
 
 # =====================================================
+# API BEHAVIOR: /api/* CACHED IN FRONT OF THE API
+# =====================================================
+# Same-origin API requests that CloudFront answers from its cache, so a popular
+# location costs one Lambda invocation and one set of provider calls per cache
+# lifetime, not one per visitor. Concurrent misses for the same URL at an edge are
+# collapsed into a single origin request.
+
+locals {
+  api_enabled = var.api_origin_domain != ""
+  api_origin  = "api-gateway"
+}
+
+resource "aws_cloudfront_function" "api_viewer_request" {
+  count   = local.api_enabled ? 1 : 0
+  name    = "${local.site_name}-api-viewer-request"
+  runtime = "cloudfront-js-2.0"
+  comment = "Map /api/v1/locations/... to the API and answer any other path at the edge"
+  publish = true
+  code    = file("${path.module}/api-viewer-request.js")
+}
+
+# The response depends only on the path (location and dataset): query strings, cookies
+# and headers are neither forwarded nor part of the cache key, so they cannot create
+# extra cache entries or bypass the cache. The API sets Cache-Control from each
+# dataset's expiry; min_ttl keeps even an expiring response for 30 seconds so a burst
+# at the expiry moment is served from cache.
+resource "aws_cloudfront_cache_policy" "api" {
+  count       = local.api_enabled ? 1 : 0
+  name        = "${local.site_name}-api"
+  comment     = "Cache API responses by path, honoring Cache-Control from the API"
+  min_ttl     = 30
+  default_ttl = 60
+  max_ttl     = 3600
+
+  parameters_in_cache_key_and_forwarded_to_origin {
+    enable_accept_encoding_gzip   = true
+    enable_accept_encoding_brotli = true
+
+    cookies_config {
+      cookie_behavior = "none"
+    }
+    headers_config {
+      header_behavior = "none"
+    }
+    query_strings_config {
+      query_string_behavior = "none"
+    }
+  }
+}
+
+# Adds Access-Control-Allow-Origin: *, as the API itself does when called directly
+data "aws_cloudfront_response_headers_policy" "simple_cors" {
+  name = "Managed-SimpleCORS"
+}
+
+# =====================================================
 # CLOUDFRONT DISTRIBUTION
 # =====================================================
 
@@ -97,6 +153,41 @@ resource "aws_cloudfront_distribution" "site" {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
     origin_id                = "S3-${aws_s3_bucket.site.id}"
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
+  }
+
+  dynamic "origin" {
+    for_each = local.api_enabled ? [1] : []
+    content {
+      domain_name = var.api_origin_domain
+      origin_id   = local.api_origin
+
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "https-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+        origin_read_timeout    = 30
+      }
+    }
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = local.api_enabled ? [1] : []
+    content {
+      path_pattern               = "/api/*"
+      target_origin_id           = local.api_origin
+      viewer_protocol_policy     = "redirect-to-https"
+      allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+      cached_methods             = ["GET", "HEAD"]
+      compress                   = true
+      cache_policy_id            = aws_cloudfront_cache_policy.api[0].id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.simple_cors.id
+
+      function_association {
+        event_type   = "viewer-request"
+        function_arn = aws_cloudfront_function.api_viewer_request[0].arn
+      }
+    }
   }
 
   default_cache_behavior {

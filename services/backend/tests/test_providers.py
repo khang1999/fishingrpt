@@ -1,6 +1,7 @@
 """Parsing of provider payloads into the contract, using trimmed real responses."""
 
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
@@ -18,6 +19,7 @@ from fishingrpt.providers.nws import (
     daily_from_hourly,
     expand_hourly,
     hourly_from_grid,
+    remaining_day_from_hourly,
 )
 
 
@@ -181,20 +183,105 @@ def test_conditions(
     assert condition_for(sky, pop, entries) == expected
 
 
-def test_daily_requires_most_of_the_day() -> None:
+def varying_grid() -> dict[str, Any]:
+    """Two local days of hourly values: temperature rises by a degree an hour from 0 °C."""
+    start = "2026-11-30T05:00:00+00:00"
+    hourly = [
+        {"validTime": f"2026-11-30T{h:02d}:00:00+00:00/PT1H", "value": h - 5} for h in range(5, 24)
+    ]
+    hourly += [
+        {"validTime": f"2026-12-01T{h:02d}:00:00+00:00/PT1H", "value": h + 14} for h in range(0, 5)
+    ]
+    return {
+        **GRID,
+        "temperature": {"values": hourly},
+        "windSpeed": {"values": [{"validTime": f"{start}/P1D", "value": 36}]},
+        "windDirection": {"values": [{"validTime": f"{start}/P1D", "value": 90}]},
+    }
+
+
+DAY = datetime(2026, 11, 30).date()
+NEXT_DAY = datetime(2026, 12, 1).date()
+
+
+def test_full_day_summary_is_unchanged_and_says_it_is_full() -> None:
     grid = {
         **GRID,
-        "temperature": {"values": [{"validTime": "2026-11-30T05:00:00+00:00/P1D", "value": 10}]},
-        "windSpeed": {"values": [{"validTime": "2026-11-30T05:00:00+00:00/P1D", "value": 36}]},
-        "windDirection": {"values": [{"validTime": "2026-11-30T05:00:00+00:00/P1D", "value": 90}]},
+        "temperature": {"values": [{"validTime": "2026-11-30T05:00:00+00:00/P2D", "value": 10}]},
+        "windSpeed": {"values": [{"validTime": "2026-11-30T05:00:00+00:00/P2D", "value": 36}]},
+        "windDirection": {"values": [{"validTime": "2026-11-30T05:00:00+00:00/P2D", "value": 90}]},
     }
     hours = hourly_from_grid(grid, utc(2026, 11, 30, 5), utc(2026, 12, 2, 5))
-    days = daily_from_hourly(
-        hours, "America/New_York", [datetime(2026, 11, 30).date(), datetime(2026, 12, 1).date()]
-    )
-    assert [d.date for d in days] == ["2026-11-30"]
+    days = daily_from_hourly(hours, "America/New_York", [DAY, NEXT_DAY], utc(2026, 11, 30, 12))
+    assert [d.date for d in days] == ["2026-11-30", "2026-12-01"]
+    assert all(d.coverage.kind == "full" and d.coverage.hours == 24 for d in days)
     assert days[0].wind_speed_max_ms == 10.0
     assert days[0].prevailing_wind_from_deg == 90
+    assert days[0].coverage.starts_at == utc(2026, 11, 30, 5)
+    assert days[0].coverage.ends_at == utc(2026, 12, 1, 5)
+
+
+def test_today_gets_a_remaining_day_summary_after_the_forecast_starts_late() -> None:
+    # NWS issued the forecast at 15:00 Eastern; today has 9 hours left and tomorrow is complete
+    grid = {
+        **GRID,
+        "temperature": {
+            "values": [
+                {"validTime": "2026-11-30T20:00:00+00:00/PT1H", "value": 10},
+                {"validTime": "2026-11-30T21:00:00+00:00/PT1H", "value": 14},
+                {"validTime": "2026-11-30T22:00:00+00:00/PT1H", "value": 12},
+                {"validTime": "2026-11-30T23:00:00+00:00/PT1H", "value": 8},
+                {"validTime": "2026-12-01T00:00:00+00:00/PT1H", "value": 6},
+                {"validTime": "2026-12-01T01:00:00+00:00/PT1H", "value": 5},
+                {"validTime": "2026-12-01T02:00:00+00:00/PT1H", "value": 4},
+                {"validTime": "2026-12-01T03:00:00+00:00/PT1H", "value": 3},
+                {"validTime": "2026-12-01T04:00:00+00:00/PT1H", "value": 2},
+                {"validTime": "2026-12-01T05:00:00+00:00/P1D", "value": 1},
+            ]
+        },
+        "windSpeed": {"values": [{"validTime": "2026-11-30T20:00:00+00:00/P2D", "value": 36}]},
+        "windDirection": {"values": [{"validTime": "2026-11-30T20:00:00+00:00/P2D", "value": 90}]},
+    }
+    hours = hourly_from_grid(grid, utc(2026, 11, 30, 5), utc(2026, 12, 2, 5))
+    now = utc(2026, 11, 30, 20, 20)  # 3:20 PM Eastern, inside the 3 PM hour
+    days = daily_from_hourly(hours, "America/New_York", [DAY, NEXT_DAY], now)
+
+    today = days[0]
+    assert today.date == "2026-11-30"
+    assert today.coverage.kind == "remaining"
+    assert today.coverage.hours == 9
+    assert today.coverage.starts_at == utc(2026, 11, 30, 20)
+    assert today.coverage.ends_at == utc(2026, 12, 1, 5)
+    # Only the hours still ahead count: the 3 PM hour is in progress
+    assert today.high_c == 14
+    assert today.low_c == 2
+    assert today.wind_speed_max_ms == 10.0
+    assert all(d.coverage.kind == "full" for d in days[1:])
+
+
+def test_remaining_summary_skips_hours_already_past() -> None:
+    hours = hourly_from_grid(varying_grid(), utc(2026, 11, 30, 5), utc(2026, 12, 2, 5))
+    day = remaining_day_from_hourly(hours, "America/New_York", DAY, utc(2026, 11, 30, 20, 20))
+    assert day is not None
+    assert day.coverage.starts_at == utc(2026, 11, 30, 20)
+    assert day.coverage.hours == 9
+    # Values from the 15:00 hour (20:00 UTC) on: 15 to 18 °C, then 14 to 18 °C after midnight UTC
+    assert day.low_c == 14
+    assert day.high_c == 18
+
+
+def test_remaining_summary_needs_a_few_hours_left() -> None:
+    hours = hourly_from_grid(varying_grid(), utc(2026, 11, 30, 5), utc(2026, 12, 2, 5))
+    assert (
+        remaining_day_from_hourly(hours, "America/New_York", DAY, utc(2026, 12, 1, 3, 30)) is None
+    )
+
+
+def test_remaining_summary_applies_only_to_today() -> None:
+    hours = hourly_from_grid(varying_grid(), utc(2026, 11, 30, 5), utc(2026, 12, 1, 5))
+    # Tomorrow has no hours forecast at all, so it stays absent rather than being partial
+    days = daily_from_hourly(hours, "America/New_York", [DAY, NEXT_DAY], utc(2026, 11, 30, 20, 20))
+    assert [d.date for d in days] == ["2026-11-30"]
 
 
 def test_moon_phase_names() -> None:

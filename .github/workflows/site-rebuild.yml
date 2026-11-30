@@ -7,7 +7,7 @@
 #   SITE_DEPLOY_ROLE_ARN  site_deploy_role_arn
 #   SITE_BUCKET           site_bucket
 #   DISTRIBUTION_ID       cloudfront_distribution_id
-#   API_URL               api_url
+#   API_URL               site_api_url   (https://fishingrpt.com/api)
 #   SITE_URL              https://fishingrpt.com
 # Until SITE_DEPLOY_ROLE_ARN is set, scheduled runs are skipped.
 

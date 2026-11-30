@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 
 import { DataSourceLine } from "@/components/status/DataSourceLine";
 import { SectionMessage } from "@/components/status/SectionMessage";
+import { coverageNote, isRemainingDay } from "@/lib/forecast/coverage";
 import { hourlyInRange } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { representativeHour } from "@/lib/forecast/tables";
@@ -138,6 +139,7 @@ export function WindSection() {
                       >
                         <span className="block text-xs text-ink-muted">
                           {i === 0 ? "Today" : formatLocalDateLabel(d, "weekday")}
+                          {isRemainingDay(day) && <> · {coverageNote(day, timeZone, timeFormat)}</>}
                         </span>
                         {day ? (
                           <>
@@ -162,7 +164,7 @@ export function WindSection() {
               </ul>
             </ScrollRegion>
             <p className="mt-1 text-xs text-ink-muted">
-              Daily maximum sustained wind and gusts (G), with the prevailing direction it comes from.
+              Daily maximum sustained wind and gusts (G), with the prevailing direction it comes from. Today covers only the hours still ahead.
             </p>
           </div>
         </div>

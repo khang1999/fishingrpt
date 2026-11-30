@@ -144,6 +144,12 @@ export function buildWeather(
     );
     daily.push({
       date,
+      coverage: {
+        kind: "full",
+        hours: hours.length,
+        startsAt: toInstant(dayStart),
+        endsAt: toInstant(dayEnd),
+      },
       condition: dominant.condition,
       highC: round(Math.max(...hours.map((w) => w.temperatureC)), 1),
       lowC: round(Math.min(...hours.map((w) => w.temperatureC)), 1),

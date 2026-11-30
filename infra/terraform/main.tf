@@ -50,6 +50,9 @@ module "frontend" {
   environment     = var.environment
   domain_name     = var.site_domain
   certificate_arn = var.certificate_arn
+
+  # The site serves the API under /api/* through its own CloudFront cache
+  api_origin_domain = module.api.api_origin_domain
 }
 
 # API module - Lambda + API Gateway for FastAPI
@@ -96,8 +99,13 @@ output "cloudfront_distribution_id" {
 }
 
 output "api_url" {
-  description = "API Gateway URL"
+  description = "API Gateway URL, uncached; use site_api_url for the site and load tests"
   value       = module.api.api_url
+}
+
+output "site_api_url" {
+  description = "The API as the site uses it: same origin, /api, cached by CloudFront"
+  value       = "${var.site_domain != "" ? "https://${var.site_domain}" : module.frontend.site_url}/api"
 }
 
 output "site_deploy_role_arn" {

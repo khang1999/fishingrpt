@@ -7,6 +7,7 @@ import { MiniTideCurve } from "@/components/forecast/MiniTideCurve";
 import { WeatherIcon } from "@/components/forecast/WeatherIcon";
 import { DataSourceLine } from "@/components/status/DataSourceLine";
 import { SectionMessage } from "@/components/status/SectionMessage";
+import { coverageNote, isRemainingDay } from "@/lib/forecast/coverage";
 import { tidalWindows } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { plannerDays, type PlannerDay, type PlannerPeriod } from "@/lib/forecast/tables";
@@ -168,6 +169,11 @@ export function WeeklyPlanner() {
                           <span className="block text-xs font-normal text-ink-muted">
                             {formatLocalDateLabel(day.date, "short")}
                           </span>
+                          {isRemainingDay(day.weather) && (
+                            <span className="block text-xs font-normal text-ink-secondary">
+                              Weather {coverageNote(day.weather, timeZone, timeFormat)}
+                            </span>
+                          )}
                         </button>
                       </th>
                     );
@@ -273,8 +279,8 @@ export function WeeklyPlanner() {
             </table>
           </div>
           <p className="mt-1.5 text-xs text-ink-muted">
-            Wind and gusts are daily maximums; precipitation is the highest hourly chance. Days are listed for
-            comparison only, without a ranking.
+            Wind and gusts are daily maximums; precipitation is the highest hourly chance. Today&rsquo;s weather
+            covers only the hours still ahead. Days are listed for comparison only, without a ranking.
           </p>
         </>
       )}

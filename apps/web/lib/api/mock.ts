@@ -128,7 +128,15 @@ function shiftAstronomy(data: AstronomyData, s: Shift): AstronomyData {
 function shiftWeather(data: WeatherData, s: Shift): WeatherData {
   return {
     hourly: data.hourly.map((h) => ({ ...h, time: shiftInstant(h.time, s.ms) })),
-    daily: data.daily.map((d) => ({ ...d, date: addDays(d.date, s.days) })),
+    daily: data.daily.map((d) => ({
+      ...d,
+      date: addDays(d.date, s.days),
+      coverage: {
+        ...d.coverage,
+        startsAt: shiftInstant(d.coverage.startsAt, s.ms),
+        endsAt: shiftInstant(d.coverage.endsAt, s.ms),
+      },
+    })),
   };
 }
 

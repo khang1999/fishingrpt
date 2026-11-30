@@ -3,6 +3,11 @@ output "api_url" {
   value       = aws_apigatewayv2_stage.default.invoke_url
 }
 
+output "api_origin_domain" {
+  description = "API Gateway domain, for use as a CloudFront origin"
+  value       = replace(aws_apigatewayv2_api.main.api_endpoint, "https://", "")
+}
+
 output "api_id" {
   description = "API Gateway ID"
   value       = aws_apigatewayv2_api.main.id

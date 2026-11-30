@@ -14,7 +14,8 @@
 #   - Account baseline applied and the state backend enabled (see infra/README.md)
 #
 # Site mode reads SITE_BUCKET, DISTRIBUTION_ID, API_URL and SITE_URL from the
-# environment when set, falling back to Terraform outputs. CI sets
+# environment when set, falling back to Terraform outputs. API_URL is the API as the site
+# uses it, <site>/api, which CloudFront caches (Terraform output site_api_url). CI sets
 # FISHINGRPT_AWS_PROFILE="" to use the credentials already in the environment.
 
 set -euo pipefail
@@ -115,11 +116,12 @@ deploy_stage() {
     curl -fsS --retry 3 --retry-delay 5 "${api_url}health"
     echo ""
 
-    deploy_site "$stage" "$api_url"
+    # The site and its build use the API through CloudFront (<site>/api), not directly
+    deploy_site "$stage" "$(tf_output site_api_url)"
 
     echo ""
     echo "✅ Deployed to $stage"
-    echo "   API:  $api_url"
+    echo "   API:  $(tf_output site_api_url)   (uncached origin: $api_url)"
     echo "   Site: $(tf_output site_url)"
 }
 
@@ -158,6 +160,14 @@ deploy_site() {
     echo "Smoke test: $site_url"
     curl -fsS -o /dev/null --retry 3 --retry-delay 5 "$site_url/"
     curl -fsS -o /dev/null --retry 3 --retry-delay 5 "$site_url/us/virginia/virginia-beach/rudee-inlet/"
+    # The API through CloudFront: a dataset answers 200, an unknown path is refused at the edge
+    local dataset junk
+    dataset="$(curl -sS -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "$site_url/api/v1/locations/rudee-inlet/tides")"
+    junk="$(curl -sS -o /dev/null -w "%{http_code}" "$site_url/api/not-an-endpoint")"
+    if [ "$dataset" != "200" ] || [ "$junk" != "404" ]; then
+        echo "❌ Expected /api/v1/locations/rudee-inlet/tides to return 200 and /api/not-an-endpoint 404; got $dataset and $junk"
+        exit 1
+    fi
     local redirect missing
     redirect="$(curl -sS -o /dev/null -w "%{http_code}" "$site_url/about")"
     missing="$(curl -sS -o /dev/null -w "%{http_code}" "$site_url/no-such-page/")"
@@ -181,7 +191,7 @@ case "${1:-}" in
             require_remote_state
             tf_init "$stage" >/dev/null
         fi
-        deploy_site "$stage" "${API_URL:-$(tf_output api_url)}"
+        deploy_site "$stage" "${API_URL:-$(tf_output site_api_url)}"
         ;;
     *)
         usage
