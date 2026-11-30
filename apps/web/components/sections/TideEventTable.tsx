@@ -14,7 +14,7 @@ import { useTides } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
 
-import { ReportSection, TABLE } from "./ReportSection";
+import { ReportSection, ScrollRegion, TABLE } from "./ReportSection";
 
 const DAYS_SHOWN = 3;
 
@@ -55,7 +55,7 @@ export function TideEventTable() {
           <SectionMessage state={state} loadingText="Loading tide predictions…" />
         </div>
       ) : (
-        <div className={TABLE.scroll}>
+        <ScrollRegion label="Tide times">
           <table className={TABLE.table}>
             <thead>
               <tr>
@@ -128,7 +128,7 @@ export function TideEventTable() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </ReportSection>
   );

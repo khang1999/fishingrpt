@@ -51,3 +51,20 @@ export const TABLE = {
   th: "border-b border-rule-strong py-1.5 pr-4 text-left text-xs font-medium text-ink-muted",
   td: "border-b border-rule py-2 pr-4 align-baseline text-ink",
 };
+
+/** Lets wide content scroll sideways on narrow screens; focusable so the keyboard can scroll it too. */
+export function ScrollRegion({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div role="region" aria-label={label} tabIndex={0} className={cn(TABLE.scroll, className)}>
+      {children}
+    </div>
+  );
+}

@@ -12,7 +12,7 @@ import { useAstronomy, useTides } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
 
-import { ReportSection, TABLE } from "./ReportSection";
+import { ReportSection, ScrollRegion, TABLE } from "./ReportSection";
 
 export function FishingPeriodsTable() {
   const { range, timeZone } = useReportDate();
@@ -47,7 +47,7 @@ export function FishingPeriodsTable() {
           <SectionMessage state={astronomyState} loadingText="Loading fishing periods…" />
         </div>
       ) : (
-        <div className={TABLE.scroll}>
+        <ScrollRegion label="Fishing periods">
           <table className={TABLE.table}>
             <thead>
               <tr>
@@ -118,7 +118,7 @@ export function FishingPeriodsTable() {
               )}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </ReportSection>
   );

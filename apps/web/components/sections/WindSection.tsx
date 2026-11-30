@@ -16,7 +16,7 @@ import { useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
 
-import { ReportSection, SubHeading } from "./ReportSection";
+import { ReportSection, ScrollRegion, SubHeading } from "./ReportSection";
 import { WindCompass } from "./WindCompass";
 import { WIND_CHART_GUTTER, WIND_CHART_HEIGHT } from "./wind-layout";
 
@@ -120,7 +120,7 @@ export function WindSection() {
 
           <div>
             <SubHeading>Next 7 days</SubHeading>
-            <div className="relative mt-1.5 overflow-x-auto">
+            <ScrollRegion label="Seven-day wind forecast" className="mt-1.5">
               <ul className="grid min-w-[560px] grid-cols-7 divide-x divide-rule border-y border-rule">
                 {week.map((d, i) => {
                   const day = daily[i];
@@ -160,7 +160,7 @@ export function WindSection() {
                   );
                 })}
               </ul>
-            </div>
+            </ScrollRegion>
             <p className="mt-1 text-xs text-ink-muted">
               Daily maximum sustained wind and gusts (G), with the prevailing direction it comes from.
             </p>

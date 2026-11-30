@@ -1,4 +1,4 @@
-import { TABLE } from "@/components/sections/ReportSection";
+import { ScrollRegion, TABLE } from "@/components/sections/ReportSection";
 import type { WeekForecast } from "@/lib/forecast/prerender";
 import { MOON_PHASE_LABELS } from "@/lib/format/labels";
 import { formatLocalDateLabel, formatTime, formatTimeRange, formatTimeZoneName } from "@/lib/format/time";
@@ -38,7 +38,7 @@ export function WeekTideTable({ location, week }: { location: Spot; week: WeekFo
           <span className="text-xs text-ink-secondary">Demonstration data, not real conditions at this location</span>
         )}
       </div>
-      <div className={cn(TABLE.scroll, "mt-4")}>
+      <ScrollRegion label="Seven-day tide table" className="mt-4">
         <table className={TABLE.table}>
           <caption className="sr-only">
             High and low tides, sunrise and sunset, moon phase, and major and minor fishing periods for each day.
@@ -90,7 +90,7 @@ export function WeekTideTable({ location, week }: { location: Spot; week: WeekFo
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="mt-3 text-xs text-ink-muted">
         Tide heights in feet above mean lower low water (MLLW). Times in {formatTimeZoneName(tz, week.preparedAt)}.
         Prepared {formatLocalDateLabel(first, "long")}; the report above updates continuously.

@@ -21,7 +21,7 @@ import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import type { HourlyWeather } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-import { ReportSection } from "./ReportSection";
+import { ReportSection, ScrollRegion } from "./ReportSection";
 
 const ROW_LABEL = "sticky left-0 z-10 bg-surface pr-3 text-left text-xs font-medium text-ink-secondary";
 
@@ -111,7 +111,7 @@ export function WeatherSection() {
             )}
           </div>
 
-          <div className="relative overflow-x-auto">
+          <ScrollRegion label="Hourly weather forecast">
             <table className="w-full min-w-[920px] border-collapse text-[12px] tabular-nums">
               <caption className="sr-only">Hourly weather forecast</caption>
               <thead>
@@ -219,7 +219,7 @@ export function WeatherSection() {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </div>
       )}
     </ReportSection>

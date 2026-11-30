@@ -15,7 +15,7 @@ import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import type { CurrentEventType, DataSource, MeasurementKind } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-import { ReportSection } from "./ReportSection";
+import { ReportSection, ScrollRegion } from "./ReportSection";
 
 const KIND_LABELS: Record<MeasurementKind, string> = {
   observed: "Observed",
@@ -143,7 +143,7 @@ export function WaterConditions() {
           <Row label="Tidal current" kind={water.currents?.source.kind}>
             {water.currents && range ? (
               <>
-                <div className="relative overflow-x-auto">
+                <ScrollRegion label="Tidal current predictions">
                   <table className="w-full max-w-[520px] whitespace-nowrap border-collapse text-[13px] tabular-nums">
                     <thead>
                       <tr className="text-left text-xs text-ink-muted">
@@ -180,7 +180,7 @@ export function WaterConditions() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
                 <SourceNote source={water.currents.source} now={now} timeZone={timeZone} timeFormat={timeFormat} />
               </>
             ) : (
