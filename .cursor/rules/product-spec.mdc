@@ -1,15 +1,21 @@
 ---
-description: docs/PRODUCT_SPEC.md is the binding product and frontend specification
+description: docs/PRODUCT_SPEC.md and docs/NAVIGATION_SPEC.md are the binding product and frontend specifications
 alwaysApply: true
 ---
 
-# Product spec is the source of truth
+# The specs are the source of truth
 
-Read `docs/PRODUCT_SPEC.md` before any product, UI or frontend work. When code, other docs (including `sample-data/DESIGN_BRIEF.md`) or a request conflict with it, follow the spec. If a request contradicts the spec, say so and ask before deviating.
+Read both specs before any product, UI or frontend work:
+
+- `docs/NAVIGATION_SPEC.md` governs the app shell, homepage, sidebar, search, map, contextual panel and URLs.
+- `docs/PRODUCT_SPEC.md` governs everything else, including the forecast report, charts, data and visual identity.
+
+Where both give a range, use the overlap: header 56–60px, sidebar 200–210px. When code, other docs (including `sample-data/DESIGN_BRIEF.md`) or a request conflict with the specs, follow the specs. If a request contradicts them, say so and ask before deviating.
 
 ## Non-negotiables
 
-- The homepage is the location report. No landing page, hero, login, pricing, onboarding or chatbot.
+- `/` is the product: discovery for first-time visitors, today's forecast for the last viewed location for returning visitors. No landing page, hero, login, pricing, onboarding or chatbot.
+- Shared location URLs always win over saved state. Never request location permission without an explicit click.
 - No numerical fishing scores, ratings or "best day" labels. Solunar periods and tidal windows are planning indicators, labeled as such.
 - Priority order: tides, then fishing periods, then wind, then weather, then everything else.
 - One continuous report with sidebar anchors and scroll-spy. No tabs that hide sections.
