@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 
 import { ForecastMetaRow } from "@/components/status/ForecastMetaRow";
 import { useReportDate } from "@/lib/forecast/report-date";
@@ -8,11 +9,15 @@ import { formatLocalDateLabel } from "@/lib/format/time";
 import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 
-import { CHART_HEIGHT } from "./chart-layout";
+import { CHART_HEIGHT, READOUT_HEIGHT } from "./chart-layout";
 import { TidalWindowControl } from "./TidalWindowControl";
 
 function ChartSkeleton() {
-  return <div aria-hidden className="rounded-sm bg-surface-sunken/60" style={{ height: CHART_HEIGHT }} />;
+  return (
+    <div style={{ height: CHART_HEIGHT + READOUT_HEIGHT }}>
+      <div aria-hidden className="rounded-sm bg-surface-sunken/60" style={{ height: CHART_HEIGHT }} />
+    </div>
+  );
 }
 
 const IntegratedForecastChart = dynamic(() => import("./IntegratedForecastChart"), {
@@ -26,29 +31,49 @@ function Swatch({ className, style }: { className?: string; style?: React.CSSPro
   );
 }
 
-function Legend() {
+const toggleClass =
+  "flex items-center gap-x-4 gap-y-1 rounded-sm px-1 -mx-1 hover:text-ink aria-[pressed=false]:opacity-45 aria-[pressed=false]:[&_.label]:line-through";
+
+/** The legend doubles as layer toggles for the shading that can crowd the tide curve. */
+function Legend({
+  showWindows,
+  showNight,
+  onToggleWindows,
+  onToggleNight,
+}: {
+  showWindows: boolean;
+  showNight: boolean;
+  onToggleWindows: () => void;
+  onToggleNight: () => void;
+}) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="inline-block h-0.5 w-3.5 bg-tide" />
+        <span aria-hidden className="inline-block h-[3px] w-3.5 rounded-full bg-tide" />
         Predicted tide
       </li>
-      <li className="flex items-center gap-1.5">
-        <Swatch
-          style={{
-            background: "color-mix(in srgb, var(--tide) 16%, transparent)",
-          }}
-        />
-        High-tide window
-      </li>
-      <li className="flex items-center gap-1.5">
-        <Swatch
-          style={{
-            background: "color-mix(in srgb, var(--tide) 7%, transparent)",
-            outline: "1px solid var(--rule)",
-          }}
-        />
-        Low-tide window
+      <li>
+        <button
+          type="button"
+          aria-pressed={showWindows}
+          onClick={onToggleWindows}
+          title={showWindows ? "Hide tidal windows" : "Show tidal windows"}
+          className={toggleClass}
+        >
+          <span className="flex items-center gap-1.5">
+            <Swatch style={{ background: "color-mix(in srgb, var(--tide) 16%, transparent)" }} />
+            <span className="label">High-tide window</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Swatch
+              style={{
+                background: "color-mix(in srgb, var(--tide) 7%, transparent)",
+                outline: "1px solid var(--rule)",
+              }}
+            />
+            <span className="label">Low-tide window</span>
+          </span>
+        </button>
       </li>
       <li className="flex items-center gap-1.5">
         <Swatch className="bg-solunar-major" />
@@ -57,6 +82,22 @@ function Legend() {
       <li className="flex items-center gap-1.5">
         <Swatch className="h-1.5 bg-solunar-minor" />
         Minor period
+      </li>
+      <li>
+        <button
+          type="button"
+          aria-pressed={showNight}
+          onClick={onToggleNight}
+          title={showNight ? "Hide night shading" : "Show night shading"}
+          className={toggleClass}
+        >
+          <span className="flex items-center gap-1.5">
+            <Swatch
+              style={{ background: "color-mix(in srgb, var(--ink) 9%, transparent)", outline: "1px solid var(--rule)" }}
+            />
+            <span className="label">Night and twilight</span>
+          </span>
+        </button>
       </li>
       <li>Wind arrows point the way the wind blows; letters give the direction it comes from.</li>
     </ul>
@@ -70,6 +111,8 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
   const tides = useTides();
   const astronomy = useAstronomy();
   const weather = useWeather();
+  const [showWindows, setShowWindows] = useState(true);
+  const [showNight, setShowNight] = useState(true);
 
   return (
     <section aria-labelledby="integrated-forecast-heading" className="mt-8">
@@ -84,7 +127,12 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
         <TidalWindowControl />
       </div>
       <div className="mt-2">
-        <Legend />
+        <Legend
+          showWindows={showWindows}
+          showNight={showNight}
+          onToggleWindows={() => setShowWindows((v) => !v)}
+          onToggleNight={() => setShowNight((v) => !v)}
+        />
       </div>
       <div className="mt-3">
         {date && range ? (
@@ -102,6 +150,8 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
             temperatureUnit={preferences.temperatureUnit}
             timeFormat={preferences.timeFormat}
             appearance={appearance}
+            showWindows={showWindows}
+            showNight={showNight}
           />
         ) : (
           <ChartSkeleton />

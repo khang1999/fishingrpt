@@ -59,6 +59,16 @@ export function readableOn(fill: string, a: string, b: string): string {
   return ratio(a) >= ratio(b) ? a : b;
 }
 
+/**
+ * Shading for night and twilight. Darkens in both themes: ink-tinted on a light
+ * surface, black on a dark one, where tinting with light ink would read as day.
+ */
+export function nightShade(c: ChartColors, strength: "night" | "twilight"): string {
+  const dark = luminance(c.surface) < 0.2;
+  const alpha = strength === "night" ? (dark ? 0.3 : 0.06) : dark ? 0.15 : 0.03;
+  return withAlpha(dark ? "#000000" : c.ink, alpha);
+}
+
 /** Hex color with alpha, for translucent window and night shading. */
 export function withAlpha(hex: string, alpha: number): string {
   const h = hex.replace("#", "");

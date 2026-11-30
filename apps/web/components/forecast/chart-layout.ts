@@ -10,15 +10,21 @@ export function gutterLeft(width: number): number {
 }
 
 export const LANES = {
-  tide: { top: 30, height: 196 },
+  tide: { top: 32, height: 232 },
   /** Time-axis labels sit directly below the tide chart. */
-  axis: { top: 232, height: 18 },
-  periods: { top: 258, height: 28 },
-  wind: { top: 298, height: 54 },
-  weather: { top: 364, height: 54 },
+  axis: { top: 270, height: 18 },
+  periods: { top: 296, height: 28 },
+  wind: { top: 336, height: 54 },
+  weather: { top: 402, height: 54 },
 } as const;
 
-export const CHART_HEIGHT = 426;
+export const CHART_HEIGHT = 464;
+
+/** Space under the chart for the pinned-hour readout, reserved so pinning never shifts the page. */
+export const READOUT_HEIGHT = 30;
+
+/** Bottom of the last lane, where full-height markers end. */
+export const LANES_BOTTOM = LANES.weather.top + LANES.weather.height;
 
 /** Hourly rows show every nth hour so each cell keeps at least this many px. */
 export const MIN_HOUR_WIDTH = 34;

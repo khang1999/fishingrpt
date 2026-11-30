@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowUp, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { SectionMessage } from "@/components/status/SectionMessage";
 import { compassPoint } from "@/lib/format/direction";
@@ -22,6 +22,7 @@ import {
   eventsInRange,
   hourlyInRange,
   isDaylight,
+  lightRegions,
   periodsInRange,
   tideHeightAt,
   tideSeries,
@@ -33,9 +34,19 @@ import type { AstronomyData, LocalDate, TideData, WeatherData } from "@/lib/type
 import { cn } from "@/lib/utils";
 
 import { echarts } from "./echarts";
-import { CHART_HEIGHT, GUTTER_RIGHT, LANES, gutterLeft, hourStep, plotWidth, timeToX } from "./chart-layout";
-import { readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
-import { forecastTooltip } from "./forecast-tooltip";
+import {
+  CHART_HEIGHT,
+  GUTTER_RIGHT,
+  LANES,
+  LANES_BOTTOM,
+  READOUT_HEIGHT,
+  gutterLeft,
+  hourStep,
+  plotWidth,
+  timeToX,
+} from "./chart-layout";
+import { nightShade, readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
+import { conditionsAt, forecastTooltip, type TooltipInput } from "./forecast-tooltip";
 import { WeatherIcon } from "./WeatherIcon";
 
 const HOUR_MS = 3_600_000;
@@ -56,6 +67,14 @@ export interface IntegratedForecastChartProps {
   timeFormat: TimeFormat;
   /** Changes when the theme changes so colors are re-read from CSS tokens. */
   appearance: string;
+  showWindows: boolean;
+  showNight: boolean;
+}
+
+/** Pins snap to the hour, the resolution of the wind and weather forecast. */
+function snapToHour(t: number, range: TimeRange): number {
+  const snapped = range.start + Math.round((t - range.start) / HOUR_MS) * HOUR_MS;
+  return Math.min(Math.max(snapped, range.start), range.end - HOUR_MS);
 }
 
 export default function IntegratedForecastChart(props: IntegratedForecastChartProps) {
@@ -65,6 +84,10 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
   const [width, setWidth] = useState(0);
   const [colors, setColors] = useState<ChartColors | null>(null);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  // The click handler is bound once, so it reads the current range and width from here
+  const geometry = useRef({ range, width: 0 });
+  geometry.current = { range, width };
 
   const tides = usableData(props.tides);
   const astronomy = usableData(props.astronomy);
@@ -82,6 +105,13 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
       setHoverTime(info && info.length ? info[0].value : null);
     });
     chart.getZr().on("globalout", () => setHoverTime(null));
+    chart.getZr().on("click", (event: { offsetX: number; offsetY: number }) => {
+      const { range: r, width: w } = geometry.current;
+      const left = gutterLeft(w);
+      if (event.offsetX < left || event.offsetX > left + plotWidth(w) || event.offsetY > LANES_BOTTOM) return;
+      const t = snapToHour(r.start + ((event.offsetX - left) / plotWidth(w)) * (r.end - r.start), r);
+      setPinned((current) => (current === t ? null : t));
+    });
     const observer = new ResizeObserver(() => {
       setWidth(el.clientWidth);
       chart.resize();
@@ -95,6 +125,9 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
     };
   }, []);
 
+  // A pin belongs to the day it was made on
+  useEffect(() => setPinned(null), [props.date]);
+
   const windows = useMemo(
     () => (tides ? tidalWindows(tides.events, props.windowHours) : []),
     [tides, props.windowHours],
@@ -104,8 +137,10 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
     const chart = chartRef.current;
     if (!chart || !colors) return;
     if (width === 0) return;
-    chart.setOption(buildOption({ ...props, tides, astronomy, weather, windows, colors, width }), { notMerge: true });
-  }, [props, tides, astronomy, weather, windows, colors, width]);
+    chart.setOption(buildOption({ ...props, tides, astronomy, weather, windows, colors, width, pinned }), {
+      notMerge: true,
+    });
+  }, [props, tides, astronomy, weather, windows, colors, width, pinned]);
 
   const hours = weather ? hourlyInRange(weather.hourly, range) : [];
   const hourWidth = width > 0 ? plotWidth(width) / ((range.end - range.start) / HOUR_MS) : 0;
@@ -122,125 +157,237 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
           return hoverTime >= t && hoverTime < t + step * HOUR_MS;
         });
 
+  const pinnedHour =
+    pinned === null
+      ? null
+      : shownHours.find((h) => {
+          const t = Date.parse(h.time);
+          return pinned >= t && pinned < t + step * HOUR_MS;
+        });
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (move !== 0) {
+      event.preventDefault();
+      const from = pinned ?? (now !== null && now >= range.start && now < range.end ? now : range.start);
+      setPinned(snapToHour(pinned === null ? from : from + move * HOUR_MS, range));
+    } else if (event.key === "Escape" && pinned !== null) {
+      event.preventDefault();
+      setPinned(null);
+    }
+  };
+
+  const readoutInput: TooltipInput | null =
+    pinned !== null && colors
+      ? {
+          at: pinned,
+          timeZone: tz,
+          timeFormat: props.timeFormat,
+          heightUnit: props.heightUnit,
+          windUnit: props.windUnit,
+          temperatureUnit: props.temperatureUnit,
+          windowHours: props.windowHours,
+          tides,
+          windows,
+          astronomy,
+          weather,
+          colors,
+        }
+      : null;
+  const nowInRange = now !== null && now >= range.start && now < range.end;
+
   const tideMessage = props.tides.status !== "available" && props.tides.status !== "stale";
   const periodMessage = props.astronomy.status !== "available" && props.astronomy.status !== "stale";
   const weatherMessage = props.weather.status !== "available" && props.weather.status !== "stale";
 
   return (
-    <div className="relative" style={{ height: CHART_HEIGHT }}>
+    <div>
       <div
-        ref={containerRef}
-        role="img"
-        aria-label={describe(props, tides, astronomy)}
-        className="absolute inset-0"
-        style={{ touchAction: "pan-y" }}
-      />
+        role="group"
+        tabIndex={0}
+        aria-label={`${describe(props, tides, astronomy)} Use the left and right arrow keys to inspect an hour.`}
+        onKeyDown={onKeyDown}
+        className="relative cursor-crosshair rounded-sm"
+        style={{ height: CHART_HEIGHT }}
+      >
+        <div ref={containerRef} aria-hidden className="absolute inset-0" style={{ touchAction: "pan-y" }} />
 
-      {/* Hourly rows and lane labels share the chart's time-to-pixel mapping */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 text-xs leading-none">
-        {hoveredHour && width > 0 && (
-          <div
-            className="absolute bg-surface-sunken"
-            style={{
-              left: x(Date.parse(hoveredHour.time)),
-              width: hourWidth * step,
+        {/* Hourly rows and lane labels share the chart's time-to-pixel mapping */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 text-xs leading-none">
+          {pinnedHour && width > 0 && (
+            <div
+              className="absolute bg-accent-soft"
+              style={{
+                left: x(Date.parse(pinnedHour.time)),
+                width: hourWidth * step,
+                top: LANES.wind.top,
+                height: LANES_BOTTOM - LANES.wind.top,
+              }}
+            />
+          )}
+          {hoveredHour && hoveredHour !== pinnedHour && width > 0 && (
+            <div
+              className="absolute bg-surface-sunken"
+              style={{
+                left: x(Date.parse(hoveredHour.time)),
+                width: hourWidth * step,
+                top: LANES.wind.top,
+                height: LANES_BOTTOM - LANES.wind.top,
+              }}
+            />
+          )}
+          {/* The tide lane draws its own now line; this carries it through the lanes below */}
+          {nowInRange && width > 0 && (
+            <div
+              className="absolute w-px bg-ink/50"
+              style={{ left: x(now), top: LANES.periods.top, height: LANES_BOTTOM - LANES.periods.top }}
+            />
+          )}
+          {pinned !== null && width > 0 && (
+            <>
+              <div
+                className="absolute w-[1.5px] -translate-x-1/2 bg-accent"
+                style={{ left: x(pinned), top: LANES.tide.top, height: LANES_BOTTOM - LANES.tide.top }}
+              />
+              <div
+                className="absolute -translate-x-1/2 rounded-[3px] bg-accent px-1.5 py-[3px] text-[11px] font-medium tabular-nums text-surface"
+                style={{ left: Math.min(Math.max(x(pinned), gutter + 28), width - GUTTER_RIGHT - 28), top: 4 }}
+              >
+                {formatTime(pinned, tz, props.timeFormat)}
+              </div>
+            </>
+          )}
+
+          <LaneLabel gutter={gutter} top={LANES.periods.top + LANES.periods.height / 2} text="Periods" />
+          <LaneLabel gutter={gutter} top={LANES.wind.top + 9} text="Wind" />
+          <LaneLabel
+            gutter={gutter}
+            top={LANES.wind.top + 27}
+            text={props.windUnit === "kmh" ? "km/h" : props.windUnit === "ms" ? "m/s" : props.windUnit}
+            muted
+          />
+          <LaneLabel gutter={gutter} top={LANES.wind.top + 45} text="Gusts" muted />
+          <LaneLabel gutter={gutter} top={LANES.weather.top + 9} text="Weather" />
+          <LaneLabel gutter={gutter} top={LANES.weather.top + 27} text={`°${props.temperatureUnit}`} muted />
+          <LaneLabel gutter={gutter} top={LANES.weather.top + 45} text="Precip" muted />
+
+          {width > 0 &&
+            shownHours.map((h) => {
+              const t = Date.parse(h.time);
+              const center = x(t + (step * HOUR_MS) / 2);
+              const cell = (top: number, child: ReactNode, className?: string) => (
+                <div
+                  className={cn(
+                    "absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 tabular-nums",
+                    className,
+                  )}
+                  style={{ left: center, top }}
+                >
+                  {child}
+                </div>
+              );
+              const significantRain = h.precipProbability >= 0.3;
+              return (
+                <div key={h.time}>
+                  {cell(
+                    LANES.wind.top + 9,
+                    <>
+                      <ArrowUp
+                        className="size-3 text-wind"
+                        strokeWidth={2.25}
+                        style={{ transform: `rotate(${h.windFromDeg + 180}deg)` }}
+                      />
+                      <span className="text-[11px] text-ink-secondary">{compassPoint(h.windFromDeg)}</span>
+                    </>,
+                  )}
+                  {cell(LANES.wind.top + 27, formatWindValue(h.windSpeedMs, props.windUnit), "font-medium text-ink")}
+                  {cell(
+                    LANES.wind.top + 45,
+                    h.windGustMs === null ? "—" : formatWindValue(h.windGustMs, props.windUnit),
+                    "text-ink-muted",
+                  )}
+                  {cell(
+                    LANES.weather.top + 9,
+                    <WeatherIcon
+                      condition={h.condition}
+                      daylight={isDaylight(day, t + HOUR_MS / 2)}
+                      className="size-4 text-ink-secondary"
+                    />,
+                  )}
+                  {cell(
+                    LANES.weather.top + 27,
+                    `${formatTemperatureValue(h.temperatureC, props.temperatureUnit)}°`,
+                    "text-ink",
+                  )}
+                  {cell(
+                    LANES.weather.top + 45,
+                    formatPercent(h.precipProbability),
+                    significantRain ? "font-medium text-wind" : "text-ink-muted",
+                  )}
+                </div>
+              );
+            })}
+        </div>
+
+        {tideMessage && (
+          <LaneMessage gutter={gutter} lane={LANES.tide}>
+            <SectionMessage state={props.tides} loadingText="Loading tide predictions…" />
+          </LaneMessage>
+        )}
+        {periodMessage && (
+          <LaneMessage gutter={gutter} lane={LANES.periods}>
+            <SectionMessage state={props.astronomy} loadingText="Loading fishing periods…" />
+          </LaneMessage>
+        )}
+        {weatherMessage && (
+          <LaneMessage
+            gutter={gutter}
+            lane={{
               top: LANES.wind.top,
               height: LANES.weather.top + LANES.weather.height - LANES.wind.top,
             }}
-          />
+          >
+            <SectionMessage state={props.weather} loadingText="Loading wind and weather…" />
+          </LaneMessage>
         )}
-
-        <LaneLabel gutter={gutter} top={LANES.periods.top + LANES.periods.height / 2} text="Periods" />
-        <LaneLabel gutter={gutter} top={LANES.wind.top + 9} text="Wind" />
-        <LaneLabel
-          gutter={gutter}
-          top={LANES.wind.top + 27}
-          text={props.windUnit === "kmh" ? "km/h" : props.windUnit === "ms" ? "m/s" : props.windUnit}
-          muted
-        />
-        <LaneLabel gutter={gutter} top={LANES.wind.top + 45} text="Gusts" muted />
-        <LaneLabel gutter={gutter} top={LANES.weather.top + 9} text="Weather" />
-        <LaneLabel gutter={gutter} top={LANES.weather.top + 27} text={`°${props.temperatureUnit}`} muted />
-        <LaneLabel gutter={gutter} top={LANES.weather.top + 45} text="Precip" muted />
-
-        {width > 0 &&
-          shownHours.map((h) => {
-            const t = Date.parse(h.time);
-            const center = x(t + (step * HOUR_MS) / 2);
-            const cell = (top: number, child: ReactNode, className?: string) => (
-              <div
-                className={cn(
-                  "absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 tabular-nums",
-                  className,
-                )}
-                style={{ left: center, top }}
-              >
-                {child}
-              </div>
-            );
-            const significantRain = h.precipProbability >= 0.3;
-            return (
-              <div key={h.time}>
-                {cell(
-                  LANES.wind.top + 9,
-                  <>
-                    <ArrowUp
-                      className="size-3 text-wind"
-                      strokeWidth={2.25}
-                      style={{ transform: `rotate(${h.windFromDeg + 180}deg)` }}
-                    />
-                    <span className="text-[11px] text-ink-secondary">{compassPoint(h.windFromDeg)}</span>
-                  </>,
-                )}
-                {cell(LANES.wind.top + 27, formatWindValue(h.windSpeedMs, props.windUnit), "font-medium text-ink")}
-                {cell(
-                  LANES.wind.top + 45,
-                  h.windGustMs === null ? "—" : formatWindValue(h.windGustMs, props.windUnit),
-                  "text-ink-muted",
-                )}
-                {cell(
-                  LANES.weather.top + 9,
-                  <WeatherIcon
-                    condition={h.condition}
-                    daylight={isDaylight(day, t + HOUR_MS / 2)}
-                    className="size-4 text-ink-secondary"
-                  />,
-                )}
-                {cell(
-                  LANES.weather.top + 27,
-                  `${formatTemperatureValue(h.temperatureC, props.temperatureUnit)}°`,
-                  "text-ink",
-                )}
-                {cell(
-                  LANES.weather.top + 45,
-                  formatPercent(h.precipProbability),
-                  significantRain ? "font-medium text-wind" : "text-ink-muted",
-                )}
-              </div>
-            );
-          })}
       </div>
+      <PinnedReadout input={readoutInput} onClear={() => setPinned(null)} />
+    </div>
+  );
+}
 
-      {tideMessage && (
-        <LaneMessage gutter={gutter} lane={LANES.tide}>
-          <SectionMessage state={props.tides} loadingText="Loading tide predictions…" />
-        </LaneMessage>
-      )}
-      {periodMessage && (
-        <LaneMessage gutter={gutter} lane={LANES.periods}>
-          <SectionMessage state={props.astronomy} loadingText="Loading fishing periods…" />
-        </LaneMessage>
-      )}
-      {weatherMessage && (
-        <LaneMessage
-          gutter={gutter}
-          lane={{
-            top: LANES.wind.top,
-            height: LANES.weather.top + LANES.weather.height - LANES.wind.top,
-          }}
-        >
-          <SectionMessage state={props.weather} loadingText="Loading wind and weather…" />
-        </LaneMessage>
+/** Every condition at the pinned hour, or how to pin one. Fixed height so pinning never moves the page. */
+function PinnedReadout({ input, onClear }: { input: TooltipInput | null; onClear: () => void }) {
+  return (
+    <div aria-live="polite" className="flex items-start gap-3 pt-2 text-[13px]" style={{ minHeight: READOUT_HEIGHT }}>
+      {input ? (
+        <>
+          <span className="shrink-0 font-semibold tabular-nums text-ink">
+            {formatTime(input.at, input.timeZone, input.timeFormat)}
+          </span>
+          <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-ink-secondary">
+            {conditionsAt(input).map((r) => (
+              <li key={r.text} className="flex items-center gap-1.5 tabular-nums">
+                {r.color && (
+                  <span aria-hidden className="size-2 shrink-0 rounded-[1px]" style={{ background: r.color }} />
+                )}
+                {r.text}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={onClear}
+            className="inline-flex shrink-0 items-center gap-1 rounded-sm text-xs text-ink-muted hover:text-ink"
+          >
+            <X aria-hidden className="size-3.5" />
+            Unpin
+          </button>
+        </>
+      ) : (
+        <span className="text-xs text-ink-muted">
+          Click the chart, or focus it and use the arrow keys, to pin an hour.
+        </span>
       )}
     </div>
   );
@@ -329,6 +476,7 @@ interface OptionInput extends Omit<IntegratedForecastChartProps, "tides" | "astr
   windows: ReturnType<typeof tidalWindows>;
   colors: ChartColors;
   width: number;
+  pinned: number | null;
 }
 
 type AnyOption = Record<string, unknown>;
@@ -367,7 +515,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
   }));
 
   const series: AnyOption[] = [];
-  const windowAreas = i.windows
+  const windowAreas = (i.showWindows ? i.windows : [])
     .filter((w) => w.end > range.start && w.start < range.end)
     .map((w) => [
       {
@@ -387,21 +535,26 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     const lo = Math.min(...heights);
     const hi = Math.max(...heights);
     const span = Math.max(hi - lo, 0.5);
-    yMin = Math.floor(lo - span * 0.32);
-    yMax = Math.ceil(hi + span * 0.3);
+    // Room above highs and below lows for their time and height labels
+    yMin = Math.floor(lo - span * 0.42);
+    yMax = Math.ceil(hi + span * 0.42);
 
     const nowLine =
       i.now !== null && i.now >= range.start && i.now < range.end
         ? {
             silent: true,
             symbol: "none",
-            lineStyle: { color: c.ink, width: 1, type: "solid" },
+            lineStyle: { color: c.ink, width: 1.5, type: "solid" },
             label: {
               formatter: "Now",
               position: "end",
-              color: c.ink,
+              distance: 4,
+              color: c.surface,
+              backgroundColor: c.ink,
+              padding: [3, 6],
+              borderRadius: 3,
               fontSize: 11,
-              fontWeight: 500,
+              fontWeight: 600,
             },
             data: [{ xAxis: i.now }],
           }
@@ -415,7 +568,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       data: points.map(([t, h]) => [t, toUnit(h)]),
       showSymbol: false,
       smooth: false,
-      lineStyle: { color: c.tide, width: 2 },
+      lineStyle: { color: c.tide, width: 3, cap: "round", join: "round" },
       areaStyle: { color: c.tideFill, origin: "start" },
       emphasis: { disabled: true },
       z: 3,
@@ -423,14 +576,31 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       markLine: nowLine,
     });
 
+    if (i.now !== null && i.now >= range.start && i.now < range.end) {
+      const h = tideHeightAt(i.tides.curve, i.now);
+      if (h !== null) {
+        series.push({
+          id: "tide-now",
+          type: "scatter",
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          silent: true,
+          symbolSize: 11,
+          itemStyle: { color: c.tide, borderColor: c.surface, borderWidth: 2.5 },
+          z: 6,
+          data: [[i.now, toUnit(h)]],
+        });
+      }
+    }
+
     const events = eventsInRange(i.tides.events, range);
     series.push({
       id: "tide-events",
       type: "scatter",
       xAxisIndex: 0,
       yAxisIndex: 0,
-      symbolSize: 7,
-      itemStyle: { color: c.surface, borderColor: c.tide, borderWidth: 2 },
+      symbolSize: 9,
+      itemStyle: { color: c.surface, borderColor: c.tide, borderWidth: 2.5 },
       emphasis: { disabled: true },
       z: 5,
       data: events.map((e) => {
@@ -441,18 +611,27 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           label: {
             show: true,
             position: e.type === "high" ? "top" : "bottom",
-            distance: 6,
+            distance: 9,
             align: f < 0.04 ? "left" : f > 0.96 ? "right" : "center",
             formatter: `{t|${formatTime(e.time, tz, i.timeFormat)}}\n{h|${formatHeightValue(e.heightM, i.heightUnit)} ${i.heightUnit}}`,
+            // A surface-colored halo keeps labels legible over gridlines and shading
             rich: {
               t: {
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 600,
                 color: c.ink,
-                lineHeight: 14,
+                lineHeight: 16,
                 fontFamily: "inherit",
+                textBorderColor: c.surface,
+                textBorderWidth: 3,
               },
-              h: { fontSize: 11, color: c.inkSecondary, lineHeight: 14 },
+              h: {
+                fontSize: 11,
+                color: c.inkSecondary,
+                lineHeight: 15,
+                textBorderColor: c.surface,
+                textBorderWidth: 3,
+              },
             },
           },
         };
@@ -556,6 +735,34 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     });
   }
 
+  // Night and twilight shade every lane, beneath everything else
+  const day = i.astronomy && i.showNight ? astronomyFor(i.astronomy.days, i.date) : null;
+  const lightAreas = lightRegions(day, range).map((r) => [
+    { xAxis: r.start, itemStyle: { color: nightShade(c, r.kind) } },
+    { xAxis: r.end },
+  ]);
+  if (lightAreas.length > 0) {
+    for (const index of [0, 1, 2, 3]) {
+      const y = index === 0 ? yMin : 0;
+      series.push({
+        id: `light-${index}`,
+        type: "line",
+        xAxisIndex: index,
+        yAxisIndex: index,
+        data: [
+          [range.start, y],
+          [range.end, y],
+        ],
+        symbol: "none",
+        showSymbol: false,
+        lineStyle: { opacity: 0 },
+        silent: true,
+        z: 0,
+        markArea: { silent: true, data: lightAreas },
+      });
+    }
+  }
+
   // Invisible series on the wind and weather lanes so the shared crosshair spans them
   for (const index of [2, 3]) {
     series.push({
@@ -640,6 +847,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           astronomy: i.astronomy,
           weather: i.weather,
           colors: c,
+          hint: i.pinned === null ? "Click to pin this hour" : undefined,
         });
       },
     },

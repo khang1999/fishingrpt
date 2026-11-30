@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { SolunarPeriod, TideCurve, TideEvent } from "@/lib/types";
+import type { DailyAstronomy, SolunarPeriod, TideCurve, TideEvent } from "@/lib/types";
 
 import {
   currentOrNextPeriod,
   eventsInRange,
+  lightRegions,
   nextTideEvent,
   periodsInRange,
   tideHeightAt,
@@ -92,5 +93,40 @@ describe("solunar periods", () => {
     expect(currentOrNextPeriod(periods, T0 + 6 * H, "major")?.eventTime).toBe(iso(6));
     expect(currentOrNextPeriod(periods, T0 + 8 * H, "major")?.eventTime).toBe(iso(18));
     expect(currentOrNextPeriod(periods, T0 + 20 * H, "major")).toBeNull();
+  });
+});
+
+describe("lightRegions", () => {
+  const day = (sun: Partial<DailyAstronomy>): DailyAstronomy => ({
+    date: "2026-11-30",
+    firstLight: iso(6.5),
+    sunrise: iso(7),
+    sunset: iso(16.75),
+    lastLight: iso(17.25),
+    moonrise: null,
+    moonset: null,
+    moonTransit: null,
+    moonOppositeTransit: null,
+    moonPhaseAngle: 0,
+    moonPhase: "new-moon",
+    moonIllumination: 0,
+    ...sun,
+  });
+  const range = { start: T0, end: T0 + 24 * H };
+
+  it("shades night before first light and after last light, and twilight around sunrise and sunset", () => {
+    expect(lightRegions(day({}), range)).toEqual([
+      { start: T0, end: T0 + 6.5 * H, kind: "night" },
+      { start: T0 + 6.5 * H, end: T0 + 7 * H, kind: "twilight" },
+      { start: T0 + 16.75 * H, end: T0 + 17.25 * H, kind: "twilight" },
+      { start: T0 + 17.25 * H, end: T0 + 24 * H, kind: "night" },
+    ]);
+  });
+
+  it("clips to the range and skips days without a sunrise or sunset", () => {
+    const morning = { start: T0 + 6 * H, end: T0 + 12 * H };
+    expect(lightRegions(day({}), morning).map((r) => r.kind)).toEqual(["night", "twilight"]);
+    expect(lightRegions(day({ sunrise: null }), range)).toEqual([]);
+    expect(lightRegions(null, range)).toEqual([]);
   });
 });

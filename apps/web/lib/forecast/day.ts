@@ -56,11 +56,7 @@ export function eventsInRange(events: readonly TideEvent[], range: TimeRange): T
   return events.filter((e) => ms(e.time) >= range.start && ms(e.time) < range.end);
 }
 
-export function nextTideEvent(
-  events: readonly TideEvent[],
-  after: number,
-  type: TideEventType,
-): TideEvent | null {
+export function nextTideEvent(events: readonly TideEvent[], after: number, type: TideEventType): TideEvent | null {
   return events.find((e) => e.type === type && ms(e.time) > after) ?? null;
 }
 
@@ -136,15 +132,40 @@ export function hourlyInRange(hourly: readonly HourlyWeather[], range: TimeRange
 
 /** The forecast hour containing `at`. */
 export function hourAt(hourly: readonly HourlyWeather[], at: number): HourlyWeather | null {
-  return (
-    hourly.find((h) => at >= ms(h.time) && at < ms(h.time) + HOUR_MS) ?? null
-  );
+  return hourly.find((h) => at >= ms(h.time) && at < ms(h.time) + HOUR_MS) ?? null;
 }
 
 /* ── Astronomy ─────────────────────────────────────────────────────── */
 
 export function astronomyFor(days: readonly DailyAstronomy[], date: LocalDate): DailyAstronomy | null {
   return days.find((d) => d.date === date) ?? null;
+}
+
+export interface LightRegion {
+  start: number;
+  end: number;
+  kind: "night" | "twilight";
+}
+
+/**
+ * Night and civil twilight within `range`, from that day's first light, sunrise, sunset and
+ * last light. Days without a sunrise or sunset (polar day or night) get no shading.
+ */
+export function lightRegions(day: DailyAstronomy | null, range: TimeRange): LightRegion[] {
+  if (!day?.sunrise || !day.sunset) return [];
+  const sunrise = ms(day.sunrise);
+  const sunset = ms(day.sunset);
+  const dawn = day.firstLight ? ms(day.firstLight) : sunrise;
+  const dusk = day.lastLight ? ms(day.lastLight) : sunset;
+  const regions: LightRegion[] = [
+    { start: range.start, end: dawn, kind: "night" },
+    { start: dawn, end: sunrise, kind: "twilight" },
+    { start: sunset, end: dusk, kind: "twilight" },
+    { start: dusk, end: range.end, kind: "night" },
+  ];
+  return regions
+    .map((r) => ({ ...r, start: Math.max(r.start, range.start), end: Math.min(r.end, range.end) }))
+    .filter((r) => r.end > r.start);
 }
 
 /** Whether the sun is up at `at`, using that day's sunrise and sunset. */

@@ -28,35 +28,31 @@ export interface TooltipInput {
   astronomy: AstronomyData | null;
   weather: WeatherData | null;
   colors: ChartColors;
+  /** Muted line under the rows, e.g. how to pin. */
+  hint?: string;
 }
 
-function row(color: string | null, text: string): string {
-  const swatch = color
-    ? `<span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${color};margin-right:6px"></span>`
-    : `<span style="display:inline-block;width:14px"></span>`;
-  return `<div style="display:flex;align-items:center;line-height:18px">${swatch}${text}</div>`;
+export interface ConditionRow {
+  /** Swatch color for the lane the row describes, if it has one. */
+  color: string | null;
+  text: string;
 }
 
 /** Measurements at one instant across every lane of the integrated forecast. */
-export function forecastTooltip(i: TooltipInput): string {
+export function conditionsAt(i: TooltipInput): ConditionRow[] {
   const tz = i.timeZone;
-  const rows: string[] = [
-    `<div style="font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums">${formatTime(i.at, tz, i.timeFormat)}</div>`,
-  ];
+  const rows: ConditionRow[] = [];
+  const row = (color: string | null, text: string) => rows.push({ color, text });
 
   if (i.tides) {
     const height = tideHeightAt(i.tides.curve, i.at);
     const trend = tideTrendAt(i.tides.events, i.at);
-    if (height !== null) {
-      rows.push(row(i.colors.tide, `Tide ${formatHeight(height, i.heightUnit)}${trend ? `, ${trend}` : ""}`));
-    }
+    if (height !== null) row(i.colors.tide, `Tide ${formatHeight(height, i.heightUnit)}${trend ? `, ${trend}` : ""}`);
     const win = i.windows.find((w) => i.at >= w.start && i.at < w.end);
     if (win) {
-      rows.push(
-        row(
-          null,
-          `${win.type === "high" ? "High" : "Low"}-tide window (±${i.windowHours} h of ${formatTime(win.eventTime, tz, i.timeFormat)})`,
-        ),
+      row(
+        null,
+        `${win.type === "high" ? "High" : "Low"}-tide window (±${i.windowHours} h of ${formatTime(win.eventTime, tz, i.timeFormat)})`,
       );
     }
   }
@@ -65,11 +61,9 @@ export function forecastTooltip(i: TooltipInput): string {
     const period = i.astronomy.solunar.find((p) => i.at >= Date.parse(p.start) && i.at < Date.parse(p.end));
     if (period) {
       const major = period.type === "major";
-      rows.push(
-        row(
-          major ? i.colors.solunarMajor : i.colors.solunarMinor,
-          `${major ? "Major" : "Minor"} period ${formatTimeRange(period.start, period.end, tz, i.timeFormat)} · ${SOLUNAR_EVENT_LABELS[period.event].toLowerCase()}`,
-        ),
+      row(
+        major ? i.colors.solunarMajor : i.colors.solunarMinor,
+        `${major ? "Major" : "Minor"} period ${formatTimeRange(period.start, period.end, tz, i.timeFormat)} · ${SOLUNAR_EVENT_LABELS[period.event].toLowerCase()}`,
       );
     }
   }
@@ -78,21 +72,33 @@ export function forecastTooltip(i: TooltipInput): string {
     const hour = hourAt(i.weather.hourly, i.at);
     if (hour) {
       const gust = hour.windGustMs === null ? "" : `, gusts ${formatWind(hour.windGustMs, i.windUnit)}`;
-      rows.push(
-        row(
-          i.colors.wind,
-          `Wind ${formatWind(hour.windSpeedMs, i.windUnit)} from ${compassPoint(hour.windFromDeg)}${gust}`,
-        ),
+      row(
+        i.colors.wind,
+        `Wind ${formatWind(hour.windSpeedMs, i.windUnit)} from ${compassPoint(hour.windFromDeg)}${gust}`,
       );
       const cloud = hour.cloudCover === null ? "" : `, cloud ${formatPercent(hour.cloudCover)}`;
-      rows.push(
-        row(
-          null,
-          `${WEATHER_LABELS[hour.condition]}, ${formatTemperature(hour.temperatureC, i.temperatureUnit)}, precip ${formatPercent(hour.precipProbability)}${cloud}`,
-        ),
+      row(
+        null,
+        `${WEATHER_LABELS[hour.condition]}, ${formatTemperature(hour.temperatureC, i.temperatureUnit)}, precip ${formatPercent(hour.precipProbability)}${cloud}`,
       );
     }
   }
 
-  return rows.join("");
+  return rows;
+}
+
+function rowHtml({ color, text }: ConditionRow): string {
+  const swatch = color
+    ? `<span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${color};margin-right:6px"></span>`
+    : `<span style="display:inline-block;width:14px"></span>`;
+  return `<div style="display:flex;align-items:center;line-height:18px">${swatch}${text}</div>`;
+}
+
+export function forecastTooltip(i: TooltipInput): string {
+  const heading = `<div style="font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums">${formatTime(i.at, i.timeZone, i.timeFormat)}</div>`;
+  return (
+    heading +
+    conditionsAt(i).map(rowHtml).join("") +
+    (i.hint ? `<div style="margin-top:4px;color:${i.colors.inkMuted}">${i.hint}</div>` : "")
+  );
 }
