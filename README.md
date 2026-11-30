@@ -45,6 +45,10 @@ bun run build        # static export to apps/web/out
 
 Next.js 15 needs Node 22. With `nvm` installed, run `nvm use` in the repo root. Node 18 fails with a `require() of ES Module` error.
 
+Forecasts come from a deterministic demonstration dataset in `apps/web/fixtures`, shifted onto the current week by the mock adapter. After changing the catalog or `apps/web/scripts/fixtures/config.ts`, regenerate it with `bun run --cwd apps/web fixtures`; a test fails if the committed fixtures drift from the generator.
+
+Simulate provider behavior on any location page with `?mock=`, comma separated: `slow`, `fail-<dataset>`, `flaky-<dataset>` (fails on load, retry succeeds), `stale-<dataset>`, `unavailable-<dataset>`. Datasets are `tides`, `astronomy`, `weather`, `water`, or `all`.
+
 ### 2. Backend
 
 ```bash

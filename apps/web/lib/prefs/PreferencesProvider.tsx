@@ -1,0 +1,139 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+import { getSpot } from "@/lib/catalog";
+
+import {
+  DEFAULT_PREFERENCES,
+  MAX_RECENTS,
+  STORAGE_KEYS,
+  parseAppearance,
+  parseIdList,
+  parsePreferences,
+  pushRecent,
+  toggleInList,
+  type Appearance,
+  type Preferences,
+} from "./schema";
+import { readJson, readString, write } from "./storage";
+
+interface Stored {
+  preferences: Preferences;
+  appearance: Appearance;
+  favorites: string[];
+  recents: string[];
+  lastViewed: string | null;
+}
+
+const isKnownSpot = (id: string) => Boolean(getSpot(id));
+
+function readStored(): Stored {
+  const lastViewed = readString(STORAGE_KEYS.lastViewed);
+  return {
+    preferences: parsePreferences(readJson(STORAGE_KEYS.preferences)),
+    appearance: parseAppearance(readString(STORAGE_KEYS.appearance)),
+    favorites: parseIdList(readJson(STORAGE_KEYS.favorites), isKnownSpot),
+    recents: parseIdList(readJson(STORAGE_KEYS.recents), isKnownSpot, MAX_RECENTS),
+    lastViewed: lastViewed && isKnownSpot(lastViewed) ? lastViewed : null,
+  };
+}
+
+const INITIAL: Stored = {
+  preferences: DEFAULT_PREFERENCES,
+  appearance: "light",
+  favorites: [],
+  recents: [],
+  lastViewed: null,
+};
+
+interface PreferencesValue extends Stored {
+  /** False until localStorage has been read; decisions based on saved state wait for it. */
+  hydrated: boolean;
+  setPreference: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void;
+  setAppearance: (appearance: Appearance) => void;
+  toggleFavorite: (spotId: string) => void;
+  /** Records a viewed location: updates recents and the last viewed location. */
+  recordVisit: (spotId: string) => void;
+}
+
+const PreferencesContext = createContext<PreferencesValue | null>(null);
+
+function applyAppearance(appearance: Appearance) {
+  document.documentElement.dataset.theme = appearance;
+}
+
+export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [stored, setStored] = useState<Stored>(INITIAL);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setStored(readStored());
+    setHydrated(true);
+
+    // Keep tabs in sync when another tab changes favorites or settings
+    function onStorage(event: StorageEvent) {
+      if (event.key === null || event.key.startsWith("fishingrpt:")) {
+        const next = readStored();
+        setStored(next);
+        applyAppearance(next.appearance);
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const setPreference = useCallback(<K extends keyof Preferences>(key: K, value: Preferences[K]) => {
+    setStored((s) => {
+      const preferences = parsePreferences({ ...s.preferences, [key]: value });
+      write(STORAGE_KEYS.preferences, preferences);
+      return { ...s, preferences };
+    });
+  }, []);
+
+  const setAppearance = useCallback((appearance: Appearance) => {
+    applyAppearance(appearance);
+    write(STORAGE_KEYS.appearance, appearance);
+    setStored((s) => ({ ...s, appearance }));
+  }, []);
+
+  const toggleFavorite = useCallback((spotId: string) => {
+    if (!isKnownSpot(spotId)) return;
+    setStored((s) => {
+      const favorites = toggleInList(s.favorites, spotId);
+      write(STORAGE_KEYS.favorites, favorites);
+      return { ...s, favorites };
+    });
+  }, []);
+
+  const recordVisit = useCallback((spotId: string) => {
+    if (!isKnownSpot(spotId)) return;
+    setStored((s) => {
+      const recents = pushRecent(s.recents, spotId);
+      write(STORAGE_KEYS.recents, recents);
+      write(STORAGE_KEYS.lastViewed, spotId);
+      return { ...s, recents, lastViewed: spotId };
+    });
+  }, []);
+
+  const value = useMemo<PreferencesValue>(
+    () => ({ ...stored, hydrated, setPreference, setAppearance, toggleFavorite, recordVisit }),
+    [stored, hydrated, setPreference, setAppearance, toggleFavorite, recordVisit],
+  );
+
+  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
+}
+
+export function usePreferences(): PreferencesValue {
+  const value = useContext(PreferencesContext);
+  if (!value) throw new Error("usePreferences must be used inside PreferencesProvider");
+  return value;
+}

@@ -3,10 +3,10 @@ import Link from "next/link";
 
 import { LocationSearchInput } from "@/components/search/LocationSearchInput";
 import {
-  LOCATIONS,
-  LOCATION_TYPE_LABELS,
-  locationContext,
-  locationPath,
+  SPOTS,
+  SPOT_TYPE_LABELS,
+  spotContext,
+  spotPath,
 } from "@/lib/catalog";
 
 const secondaryAction =
@@ -42,20 +42,20 @@ export function DiscoveryWorkspace() {
           Featured locations
         </h2>
         <ul>
-          {LOCATIONS.map((location) => (
+          {SPOTS.map((location) => (
             <li key={location.id} className="border-b border-rule">
               <Link
-                href={locationPath(location)}
+                href={spotPath(location)}
                 className="group flex items-center gap-4 px-1 py-3 hover:bg-surface-muted"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-ink">{location.name}</span>
                   <span className="block text-[13px] text-ink-muted">
-                    {locationContext(location)}
+                    {spotContext(location)}
                   </span>
                 </span>
                 <span className="text-[13px] text-ink-secondary">
-                  {LOCATION_TYPE_LABELS[location.type]}
+                  {SPOT_TYPE_LABELS[location.type]}
                 </span>
                 <ChevronRight
                   aria-hidden

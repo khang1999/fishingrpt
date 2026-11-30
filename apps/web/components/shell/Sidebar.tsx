@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import {
-  findLocationByPathname,
-  locationContext,
-  locationPath,
+  findSpotByPathname,
+  spotContext,
+  spotPath,
 } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ function SidebarLink({
 
 export function Sidebar() {
   const pathname = usePathname();
-  const location = findLocationByPathname(pathname);
+  const location = findSpotByPathname(pathname);
 
   return (
     <aside
@@ -68,7 +68,7 @@ export function Sidebar() {
 
           {location && (
             <Link
-              href={locationPath(location)}
+              href={spotPath(location)}
               aria-current="page"
               className={cn("mt-1 block rounded-sm px-2 py-1.5", activeClass)}
             >
@@ -76,7 +76,7 @@ export function Sidebar() {
                 {location.name}
               </span>
               <span className="block truncate text-xs font-normal text-ink-muted">
-                {locationContext(location)}
+                {spotContext(location)}
               </span>
             </Link>
           )}

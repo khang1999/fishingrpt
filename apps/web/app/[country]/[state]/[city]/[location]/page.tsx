@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { LocationReport } from "@/components/location/LocationReport";
-import { LOCATIONS, findLocationBySlugs } from "@/lib/catalog";
+import { SPOTS, findSpotBySlugs } from "@/lib/catalog";
 
 interface RouteParams {
   country: string;
@@ -16,7 +16,7 @@ type PageProps = { params: Promise<RouteParams> };
 export const dynamicParams = false;
 
 export function generateStaticParams(): RouteParams[] {
-  return LOCATIONS.map((l) => ({
+  return SPOTS.map((l) => ({
     country: l.countrySlug,
     state: l.stateSlug,
     city: l.citySlug,
@@ -26,7 +26,7 @@ export function generateStaticParams(): RouteParams[] {
 
 async function resolve(params: PageProps["params"]) {
   const { country, state, city, location } = await params;
-  return findLocationBySlugs(country, state, city, location);
+  return findSpotBySlugs(country, state, city, location);
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
