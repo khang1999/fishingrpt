@@ -27,6 +27,28 @@ resource "aws_s3_bucket_versioning" "lambda_code" {
 }
 
 # =====================================================
+# S3 BUCKET FOR DATA/CACHE
+# =====================================================
+
+resource "aws_s3_bucket" "data" {
+  bucket = "fishingrpt-${var.environment}-data"
+
+  tags = {
+    Name        = "fishingrpt-${var.environment}-data"
+    Environment = var.environment
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# =====================================================
 # IAM ROLE FOR LAMBDA
 # =====================================================
 
@@ -52,6 +74,30 @@ resource "aws_iam_role_policy_attachment" "lambda_basic" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+resource "aws_iam_role_policy" "lambda_s3" {
+  name = "${local.api_name}-s3-policy"
+  role = aws_iam_role.lambda_execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          aws_s3_bucket.data.arn,
+          "${aws_s3_bucket.data.arn}/*"
+        ]
+      }
+    ]
+  })
+}
+
 # =====================================================
 # LAMBDA FUNCTION
 # =====================================================
@@ -70,7 +116,7 @@ data "archive_file" "lambda_placeholder" {
 resource "aws_lambda_function" "api" {
   function_name = local.lambda_name
   role          = aws_iam_role.lambda_execution.arn
-  handler       = "main.handler"
+  handler       = "fishingrpt.handlers.lambda_handler.handler"
   runtime       = "python3.12"
   memory_size   = var.lambda_memory
   timeout       = var.lambda_timeout
@@ -81,7 +127,10 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      ENVIRONMENT = var.environment
+      FISHINGRPT_ENVIRONMENT    = var.environment
+      FISHINGRPT_CACHE_BACKEND  = "s3"
+      FISHINGRPT_S3_BUCKET      = aws_s3_bucket.data.id
+      FISHINGRPT_S3_PREFIX      = "cache"
     }
   }
 

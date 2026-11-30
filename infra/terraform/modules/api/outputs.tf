@@ -22,3 +22,8 @@ output "lambda_code_bucket" {
   description = "S3 bucket for Lambda code"
   value       = aws_s3_bucket.lambda_code.id
 }
+
+output "data_bucket" {
+  description = "S3 bucket for data/cache"
+  value       = aws_s3_bucket.data.id
+}

@@ -9,7 +9,7 @@
     "dev": "bun --cwd apps/web dev",
     "build": "bun --cwd apps/web build",
     "lint": "bun --cwd apps/web lint",
-    "api": "cd services/api && uvicorn main:app --reload --port 8000",
+    "backend": "cd services/backend && uvicorn fishingrpt.api.main:app --reload --port 8000",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down"
   }

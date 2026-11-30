@@ -77,6 +77,12 @@ venv/
 *.egg-info/
 .eggs/
 *.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Backend cache
+services/backend/.cache/
 
 # Docker
 .docker/
