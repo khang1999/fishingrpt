@@ -6,6 +6,7 @@ import { useRef, type MouseEvent } from "react";
 
 import { SidebarContent } from "./Sidebar";
 import { useOverlay } from "./useOverlay";
+import { Wordmark } from "@/components/brand/Wordmark";
 
 /** Slide-out navigation for screens without the sidebar. Choosing any link closes it. */
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -36,8 +37,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         className="absolute inset-y-0 left-0 flex w-[min(300px,85vw)] flex-col border-r border-rule bg-surface-muted motion-safe:animate-[drawer-in_180ms_ease-out]"
       >
         <div className="flex h-[var(--header-h)] shrink-0 items-center justify-between border-b border-rule pl-4 pr-2">
-          <Link href="/" className="rounded-sm text-[15px] font-semibold tracking-tight text-ink">
-            Fishing Report
+          <Link href="/" aria-label="Fishing Report home" className="rounded-sm">
+            <Wordmark />
           </Link>
           <button
             type="button"

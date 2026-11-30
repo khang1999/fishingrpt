@@ -13,7 +13,11 @@ export function DateNavigator() {
   }
 
   return (
-    <div role="group" aria-label="Forecast date" className="relative flex max-w-full overflow-x-auto rounded-md border border-rule">
+    <div
+      role="group"
+      aria-label="Forecast date"
+      className="relative flex max-w-full overflow-x-auto rounded-md border border-rule"
+    >
       {week.map((day, i) => {
         const selected = day === date;
         const [weekday, , dayOfMonth] = formatLocalDateLabel(day, "short").replace(",", "").split(" ");

@@ -10,6 +10,7 @@ import type { Spot } from "@/lib/types";
 
 import { DateNavigator } from "./DateNavigator";
 import { FavoriteLocationButton } from "./FavoriteLocationButton";
+import { ShareLocationButton } from "./ShareLocationButton";
 
 export function LocationHeader({ location }: { location: Spot }) {
   const { now, today } = useReportDate();
@@ -27,6 +28,7 @@ export function LocationHeader({ location }: { location: Spot }) {
             {location.name}
           </h1>
           <FavoriteLocationButton spotId={location.id} name={location.name} />
+          <ShareLocationButton name={location.name} />
         </div>
         <p className="mt-1 text-[13px] text-ink-secondary">
           {SPOT_TYPE_LABELS[location.type]} · {location.cityName}, {location.stateName}, {location.countryName}

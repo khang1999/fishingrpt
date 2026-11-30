@@ -14,6 +14,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Wordmark } from "@/components/brand/Wordmark";
 import { LocationSearch } from "@/components/search/LocationSearch";
 import { SettingsPopover } from "@/components/settings/SettingsPopover";
 import { findSpotByPathname } from "@/lib/catalog";
@@ -52,8 +53,8 @@ export function GlobalHeader() {
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
           className="hidden lg:inline-flex"
         />
-        <Link href="/" className="rounded-sm text-[15px] font-semibold tracking-tight text-ink">
-          Fishing Report
+        <Link href="/" aria-label="Fishing Report home" className="rounded-sm px-1">
+          <Wordmark />
         </Link>
       </div>
 

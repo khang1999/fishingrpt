@@ -2,8 +2,8 @@
   "name": "fishingrpt-web",
   "private": true,
   "scripts": {
-    "dev": "bun scripts/copy-vendor.ts && next dev",
-    "build": "bun scripts/copy-vendor.ts && next build",
+    "dev": "bun scripts/copy-vendor.ts && bun scripts/generate-images.tsx && next dev",
+    "build": "bun scripts/copy-vendor.ts && bun scripts/generate-images.tsx && next build",
     "start": "npx serve out",
     "test": "vitest run",
     "fixtures": "bun scripts/generate-fixtures.ts"

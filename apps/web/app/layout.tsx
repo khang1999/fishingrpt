@@ -20,6 +20,7 @@ export const metadata: Metadata = {
     template: "%s — Fishing Report",
   },
   description: "Tide predictions, solunar fishing times, wind and weather for coastal fishing locations.",
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/generated/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
