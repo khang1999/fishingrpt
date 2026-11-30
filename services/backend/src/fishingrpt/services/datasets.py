@@ -5,6 +5,7 @@ refetched and the provider fails, the last cached copy is served as stale with i
 age; with nothing cached the request fails and the report offers a retry.
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -117,6 +118,10 @@ class DatasetService:
         self.clock = clock
         self.memo = memo or AsyncMemo()
         self.settings = get_settings()
+        self.refresh_budget = self.settings.refresh_budget
+        self.failure_backoff = timedelta(seconds=self.settings.failure_backoff)
+        # When each dataset may next ask its provider after a failed refresh
+        self._retry_after: dict[tuple[str, str], datetime] = {}
 
     async def _shared(self, key: tuple[object, ...], fetch: Callable[[], Awaitable[R]]) -> R:
         return await self.memo.get(key, SHARED_RESULT_SECONDS, fetch)
@@ -166,12 +171,24 @@ class DatasetService:
 
         if cached and cached[1].expires_at > now and cached[0] == window.today.isoformat():
             return from_cache("available")
-        try:
-            data, sources = await build(window)
-        except ProviderError as e:
+
+        failing = (name, spot.id)
+        retry_after = self._retry_after.get(failing)
+        if retry_after is not None and now < retry_after:
+            # A refresh just failed: do not ask the provider again yet
             if cached:
                 return from_cache("stale")
-            raise DatasetFailedError(str(e)) from e
+            raise DatasetFailedError(f"{name} is unavailable; the data provider is not responding")
+        try:
+            async with asyncio.timeout(self.refresh_budget):
+                data, sources = await build(window)
+        except (ProviderError, TimeoutError) as e:
+            self._retry_after[failing] = now + self.failure_backoff
+            if cached:
+                return from_cache("stale")
+            message = str(e) if isinstance(e, ProviderError) else f"{name} took too long to load"
+            raise DatasetFailedError(message) from e
+        self._retry_after.pop(failing, None)
 
         meta = DatasetMeta(fetched_at=now, expires_at=now + timedelta(seconds=ttl), sources=sources)
         payload: dict[str, Any] = {

@@ -231,6 +231,24 @@ resource "aws_cloudfront_distribution" "site" {
     error_caching_min_ttl = 300
   }
 
+  # CloudFront keeps an origin error for 10 seconds by default, so one throttled request
+  # would be served to everyone, and to every retry, for that long. One second lets the
+  # browser's retry reach a recovered origin while still absorbing a flood.
+  custom_error_response {
+    error_code            = 502
+    error_caching_min_ttl = 1
+  }
+
+  custom_error_response {
+    error_code            = 503
+    error_caching_min_ttl = 1
+  }
+
+  custom_error_response {
+    error_code            = 504
+    error_caching_min_ttl = 1
+  }
+
   restrictions {
     geo_restriction {
       restriction_type = "none"

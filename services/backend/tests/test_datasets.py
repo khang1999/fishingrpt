@@ -89,6 +89,81 @@ async def test_stale_copy_when_the_provider_fails(
     assert coops.calls == 2
 
 
+async def test_failed_refresh_is_not_retried_until_the_backoff_passes(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, clock = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    await service.tides(spot)
+    clock.now += timedelta(days=2)
+    coops.fail = True
+    assert (await service.tides(spot)).status == "stale"
+    assert coops.calls == 2
+    # Within the backoff the provider is not asked again, even once it has recovered
+    coops.fail = False
+    clock.now += timedelta(seconds=30)
+    assert (await service.tides(spot)).status == "stale"
+    assert coops.calls == 2
+    clock.now += timedelta(seconds=31)
+    assert (await service.tides(spot)).status == "available"
+    assert coops.calls == 3
+
+
+async def test_failure_without_cache_is_remembered_too(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, clock = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    coops.fail = True
+    for _ in range(3):
+        with pytest.raises(DatasetFailedError):
+            await service.tides(spot)
+    assert coops.calls == 1
+    coops.fail = False
+    clock.now += timedelta(seconds=61)
+    assert (await service.tides(spot)).status == "available"
+
+
+async def test_a_provider_that_never_answers_is_cut_off(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, clock = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    await service.tides(spot)
+    clock.now += timedelta(days=2)
+
+    async def hang(station_id: str, start: datetime, end: datetime) -> TideData:
+        await asyncio.sleep(30)
+        raise AssertionError("not reached")
+
+    coops.tides = hang  # type: ignore[method-assign]
+    service.refresh_budget = 0.05
+    started = asyncio.get_running_loop().time()
+    result = await service.tides(spot)
+    assert result.status == "stale"
+    assert asyncio.get_running_loop().time() - started < 2
+
+
+async def test_hung_provider_without_cache_fails_within_the_budget(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, _ = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+
+    async def hang(station_id: str, start: datetime, end: datetime) -> TideData:
+        await asyncio.sleep(30)
+        raise AssertionError("not reached")
+
+    coops.tides = hang  # type: ignore[method-assign]
+    service.refresh_budget = 0.05
+    with pytest.raises(DatasetFailedError, match="took too long"):
+        await service.tides(spot)
+
+
 async def test_failure_without_cache(setup: tuple[DatasetService, FakeCoops, Clock]) -> None:
     service, coops, _ = setup
     coops.fail = True
@@ -193,7 +268,10 @@ async def test_concurrent_requests_build_once(
 def test_responses_carry_cache_control(client: Any) -> None:
     http, _ = client
     fresh = http.get("/v1/locations/rudee-inlet/tides")
-    assert fresh.headers["cache-control"] == "public, max-age=900, stale-while-revalidate=60"
+    assert (
+        fresh.headers["cache-control"]
+        == "public, max-age=900, stale-while-revalidate=60, stale-if-error=300"
+    )
 
 
 def test_cache_control_follows_the_dataset_state() -> None:
@@ -201,7 +279,10 @@ def test_cache_control_follows_the_dataset_state() -> None:
     data = TideData(curve=TideCurve(start=NOW, interval_minutes=10, heights_m=[]), events=[])
     available = DatasetAvailable[TideData](status="available", meta=meta, data=data)
     stale = DatasetAvailable[TideData](status="stale", meta=meta, data=data)
-    assert cache_control(available, NOW) == "public, max-age=300, stale-while-revalidate=60"
+    assert (
+        cache_control(available, NOW)
+        == "public, max-age=300, stale-while-revalidate=60, stale-if-error=300"
+    )
     assert cache_control(available, NOW + timedelta(hours=1)).startswith("public, max-age=0,")
     assert cache_control(stale, NOW) == "public, max-age=60"
     assert cache_control(DatasetUnavailable(reason="none"), NOW) == "public, max-age=3600"

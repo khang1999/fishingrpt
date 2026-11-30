@@ -2,6 +2,8 @@ export interface RetryOptions {
   attempts: number;
   /** Delay before the second attempt; doubles each time, plus up to the same again as jitter. */
   baseDelayMs: number;
+  /** Errors this returns false for are rethrown at once. Defaults to retrying every error. */
+  shouldRetry?: (error: unknown) => boolean;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
 }
@@ -11,6 +13,7 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions):
   const {
     attempts,
     baseDelayMs,
+    shouldRetry = () => true,
     sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
     random = Math.random,
   } = options;
@@ -18,7 +21,7 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions):
     try {
       return await fn();
     } catch (error) {
-      if (attempt >= attempts) throw error;
+      if (attempt >= attempts || !shouldRetry(error)) throw error;
       const delay = baseDelayMs * 2 ** (attempt - 1);
       await sleep(delay + random() * delay);
     }

@@ -11,8 +11,8 @@ aws_account_id = "991091355172"
 # through CloudFront, so it needs no domain of its own (api_domain stays empty).
 site_domain = "fishingrpt.com"
 
-# SSL Certificate - create in ACM for fishingrpt.com and *.fishingrpt.com
-# certificate_arn = "arn:aws:acm:us-east-1:ACCOUNT_ID:certificate/CERT_ID"
+# SSL Certificate for fishingrpt.com and *.fishingrpt.com
+certificate_arn = "arn:aws:acm:us-east-1:991091355172:certificate/2f21f52b-0823-46db-90d0-aa492982d77f"
 
 # Daily site rebuild from GitHub Actions (.github/workflows/site-rebuild.yml)
 github_repository = "khang1999/fishingrpt"

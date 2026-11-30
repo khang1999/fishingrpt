@@ -125,6 +125,23 @@ deploy_stage() {
     echo "   Site: $(tf_output site_url)"
 }
 
+# The invalidation above empties the API cache too. Ask for every dataset of every location,
+# a few at a time, so the first visitors are not the ones who wait for the data providers
+# (and, while the account's Lambda concurrency is low, are not throttled).
+warm_api() {
+    local site_url="$1"
+    echo ""
+    echo "Warming the API cache"
+    python3 - "$ROOT/services/backend/src/fishingrpt/locations/catalog.json" <<'PY' |
+import json, sys
+for spot in json.load(open(sys.argv[1]))["spots"]:
+    for dataset in ("tides", "astronomy", "weather", "water"):
+        print(f"/api/v1/locations/{spot['id']}/{dataset}")
+PY
+        xargs -P 4 -I{} curl -sS -o /dev/null --retry 3 --retry-delay 2 --retry-all-errors -w "%{http_code} {}\n" "$site_url{}" |
+        awk '{ n[$1]++ } END { for (c in n) printf "  %s x %d\n", c, n[c] }'
+}
+
 deploy_site() {
     local stage="$1" api_url="$2" bucket distribution site_url site_env=staging
     [ "$stage" = "prod" ] && site_env=production
@@ -138,7 +155,9 @@ deploy_site() {
     echo "  Building $site_env site against $api_url"
     echo "================================================"
     # Only production builds are indexable; staging is served with noindex and a disallow-all robots.txt
-    (cd "$ROOT/apps/web" && NEXT_PUBLIC_SITE_ENV="$site_env" NEXT_PUBLIC_FORECAST_API_URL="${api_url%/}" bun run build)
+    # Visitors call ${api_url}; the build reads the same API through the CloudFront address
+    # (PRERENDER_API_URL), which works before the site's domain points at it
+    (cd "$ROOT/apps/web" && NEXT_PUBLIC_SITE_ENV="$site_env" NEXT_PUBLIC_FORECAST_API_URL="${api_url%/}" PRERENDER_API_URL="${site_url%/}/api" bun run build)
 
     echo ""
     echo "================================================"
@@ -155,6 +174,8 @@ deploy_site() {
         "${PROFILE_ARGS[@]}" --region "$REGION" --only-show-errors
     aws cloudfront create-invalidation --distribution-id "$distribution" --paths "/*" \
         "${PROFILE_ARGS[@]}" --no-cli-pager >/dev/null
+
+    warm_api "$site_url"
 
     echo ""
     echo "Smoke test: $site_url"

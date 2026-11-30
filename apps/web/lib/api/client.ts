@@ -34,6 +34,8 @@ export class ForecastRequestError extends Error {
   constructor(
     readonly dataset: DatasetName,
     message: string,
+    /** The HTTP status, or undefined when the request never got a response. */
+    readonly status?: number,
   ) {
     super(message);
     this.name = "ForecastRequestError";

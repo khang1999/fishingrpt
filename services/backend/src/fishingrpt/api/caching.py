@@ -11,6 +11,10 @@ from fishingrpt.models import DatasetAvailable, DatasetUnavailable
 # reaches clients soon after
 MAX_AGE_SECONDS = 900
 STALE_MAX_AGE_SECONDS = 60
+# A CDN may serve an expired copy for this long while it refreshes it (stale-while-revalidate),
+# or when the refresh fails because the API is overloaded or a provider is down (stale-if-error)
+REVALIDATE_SECONDS = 60
+ERROR_FALLBACK_SECONDS = 300
 UNAVAILABLE_MAX_AGE_SECONDS = 3600
 
 
@@ -21,4 +25,7 @@ def cache_control(result: DatasetAvailable[BaseModel] | DatasetUnavailable, now:
     if result.status == "stale":
         return f"public, max-age={STALE_MAX_AGE_SECONDS}"
     remaining = int((result.meta.expires_at - now).total_seconds())
-    return f"public, max-age={max(0, min(remaining, MAX_AGE_SECONDS))}, stale-while-revalidate=60"
+    return (
+        f"public, max-age={max(0, min(remaining, MAX_AGE_SECONDS))}, "
+        f"stale-while-revalidate={REVALIDATE_SECONDS}, stale-if-error={ERROR_FALLBACK_SECONDS}"
+    )

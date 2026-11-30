@@ -2,7 +2,7 @@
 # Run a load-test scenario against a deployed stage, or the provider-outage test locally.
 #
 #   BASE_URL=https://d2q2lgy7z7kqaa.cloudfront.net ./run.sh warm               # prime every dataset
-#   BASE_URL=... ./run.sh cold                                                 # empty the edge and S3 caches
+#   BASE_URL=... ./run.sh cold [edge]                                          # empty the edge and S3 caches (edge: only the edge)
 #   BASE_URL=... VUS=100 ./run.sh capacity|same-location|different-locations|crawler
 #   BASE_URL=... ./run.sh stampede                                             # cold burst; counts Lambda calls
 #   ./run.sh outage                                                            # local backend, providers down
@@ -31,11 +31,17 @@ distribution_id() {
 cold() {
     # The edge cache, then the S3 dataset cache behind Lambda. Provider results that warm
     # Lambda instances hold for up to ten minutes are not cleared; they only reduce provider load.
-    aws cloudfront create-invalidation --distribution-id "$(distribution_id)" --paths "/api/*" \
-        --region "$REGION" --no-cli-pager >/dev/null
-    aws s3 rm "s3://fishingrpt-$STAGE-data/cache/" --recursive --region "$REGION" --only-show-errors
-    echo "Caches emptied. Invalidations take up to a minute to finish."
-    sleep 60
+    local id
+    # Entries are cached under the path the edge function rewrites to (/v1/...), not /api/...
+    id="$(aws cloudfront create-invalidation --distribution-id "$(distribution_id)" --paths "/v1/*" \
+        --region "$REGION" --no-cli-pager --query Invalidation.Id --output text)"
+    # "cold edge" keeps the S3 dataset cache: the usual state right after a deploy
+    if [ "${1:-}" != "edge" ]; then
+        aws s3 rm "s3://fishingrpt-$STAGE-data/cache/" --recursive --region "$REGION" --only-show-errors
+    fi
+    # Until the invalidation completes, edges still serve the old entries and the run is warm
+    aws cloudfront wait invalidation-completed --distribution-id "$(distribution_id)" --id "$id" --region "$REGION"
+    echo "Caches emptied."
 }
 
 lambda_invocations() { # start end
@@ -46,8 +52,9 @@ lambda_invocations() { # start end
 }
 
 outage() {
-    local port=8765 hang_port=8766 cache dir pids=()
-    dir="$HERE/../../services/backend"
+    # Not local: the EXIT trap runs after this function has returned
+    local port=8765 hang_port=8766 dir="$HERE/../../services/backend"
+    pids=()
     cache="$(mktemp -d)"
     cleanup() { for p in "${pids[@]:-}"; do kill "$p" 2>/dev/null || true; done; rm -rf "$cache"; }
     trap cleanup EXIT
@@ -57,16 +64,25 @@ outage() {
         FISHINGRPT_TTL_TIDES=5 FISHINGRPT_TTL_ASTRONOMY=5 FISHINGRPT_TTL_WEATHER=5 FISHINGRPT_TTL_WATER=5)
 
     serve() { # extra env...
+        if curl -fs "http://localhost:$port/health" >/dev/null 2>&1; then
+            echo "port $port is already in use; stop the server on it first"; exit 1
+        fi
         (cd "$dir" && env "${env[@]}" "$@" .venv/bin/uvicorn fishingrpt.api.main:app --port "$port" --log-level warning) &
         pids+=($!)
         for _ in $(seq 1 30); do curl -fs "http://localhost:$port/health" >/dev/null 2>&1 && return; sleep 0.5; done
         echo "backend did not start"; exit 1
     }
 
+    stop() { # the last server started; wait so the next one can take its port
+        kill "${pids[-1]}" 2>/dev/null || true
+        wait "${pids[-1]}" 2>/dev/null || true
+        unset 'pids[-1]'
+    }
+
     echo "== Phase 1: providers up, fill the cache"
     serve
     API_URL="http://localhost:$port" "$K6" run --quiet "$HERE/warm.js" >/dev/null
-    kill "${pids[-1]}"; sleep 6 # let every entry expire
+    stop; sleep 6 # let every entry expire
 
     if [ "${HANG:-0}" = "1" ]; then
         # A provider that accepts connections and never answers: requests only end by timing out
@@ -84,7 +100,7 @@ while True: conns.append(s.accept())" &
     echo "== Phase 2: providers down, expired data in the cache (expect stale)"
     serve HTTPS_PROXY="$proxy" HTTP_PROXY="$proxy" FISHINGRPT_PROVIDER_TIMEOUT="${PROVIDER_TIMEOUT:-3}"
     API_URL="http://localhost:$port" EXPECT=stale k6_run outage outage-stale
-    kill "${pids[-1]}"
+    stop
 
     echo "== Phase 3: providers down, nothing cached (expect clean 502)"
     rm -rf "${cache:?}"/*
@@ -96,13 +112,13 @@ case "${1:-}" in
     warm)
         "$K6" run --quiet "$HERE/warm.js" >/dev/null
         echo "Warmed every dataset for every location." ;;
-    cold) cold ;;
+    cold) cold "${2:-}" ;;
     capacity) k6_run capacity "capacity-${VUS:-10}vu$([ "${WARM:-}" = 1 ] && echo -warm || echo -cold)" ;;
     same-location | different-locations | crawler) k6_run "$1" ;;
     stampede)
         cold
         start="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-        k6_run stampede
+        k6_run stampede || echo "k6 reported a failed threshold"
         end="$(date -u -d '+2 minutes' +%Y-%m-%dT%H:%M:%SZ)"
         echo "Waiting for CloudWatch, then counting Lambda invocations since $start ..."
         sleep 240

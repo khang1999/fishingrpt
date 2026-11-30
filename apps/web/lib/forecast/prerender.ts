@@ -1,4 +1,5 @@
 import { getForecastClient, isDemonstrationData } from "@/lib/api";
+import { HttpForecastClient } from "@/lib/api/http";
 import { todayIn } from "@/lib/format/time";
 import type { DatasetResult, Spot } from "@/lib/types";
 
@@ -44,7 +45,10 @@ async function settle<T>(name: string, request: () => Promise<DatasetResult<T>>)
  * null when neither tides nor astronomy load; the page is still built without it.
  */
 export async function loadWeekForecast(spot: Spot, now = Date.now()): Promise<WeekForecast | null> {
-  const client = getForecastClient();
+  // The build may reach the API at a different address than visitors do: on the first deploy
+  // the site's own domain does not point at CloudFront yet
+  const prerenderUrl = process.env.PRERENDER_API_URL;
+  const client = prerenderUrl && !isDemonstrationData() ? new HttpForecastClient(prerenderUrl) : getForecastClient();
   const [tides, astronomy] = await Promise.all([
     settle(`${spot.id} tides`, () => client.getTides(spot.id)),
     settle(`${spot.id} astronomy`, () => client.getAstronomy(spot.id)),

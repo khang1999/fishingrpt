@@ -146,7 +146,10 @@ The `/api/*` behavior in `modules/frontend` puts the API behind the site's Cloud
   CloudFront replaces a 403 or 404 from any origin with the site's HTML 404 page, which the
   site treats as "could not be loaded" either way.
 - **Invalidation.** A deploy invalidates `/*`, which includes the API, so a new backend version
-  is never answered from old cached responses.
+  is never answered from old cached responses. To empty only the API cache, invalidate `/v1/*`:
+  entries are stored under the path the edge function rewrites to, not under `/api/...`.
+- **Errors.** CloudFront keeps a 502, 503 or 504 for one second instead of its default ten, so a
+  momentary overload is not served to everyone, and the site's retry reaches a recovered API.
 
 ### Static site routing
 

@@ -37,7 +37,7 @@ thresholds, so a run exits non-zero when one is missed.
 
 | Measure | Target | How it is measured |
 |---|---|---|
-| Successful requests | at least 99.9% | `http_req_failed` and `checks` |
+| Successful requests | at least 99.9% | `api_user_failed`: requests still failed after the site's retries (429, 502, 503, 504: three attempts, as in `apps/web/lib/api/http.ts`). `api_first_try_failed` is the same without retries; `RETRY=0` turns the retries off. |
 | Cached API p95 latency | 200 ms or less | `api_cached_ms`: responses CloudFront reports as `Hit` or `RefreshHit` in `X-Cache` |
 | Uncached API p95 latency | 2 s or less | `api_uncached_ms`: everything else |
 | Warm-cache hit rate | 90% or more | `api_cache_hit`, checked on warm runs of the popular locations only |

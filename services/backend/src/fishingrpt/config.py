@@ -30,8 +30,15 @@ class Settings(BaseSettings):
     s3_bucket: str = ""
     s3_prefix: str = "cache"
 
-    # Provider timeout (seconds)
-    provider_timeout: float = 20.0
+    # Provider timeout (seconds) for one request
+    provider_timeout: float = 8.0
+    # Longest a dataset refresh may take in all (seconds), however many provider requests it
+    # makes. Past this, the cached copy is served as stale, or the request fails. Kept well
+    # under the Lambda and API Gateway limits so a slow provider cannot tie up the function.
+    refresh_budget: float = 10.0
+    # After a failed refresh, how long (seconds) to serve stale or fail at once instead of
+    # asking the provider again, so an outage is not met with a request per visitor
+    failure_backoff: int = 60
 
     # How long each dataset counts as current (seconds). Past this it is refetched,
     # and if the provider then fails the cached copy is served as stale.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createLimiter, withRetry } from "./retry";
 
@@ -22,6 +22,14 @@ describe("withRetry", () => {
         throw new Error(`failure ${++calls}`);
       }, options),
     ).rejects.toThrow("failure 4");
+  });
+
+  it("rethrows at once when the error is not worth retrying", async () => {
+    const fn = vi.fn().mockRejectedValue(new Error("not found"));
+    await expect(
+      withRetry(fn, { attempts: 5, baseDelayMs: 1, shouldRetry: () => false, sleep: async () => {} }),
+    ).rejects.toThrow("not found");
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it("doubles the delay between attempts", async () => {

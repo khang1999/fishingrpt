@@ -1,5 +1,7 @@
 """Shared HTTP behavior for data providers."""
 
+import time
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -21,8 +23,22 @@ class Provider:
 
     name: str = "base"
 
-    def __init__(self, client: httpx.AsyncClient | None = None) -> None:
+    # After a timeout, a refused connection or a 5xx, calls fail at once for this long
+    # instead of each waiting out the timeout again. One provider failing then costs the
+    # API a single slow request, not one per visitor.
+    down_seconds = 30.0
+
+    def __init__(
+        self,
+        client: httpx.AsyncClient | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._client = client
+        self._clock = clock
+        self._down_until = 0.0
+
+    def _mark_down(self) -> None:
+        self._down_until = self._clock() + self.down_seconds
 
     @property
     def client(self) -> httpx.AsyncClient:
@@ -35,15 +51,22 @@ class Provider:
         return self._client
 
     async def _get(self, url: str, **kwargs: Any) -> httpx.Response:
+        if self._clock() < self._down_until:
+            raise ProviderError(self.name, "not responding; not asking again yet")
         try:
             response = await self.client.get(url, **kwargs)
             response.raise_for_status()
             return response
         except httpx.TimeoutException as e:
+            self._mark_down()
             raise ProviderError(self.name, f"request timed out: {e}") from e
         except httpx.HTTPStatusError as e:
+            # A 4xx is about this request (an unknown station, say); a 5xx is the provider
+            if e.response.status_code >= 500:
+                self._mark_down()
             raise ProviderError(
                 self.name, f"HTTP {e.response.status_code}: {e.response.text[:200]}"
             ) from e
         except httpx.RequestError as e:
+            self._mark_down()
             raise ProviderError(self.name, f"request failed: {e}") from e

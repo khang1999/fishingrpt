@@ -1,6 +1,6 @@
 // Shared helpers for the k6 load tests. See README.md.
 import http from "k6/http";
-import { check } from "k6";
+import { check, sleep } from "k6";
 import { Counter, Rate, Trend } from "k6/metrics";
 
 const strip = (url) => (url || "").replace(/\/+$/, "");
@@ -21,6 +21,16 @@ export const cacheHit = new Rate("api_cache_hit");
 export const cachedMs = new Trend("api_cached_ms", true);
 export const uncachedMs = new Trend("api_uncached_ms", true);
 export const edge = new Counter("api_edge_result");
+/** Requests whose first try failed; what the API does when nothing retries. */
+export const firstTryFailed = new Rate("api_first_try_failed");
+/** Requests still failed after the site's retries; what a visitor sees. */
+export const userFailed = new Rate("api_user_failed");
+
+// The site's client retries 429, 502, 503 and 504 up to three attempts in all, waiting
+// 0.4 to 0.8 s and then 0.8 to 1.6 s (apps/web/lib/api/http.ts). RETRY=0 turns it off.
+const RETRY = __ENV.RETRY !== "0";
+const RETRY_STATUSES = [429, 502, 503, 504];
+const ATTEMPTS = RETRY ? 3 : 1;
 
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -53,14 +63,30 @@ export function record(res, { expect = 200, bodyStatus } = {}) {
   check(res, checks);
 }
 
-export function getDataset(spot, dataset, options) {
-  const res = http.get(datasetUrl(spot, dataset), {
+function request(spot, dataset, expect) {
+  return http.get(datasetUrl(spot, dataset), {
     headers: { Accept: "application/json" },
     tags: { dataset },
-    responseCallback: http.expectedStatuses(options?.expect || 200),
+    responseCallback: http.expectedStatuses(expect),
   });
+}
+
+/** Applies the site's retries to a first response, then records the outcome. */
+function finish(res, spot, dataset, options) {
+  const expect = options?.expect || 200;
+  firstTryFailed.add(res.status !== expect);
+  for (let attempt = 2; attempt <= ATTEMPTS && RETRY_STATUSES.includes(res.status); attempt++) {
+    const delay = 0.4 * 2 ** (attempt - 2);
+    sleep(delay + Math.random() * delay);
+    res = request(spot, dataset, expect);
+  }
+  userFailed.add(res.status !== expect);
   record(res, options);
   return res;
+}
+
+export function getDataset(spot, dataset, options) {
+  return finish(request(spot, dataset, options?.expect || 200), spot, dataset, options);
 }
 
 /** What one report page does when it opens: all four datasets for a location, in parallel. */
@@ -77,7 +103,7 @@ export function pageView(spot) {
       },
     ]),
   );
-  responses.forEach((res) => record(res));
+  responses.forEach((res, i) => finish(res, spot, DATASETS[i]));
 }
 
 /** Requests every dataset of every location once, so a following run starts with a warm cache. */
@@ -90,7 +116,7 @@ export function warmUp(spots = SPOTS) {
 /** The proposed acceptance targets. Cache hit rate applies to warm runs only. */
 export function thresholds({ warm = false, uncachedP95 = 2000, cachedP95 = 200 } = {}) {
   const t = {
-    http_req_failed: ["rate<0.001"],
+    api_user_failed: ["rate<0.001"],
     checks: ["rate>0.999"],
     api_cached_ms: [`p(95)<${cachedP95}`],
     api_uncached_ms: [`p(95)<${uncachedP95}`],
