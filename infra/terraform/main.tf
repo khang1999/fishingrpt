@@ -52,6 +52,7 @@ module "frontend" {
   certificate_arn = var.certificate_arn
 
   # The site serves the API under /api/* through its own CloudFront cache
+  api_enabled       = true
   api_origin_domain = module.api.api_origin_domain
 }
 

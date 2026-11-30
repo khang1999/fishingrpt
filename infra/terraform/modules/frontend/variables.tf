@@ -15,8 +15,14 @@ variable "certificate_arn" {
   default     = ""
 }
 
+variable "api_enabled" {
+  description = "Serve the API under /api/*. A plain flag because api_origin_domain is not known until the API exists, and resource counts must be"
+  type        = bool
+  default     = false
+}
+
 variable "api_origin_domain" {
-  description = "Domain of the API (API Gateway) to serve under /api/*; empty leaves the site without an API behavior"
+  description = "Domain of the API (API Gateway) to serve under /api/*; used when api_enabled is true"
   type        = string
   default     = ""
 }

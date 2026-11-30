@@ -88,7 +88,7 @@ resource "aws_cloudfront_function" "viewer_request" {
 # collapsed into a single origin request.
 
 locals {
-  api_enabled = var.api_origin_domain != ""
+  api_enabled = var.api_enabled
   api_origin  = "api-gateway"
 }
 

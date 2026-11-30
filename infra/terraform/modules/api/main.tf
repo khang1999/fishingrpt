@@ -129,7 +129,7 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      FISHINGRPT_ENVIRONMENT   = var.environment
+      FISHINGRPT_ENVIRONMENT   = var.environment == "prod" ? "production" : var.environment
       FISHINGRPT_CACHE_BACKEND = "s3"
       FISHINGRPT_S3_BUCKET     = aws_s3_bucket.data.id
       FISHINGRPT_S3_PREFIX     = "cache"
