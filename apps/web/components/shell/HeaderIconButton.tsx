@@ -13,13 +13,7 @@ interface HeaderIconButtonProps {
   className?: string;
 }
 
-export function HeaderIconButton({
-  label,
-  icon: Icon,
-  onClick,
-  disabled = false,
-  className,
-}: HeaderIconButtonProps) {
+export function HeaderIconButton({ label, icon: Icon, onClick, disabled = false, className }: HeaderIconButtonProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -31,9 +25,7 @@ export function HeaderIconButton({
           onClick={disabled ? undefined : onClick}
           className={cn(
             "inline-flex size-9 items-center justify-center rounded-md text-ink-secondary",
-            disabled
-              ? "cursor-default opacity-45"
-              : "hover:bg-surface-sunken hover:text-ink",
+            disabled ? "cursor-default opacity-45" : "hover:bg-surface-sunken hover:text-ink",
             className,
           )}
         >

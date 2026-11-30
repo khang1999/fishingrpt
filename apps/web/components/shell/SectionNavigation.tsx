@@ -16,18 +16,13 @@ export function SectionNavigation() {
 
     function measure() {
       frame = 0;
-      const headerHeight =
-        parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--header-h"),
-        ) || 56;
+      const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 56;
       const offsets = REPORT_SECTIONS.flatMap(({ id }) => {
         const el = document.getElementById(id);
         return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
       });
       const root = document.documentElement;
-      const atBottom =
-        window.scrollY > 0 &&
-        window.innerHeight + window.scrollY >= root.scrollHeight - 2;
+      const atBottom = window.scrollY > 0 && window.innerHeight + window.scrollY >= root.scrollHeight - 2;
       const next = getActiveSection(offsets, headerHeight + ACTIVATION_OFFSET, atBottom);
       if (next) setActive(next);
     }
@@ -59,7 +54,7 @@ export function SectionNavigation() {
   }
 
   return (
-    <nav aria-labelledby="section-nav-heading" className="mt-5">
+    <nav aria-labelledby="section-nav-heading" className="mt-4 border-t border-rule pt-3">
       <h2
         id="section-nav-heading"
         className="px-2 pb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-muted"

@@ -5,17 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import {
-  findSpotByPathname,
-  spotContext,
-  spotPath,
-} from "@/lib/catalog";
+import { findSpotByPathname, getSpot, spotContext, spotPath } from "@/lib/catalog";
+import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
 
+import { PersonalLocations } from "./PersonalLocations";
 import { SectionNavigation } from "./SectionNavigation";
 
-const rowClass =
-  "flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left text-[13px]";
+const rowClass = "flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left text-[13px]";
 const idleClass = "text-ink-secondary hover:bg-surface-sunken/60 hover:text-ink";
 const activeClass = "bg-surface-sunken font-medium text-ink";
 
@@ -49,7 +46,10 @@ function SidebarLink({
 
 export function Sidebar() {
   const pathname = usePathname();
-  const location = findSpotByPathname(pathname);
+  const { lastViewed } = usePreferences();
+  const viewing = findSpotByPathname(pathname);
+  // Away from a report, the last viewed location stays one click away
+  const location = viewing ?? (lastViewed ? getSpot(lastViewed) : undefined);
 
   return (
     <aside
@@ -58,47 +58,33 @@ export function Sidebar() {
     >
       <div className="flex-1 overflow-y-auto px-2 py-3">
         <nav aria-label="Locations">
-          <SidebarLink
-            href="/explore/"
-            icon={Compass}
-            active={samePath(pathname, "/explore/")}
-          >
+          <SidebarLink href="/explore/" icon={Compass} active={samePath(pathname, "/explore/")}>
             Explore locations
           </SidebarLink>
 
           {location && (
             <Link
               href={spotPath(location)}
-              aria-current="page"
-              className={cn("mt-1 block rounded-sm px-2 py-1.5", activeClass)}
+              aria-current={viewing ? "page" : undefined}
+              className={cn("mt-1 block rounded-sm px-2 py-1.5", viewing ? activeClass : idleClass)}
             >
-              <span className="block truncate text-[13px] font-medium text-ink">
-                {location.name}
-              </span>
-              <span className="block truncate text-xs font-normal text-ink-muted">
-                {spotContext(location)}
-              </span>
+              <span className="block truncate text-[13px] font-medium text-ink">{location.name}</span>
+              <span className="block truncate text-xs font-normal text-ink-muted">{spotContext(location)}</span>
             </Link>
           )}
         </nav>
 
-        {location && <SectionNavigation />}
+        <PersonalLocations currentId={viewing?.id ?? null} />
+
+        {viewing && <SectionNavigation />}
       </div>
 
       <nav aria-label="Site" className="border-t border-rule px-2 py-2">
-        <button
-          type="button"
-          aria-disabled
-          className={cn(rowClass, "cursor-default text-ink-muted opacity-60")}
-        >
+        <button type="button" aria-disabled className={cn(rowClass, "cursor-default text-ink-muted opacity-60")}>
           <Settings aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
           Settings
         </button>
-        <SidebarLink
-          href="/data-sources/"
-          icon={Database}
-          active={samePath(pathname, "/data-sources/")}
-        >
+        <SidebarLink href="/data-sources/" icon={Database} active={samePath(pathname, "/data-sources/")}>
           Data sources
         </SidebarLink>
         <SidebarLink href="/about/" icon={Info} active={samePath(pathname, "/about/")}>

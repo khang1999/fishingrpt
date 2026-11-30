@@ -88,3 +88,10 @@ export function formatPressure(hpa: number, unit: PressureUnit): string {
 export function formatCurrentSpeed(ms: number, unit: WindUnit): string {
   return `${convertWind(ms, unit).toFixed(1)} ${WIND_UNIT_LABELS[unit]}`;
 }
+
+export type DistanceUnit = "mi" | "km";
+
+export function formatDistance(km: number, unit: DistanceUnit): string {
+  const v = unit === "mi" ? km / 1.609344 : km;
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${unit}`;
+}

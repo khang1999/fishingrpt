@@ -3,10 +3,11 @@
 import { ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { MiniTideCurve } from "@/components/forecast/MiniTideCurve";
 import { WeatherIcon } from "@/components/forecast/WeatherIcon";
 import { DataSourceLine } from "@/components/status/DataSourceLine";
 import { SectionMessage } from "@/components/status/SectionMessage";
-import { tidalWindows, type TidalWindow } from "@/lib/forecast/day";
+import { tidalWindows } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { plannerDays, type PlannerDay, type PlannerPeriod } from "@/lib/forecast/tables";
 import { compassPoint } from "@/lib/format/direction";
@@ -32,41 +33,6 @@ function OverlapMark() {
       />
       <span className="sr-only"> (overlaps a tidal window)</span>
     </>
-  );
-}
-
-function MiniTide({
-  day,
-  windows,
-  yMin,
-  yMax,
-}: {
-  day: PlannerDay;
-  windows: readonly TidalWindow[];
-  yMin: number;
-  yMax: number;
-}) {
-  const { start, end } = day.range;
-  const x = (t: number) => ((t - start) / (end - start)) * 100;
-  const y = (h: number) => 30 - ((h - yMin) / (yMax - yMin || 1)) * 26 - 2;
-  const path = day.curve.map(([t, h], i) => `${i ? "L" : "M"}${x(t).toFixed(2)},${y(h).toFixed(2)}`).join("");
-  return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-8 w-full" aria-hidden>
-      {windows
-        .filter((w) => w.end > start && w.start < end)
-        .map((w) => (
-          <rect
-            key={w.eventTime}
-            x={x(Math.max(w.start, start))}
-            width={x(Math.min(w.end, end)) - x(Math.max(w.start, start))}
-            y={0}
-            height={30}
-            fill="var(--tide)"
-            opacity={w.type === "high" ? 0.14 : 0.06}
-          />
-        ))}
-      <path d={path} fill="none" stroke="var(--tide)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-    </svg>
   );
 }
 
@@ -235,7 +201,12 @@ export function WeeklyPlanner() {
                 )}
                 {row(
                   "Tide",
-                  (d) => (d.curve.length ? <MiniTide day={d} windows={windows} yMin={yMin} yMax={yMax} /> : "—"),
+                  (d) =>
+                    d.curve.length ? (
+                      <MiniTideCurve points={d.curve} range={d.range} windows={windows} yMin={yMin} yMax={yMax} />
+                    ) : (
+                      "—"
+                    ),
                   "px-0",
                 )}
                 {row("High tides", (d) =>

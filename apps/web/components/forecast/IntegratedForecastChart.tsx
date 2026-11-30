@@ -434,7 +434,9 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       const prev = all[k];
       const mid = (Date.parse(prev.time) + Date.parse(e.time)) / 2;
       const h = tideHeightAt(i.tides!.curve, mid);
-      if (mid < range.start || mid >= range.end || h === null) return [];
+      // Labels sit to the right of the point, so skip any too close to the right edge to fit
+      const f = (mid - range.start) / (range.end - range.start);
+      if (f < 0 || f > 0.94 || h === null) return [];
       return [
         {
           value: [mid, toUnit(h)],

@@ -1,15 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 interface PanelContent {
   title: string;
@@ -29,9 +21,7 @@ export function ContextPanelProvider({ children }: { children: ReactNode }) {
   const open = useCallback((next: PanelContent) => setPanel(next), []);
   const close = useCallback(() => setPanel(null), []);
   const value = useMemo(() => ({ panel, open, close }), [panel, open, close]);
-  return (
-    <ContextPanelContext.Provider value={value}>{children}</ContextPanelContext.Provider>
-  );
+  return <ContextPanelContext.Provider value={value}>{children}</ContextPanelContext.Provider>;
 }
 
 export function useContextPanel() {
