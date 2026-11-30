@@ -15,11 +15,7 @@ export interface SelectedDate {
  * Resolves the `?date=` URL parameter in the spot's timezone. Missing, malformed
  * or out-of-range dates fall back to today, so old shared links still open.
  */
-export function resolveSelectedDate(
-  param: string | null,
-  timeZone: string,
-  now: number = Date.now(),
-): SelectedDate {
+export function resolveSelectedDate(param: string | null, timeZone: string, now: number = Date.now()): SelectedDate {
   const today = todayIn(timeZone, now);
   if (param && isLocalDate(param)) {
     const offset = daysBetween(today, param);

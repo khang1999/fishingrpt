@@ -17,14 +17,7 @@ import {
   type TemperatureUnit,
   type WindUnit,
 } from "@/lib/format/units";
-import type {
-  AstronomyData,
-  LocalDate,
-  TideData,
-  TideEvent,
-  WeatherCondition,
-  WeatherData,
-} from "@/lib/types";
+import type { AstronomyData, LocalDate, TideData, TideEvent, WeatherCondition, WeatherData } from "@/lib/types";
 
 import {
   currentOrNextPeriod,
@@ -130,8 +123,7 @@ export function tideCells(data: TideData, ctx: SummaryContext): SummaryCell[] {
 }
 
 export function periodCell(data: AstronomyData, ctx: SummaryContext): SummaryCell {
-  const fmt = (p: { start: string; end: string }) =>
-    formatTimeRange(p.start, p.end, ctx.timeZone, ctx.timeFormat);
+  const fmt = (p: { start: string; end: string }) => formatTimeRange(p.start, p.end, ctx.timeZone, ctx.timeFormat);
 
   if (!ctx.isToday) {
     const majors = periodsInRange(data.solunar, ctx.range).filter((p) => p.type === "major");

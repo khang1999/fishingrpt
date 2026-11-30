@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 
 import { LocationAbout } from "@/components/location/LocationAbout";
 import { LocationReport } from "@/components/location/LocationReport";
+import { WeekTideTable } from "@/components/location/WeekTideTable";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SPOTS, findSpotBySlugs, spotPath } from "@/lib/catalog";
 import { spotCrumbs } from "@/lib/catalog/hierarchy";
+import { loadWeekForecast } from "@/lib/forecast/prerender";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { ogImage } from "@/lib/seo/og";
 import { graph, spotPageSchema } from "@/lib/seo/structured-data";
@@ -57,10 +59,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function LocationPage({ params }: PageProps) {
   const location = await resolve(params);
   if (!location) notFound();
+  const week = await loadWeekForecast(location);
   return (
     <>
       <JsonLd data={graph(spotPageSchema(location, describe(location), spotCrumbs(location)))} />
       <LocationReport location={location}>
+        {week && <WeekTideTable location={location} week={week} />}
         <LocationAbout location={location} />
       </LocationReport>
     </>
