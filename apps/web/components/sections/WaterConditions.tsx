@@ -68,7 +68,7 @@ function SourceNote({
 
 function Row({ label, kind, children }: { label: string; kind?: MeasurementKind; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[200px_1fr] gap-4 border-b border-rule py-2.5">
+    <div className="grid gap-1.5 border-b border-rule py-2.5 sm:grid-cols-[200px_1fr] sm:gap-4">
       <dt className="flex items-start gap-2 text-[13px] font-medium text-ink-secondary">
         {label}
         {kind && <KindTag kind={kind} />}
@@ -143,42 +143,44 @@ export function WaterConditions() {
           <Row label="Tidal current" kind={water.currents?.source.kind}>
             {water.currents && range ? (
               <>
-                <table className="w-full max-w-[520px] border-collapse text-[13px] tabular-nums">
-                  <thead>
-                    <tr className="text-left text-xs text-ink-muted">
-                      <th className="pb-1 pr-4 font-normal">Time</th>
-                      <th className="pb-1 pr-4 font-normal">Event</th>
-                      <th className="pb-1 pr-4 font-normal">Speed</th>
-                      <th className="pb-1 font-normal">Flowing toward</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {currentEventsInRange(water.currents.events, range).map((e) => (
-                      <tr key={e.time} className="border-t border-rule">
-                        <td className="py-1 pr-4 font-medium">{formatTime(e.time, timeZone, timeFormat)}</td>
-                        <td className="py-1 pr-4">{CURRENT_LABELS[e.type]}</td>
-                        <td className="py-1 pr-4">
-                          {e.type === "slack" ? "—" : formatCurrentSpeed(e.speedMs, windUnit)}
-                        </td>
-                        <td className="py-1">
-                          {e.directionToDeg === null ? (
-                            "—"
-                          ) : (
-                            <span className="inline-flex items-center gap-1">
-                              <ArrowUp
-                                aria-hidden
-                                className="size-3.5 text-tide"
-                                strokeWidth={2.25}
-                                style={{ transform: `rotate(${e.directionToDeg}deg)` }}
-                              />
-                              {compassPoint(e.directionToDeg)} ({e.directionToDeg}°)
-                            </span>
-                          )}
-                        </td>
+                <div className="relative overflow-x-auto">
+                  <table className="w-full max-w-[520px] whitespace-nowrap border-collapse text-[13px] tabular-nums">
+                    <thead>
+                      <tr className="text-left text-xs text-ink-muted">
+                        <th className="pb-1 pr-4 font-normal">Time</th>
+                        <th className="pb-1 pr-4 font-normal">Event</th>
+                        <th className="pb-1 pr-4 font-normal">Speed</th>
+                        <th className="pb-1 font-normal">Flowing toward</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {currentEventsInRange(water.currents.events, range).map((e) => (
+                        <tr key={e.time} className="border-t border-rule">
+                          <td className="py-1 pr-4 font-medium">{formatTime(e.time, timeZone, timeFormat)}</td>
+                          <td className="py-1 pr-4">{CURRENT_LABELS[e.type]}</td>
+                          <td className="py-1 pr-4">
+                            {e.type === "slack" ? "—" : formatCurrentSpeed(e.speedMs, windUnit)}
+                          </td>
+                          <td className="py-1">
+                            {e.directionToDeg === null ? (
+                              "—"
+                            ) : (
+                              <span className="inline-flex items-center gap-1">
+                                <ArrowUp
+                                  aria-hidden
+                                  className="size-3.5 text-tide"
+                                  strokeWidth={2.25}
+                                  style={{ transform: `rotate(${e.directionToDeg}deg)` }}
+                                />
+                                {compassPoint(e.directionToDeg)} ({e.directionToDeg}°)
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
                 <SourceNote source={water.currents.source} now={now} timeZone={timeZone} timeFormat={timeFormat} />
               </>
             ) : (

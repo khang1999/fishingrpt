@@ -27,7 +27,7 @@ const ROW_LABEL = "sticky left-0 z-10 bg-surface pr-3 text-left text-xs font-med
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-4 py-2 first:pl-0">
+    <div className="py-2 sm:px-4 sm:first:pl-0">
       <dt className="text-xs text-ink-muted">{label}</dt>
       <dd className="mt-0.5 text-[15px] font-medium tabular-nums text-ink">{value}</dd>
     </div>
@@ -80,7 +80,7 @@ export function WeatherSection() {
                     </div>
                   </div>
                 </div>
-                <dl className="flex flex-wrap divide-x divide-rule">
+                <dl className="grid grid-cols-3 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-0 sm:divide-x sm:divide-rule">
                   <Stat label="Feels like" value={optional(current.feelsLikeC, (v) => formatTemperature(v, tu))} />
                   <Stat label="Precipitation" value={formatPercent(current.precipProbability)} />
                   <Stat label="Cloud cover" value={optional(current.cloudCover, formatPercent)} />
@@ -103,7 +103,7 @@ export function WeatherSection() {
                       </div>
                     </div>
                   </div>
-                  <dl className="flex flex-wrap divide-x divide-rule">
+                  <dl className="flex flex-wrap sm:divide-x sm:divide-rule">
                     <Stat label="Precipitation, max" value={formatPercent(daily.precipProbabilityMax)} />
                   </dl>
                 </>
@@ -111,7 +111,7 @@ export function WeatherSection() {
             )}
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-[12px] tabular-nums">
               <caption className="sr-only">Hourly weather forecast</caption>
               <thead>

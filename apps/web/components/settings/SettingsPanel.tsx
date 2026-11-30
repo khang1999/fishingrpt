@@ -72,12 +72,12 @@ const WINDOW_OPTIONS = Array.from(
 );
 
 /** Units, time format, tidal window and appearance. Changes apply everywhere immediately and are saved locally. */
-export function SettingsPanel({ unitsOnly = false }: { unitsOnly?: boolean }) {
+export function SettingsPanel({ unitsOnly = false, className }: { unitsOnly?: boolean; className?: string }) {
   const { preferences, setPreference, appearance, setAppearance } = usePreferences();
   const windowId = useId();
 
   return (
-    <div className="w-[300px]">
+    <div className={cn("w-[300px]", className)}>
       <h2 className="text-[13px] font-semibold text-ink">{unitsOnly ? "Units" : "Settings"}</h2>
       <div className="mt-1.5 divide-y divide-rule">
         <div className="pb-1">

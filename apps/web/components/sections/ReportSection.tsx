@@ -45,7 +45,9 @@ export function SubHeading({ children, className }: { children: ReactNode; class
 
 /** Compact table typography shared by report tables. */
 export const TABLE = {
-  table: "w-full border-collapse text-[13px] tabular-nums",
+  /** Wraps a table so narrow screens scroll it sideways instead of wrapping every cell. */
+  scroll: "relative overflow-x-auto",
+  table: "w-full whitespace-nowrap border-collapse text-[13px] tabular-nums",
   th: "border-b border-rule-strong py-1.5 pr-4 text-left text-xs font-medium text-ink-muted",
   td: "border-b border-rule py-1.5 pr-4 align-baseline text-ink",
 };

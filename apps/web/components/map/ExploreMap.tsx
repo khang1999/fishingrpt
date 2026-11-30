@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { readChartColors } from "@/components/forecast/chart-theme";
 import { SPOTS, SPOT_TYPE_LABELS, spotContext } from "@/lib/catalog";
+import { DESKTOP_QUERY } from "@/lib/hooks/useMediaQuery";
 import type { Coordinates } from "@/lib/types";
 
 setWorkerUrl(`/vendor/maplibre-gl-worker-${getVersion()}.mjs`);
@@ -206,7 +207,13 @@ export default function ExploreMap({
       map.setFeatureState({ source: SOURCE, id: selectedId }, { selected: true });
       const spot = SPOTS.find((s) => s.id === selectedId);
       if (spot && previous !== selectedId) {
-        map.easeTo({ center: [spot.coordinates.lon, spot.coordinates.lat], zoom: Math.max(map.getZoom(), 9) });
+        // On small screens the preview is a bottom sheet, so keep the marker in the visible top part
+        const sheet = window.matchMedia(DESKTOP_QUERY).matches ? 0 : map.getContainer().clientHeight * 0.55;
+        map.easeTo({
+          center: [spot.coordinates.lon, spot.coordinates.lat],
+          zoom: Math.max(map.getZoom(), 9),
+          padding: { top: 0, right: 0, left: 0, bottom: sheet },
+        });
       }
     }
     selectedRef.current = selectedId;

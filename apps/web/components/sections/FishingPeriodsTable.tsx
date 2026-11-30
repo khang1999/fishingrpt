@@ -47,76 +47,78 @@ export function FishingPeriodsTable() {
           <SectionMessage state={astronomyState} loadingText="Loading fishing periods…" />
         </div>
       ) : (
-        <table className={TABLE.table}>
-          <thead>
-            <tr>
-              <th scope="col" className={cn(TABLE.th, "w-[120px]")}>
-                Period
-              </th>
-              <th scope="col" className={TABLE.th}>
-                Time
-              </th>
-              <th scope="col" className={TABLE.th}>
-                Duration
-              </th>
-              <th scope="col" className={TABLE.th}>
-                Astronomical event
-              </th>
-              <th scope="col" className={TABLE.th}>
-                Overlap with tidal windows
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ period, durationMinutes, overlaps }) => {
-              const major = period.type === "major";
-              return (
-                <tr key={period.start}>
-                  <th scope="row" className={cn(TABLE.td, "text-left font-medium")}>
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "inline-block w-3 rounded-[1px]",
-                          major ? "h-3 bg-solunar-major" : "h-2 bg-solunar-minor",
-                        )}
-                      />
-                      {major ? "Major" : "Minor"}
-                    </span>
-                  </th>
-                  <td className={cn(TABLE.td, "font-medium")}>
-                    {formatTimeRange(period.start, period.end, timeZone, timeFormat)}
-                  </td>
-                  <td className={cn(TABLE.td, "text-ink-secondary")}>{formatDuration(durationMinutes)}</td>
-                  <td className={cn(TABLE.td, "text-ink-secondary")}>
-                    {SOLUNAR_EVENT_LABELS[period.event]} {formatTime(period.eventTime, timeZone, timeFormat)}
-                  </td>
-                  <td className={TABLE.td}>
-                    {!tides ? (
-                      <span className="text-ink-muted">Tide data unavailable</span>
-                    ) : overlaps.length === 0 ? (
-                      <span className="text-ink-muted">None</span>
-                    ) : (
-                      overlaps.map((o) => (
-                        <span key={o.eventTime} className="mr-3 inline-block">
-                          {formatDuration(o.minutes)} with {o.type === "high" ? "high" : "low"} tide{" "}
-                          {formatTime(o.eventTime, timeZone, timeFormat)}
-                        </span>
-                      ))
-                    )}
+        <div className={TABLE.scroll}>
+          <table className={TABLE.table}>
+            <thead>
+              <tr>
+                <th scope="col" className={cn(TABLE.th, "w-[120px]")}>
+                  Period
+                </th>
+                <th scope="col" className={TABLE.th}>
+                  Time
+                </th>
+                <th scope="col" className={TABLE.th}>
+                  Duration
+                </th>
+                <th scope="col" className={TABLE.th}>
+                  Astronomical event
+                </th>
+                <th scope="col" className={TABLE.th}>
+                  Overlap with tidal windows
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ period, durationMinutes, overlaps }) => {
+                const major = period.type === "major";
+                return (
+                  <tr key={period.start}>
+                    <th scope="row" className={cn(TABLE.td, "text-left font-medium")}>
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "inline-block w-3 rounded-[1px]",
+                            major ? "h-3 bg-solunar-major" : "h-2 bg-solunar-minor",
+                          )}
+                        />
+                        {major ? "Major" : "Minor"}
+                      </span>
+                    </th>
+                    <td className={cn(TABLE.td, "font-medium")}>
+                      {formatTimeRange(period.start, period.end, timeZone, timeFormat)}
+                    </td>
+                    <td className={cn(TABLE.td, "text-ink-secondary")}>{formatDuration(durationMinutes)}</td>
+                    <td className={cn(TABLE.td, "text-ink-secondary")}>
+                      {SOLUNAR_EVENT_LABELS[period.event]} {formatTime(period.eventTime, timeZone, timeFormat)}
+                    </td>
+                    <td className={TABLE.td}>
+                      {!tides ? (
+                        <span className="text-ink-muted">Tide data unavailable</span>
+                      ) : overlaps.length === 0 ? (
+                        <span className="text-ink-muted">None</span>
+                      ) : (
+                        overlaps.map((o) => (
+                          <span key={o.eventTime} className="mr-3 inline-block">
+                            {formatDuration(o.minutes)} with {o.type === "high" ? "high" : "low"} tide{" "}
+                            {formatTime(o.eventTime, timeZone, timeFormat)}
+                          </span>
+                        ))
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className={cn(TABLE.td, "text-ink-muted")}>
+                    No solunar periods fall on this day.
                   </td>
                 </tr>
-              );
-            })}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={5} className={cn(TABLE.td, "text-ink-muted")}>
-                  No solunar periods fall on this day.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </ReportSection>
   );

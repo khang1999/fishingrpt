@@ -133,8 +133,8 @@ export function WeeklyPlanner() {
               <SectionMessage state={pending} loadingText="Loading forecast data…" />
             </div>
           )}
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] table-fixed border-collapse">
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[980px] table-fixed border-collapse">
               <caption className="sr-only">Seven-day comparison. Each column is one day.</caption>
               <colgroup>
                 <col className="w-[112px]" />

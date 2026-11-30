@@ -98,7 +98,7 @@ export default async function DataSourcesPage() {
         Measurements are not always taken at the fishing location itself. When a value comes from a station elsewhere,
         the report says so and gives the distance.
       </p>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-[13px]">
           <thead>
             <tr className="border-b border-rule-strong text-left text-xs text-ink-muted">

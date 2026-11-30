@@ -46,8 +46,11 @@ export function SectionNavigation() {
     if (!target) return;
     event.preventDefault();
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    target.focus({ preventScroll: true });
+    // Next frame, so an enclosing mobile drawer has closed and released its scroll lock
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      target.focus({ preventScroll: true });
+    });
     // Update the hash without adding a history entry per section jump
     window.history.replaceState(window.history.state, "", `#${id}`);
     setActive(id);

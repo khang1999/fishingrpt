@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { SPOT_TYPE_LABELS, featuredCities, getCity, getSpot, spotPath, spotsInCity } from "@/lib/catalog";
 import { searchCatalog } from "@/lib/catalog/search";
@@ -36,6 +36,10 @@ interface LocationSearchProps {
   /** Called after a fishing spot is chosen, e.g. to close a mobile overlay. */
   onNavigate?: () => void;
   autoFocus?: boolean;
+  /** Fill the parent with results always open below the field, for the full-screen mobile search. */
+  inline?: boolean;
+  /** Control placed beside the field in inline mode, e.g. Cancel. */
+  inlineAction?: ReactNode;
 }
 
 function samePath(a: string, b: string) {
@@ -50,6 +54,8 @@ export function LocationSearch({
   className,
   onNavigate,
   autoFocus = false,
+  inline = false,
+  inlineAction,
 }: LocationSearchProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -59,7 +65,8 @@ export function LocationSearch({
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(false);
+  const open = inline || openState;
   const [active, setActive] = useState(0);
   const [expandedCity, setExpandedCity] = useState<string | null>(null);
   const [shortcutHint, setShortcutHint] = useState<string | null>(null);
@@ -80,13 +87,13 @@ export function LocationSearch({
   }, [ownsShortcut]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     function onPointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
+  }, [open, inline]);
 
   const groups = useMemo<Group[]>(() => {
     const distance = (entry: CatalogEntry) => (coords ? distanceKm(coords, entry.coordinates) : null);
@@ -188,9 +195,12 @@ export function LocationSearch({
         choose(activeOption);
       }
     } else if (event.key === "Escape") {
+      // Handled presses are marked so an enclosing overlay only closes on an Escape with nothing to undo
       if (expandedCity) setExpandedCity(null);
-      else if (open) setOpen(false);
-      else setQuery("");
+      else if (openState && !inline) setOpen(false);
+      else if (query) setQuery("");
+      else return;
+      event.preventDefault();
     } else if (event.key === "Backspace" && expandedCity && !query) {
       setExpandedCity(null);
     }
@@ -201,53 +211,64 @@ export function LocationSearch({
   const unit = preferences.heightUnit === "ft" ? "mi" : "km";
 
   return (
-    <div ref={rootRef} role="search" className={cn("relative w-full", className)}>
-      <Search
-        aria-hidden
-        strokeWidth={1.75}
-        className={cn(
-          "pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-muted",
-          large ? "left-3.5 size-5" : "left-2.5 size-4",
-        )}
-      />
-      <input
-        ref={inputRef}
-        type="search"
-        role="combobox"
-        aria-label="Search locations"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={activeOption ? optionId(activeOption) : undefined}
-        placeholder={SEARCH_PLACEHOLDER}
-        autoComplete="off"
-        spellCheck={false}
-        autoFocus={autoFocus}
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setExpandedCity(null);
-          setActive(0);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={onKeyDown}
-        className={cn(
-          "w-full rounded-md border border-rule text-ink placeholder:text-ink-muted",
-          "[&::-webkit-search-cancel-button]:appearance-none",
-          "focus:border-rule-strong",
-          large ? "h-12 bg-surface pl-11 pr-4 text-[15px]" : "h-9 bg-surface-muted pl-8 pr-16 text-sm focus:bg-surface",
-        )}
-      />
-      {shortcutHint && !query && (
-        <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-sm border border-rule bg-surface px-1.5 font-sans text-[11px] leading-[18px] text-ink-muted sm:block">
-          {shortcutHint}
-        </kbd>
-      )}
+    <div ref={rootRef} role="search" className={cn(inline ? "flex h-full flex-col" : "relative w-full", className)}>
+      <div className={cn(inline && "flex shrink-0 items-center gap-2 border-b border-rule px-3 py-2.5")}>
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden
+            strokeWidth={1.75}
+            className={cn(
+              "pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-muted",
+              large ? "left-3.5 size-5" : "left-2.5 size-4",
+            )}
+          />
+          <input
+            ref={inputRef}
+            type="search"
+            role="combobox"
+            aria-label="Search locations"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={activeOption ? optionId(activeOption) : undefined}
+            placeholder={SEARCH_PLACEHOLDER}
+            autoComplete="off"
+            spellCheck={false}
+            autoFocus={autoFocus}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setExpandedCity(null);
+              setActive(0);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={onKeyDown}
+            className={cn(
+              "w-full rounded-md border border-rule text-ink placeholder:text-ink-muted",
+              "[&::-webkit-search-cancel-button]:appearance-none",
+              "focus:border-rule-strong",
+              large
+                ? "h-12 bg-surface pl-11 pr-4 text-[15px]"
+                : inline
+                  ? "h-10 bg-surface-muted pl-8 pr-3 text-base focus:bg-surface"
+                  : "h-9 bg-surface-muted pl-8 pr-16 text-sm focus:bg-surface",
+            )}
+          />
+          {shortcutHint && !query && (
+            <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-sm border border-rule bg-surface px-1.5 font-sans text-[11px] leading-[18px] text-ink-muted sm:block">
+              {shortcutHint}
+            </kbd>
+          )}
+        </div>
+        {inline && inlineAction}
+      </div>
 
       <div
         className={cn(
-          "absolute left-0 right-0 top-full z-50 mt-1 max-h-[min(440px,70dvh)] overflow-y-auto rounded-md border border-rule-strong bg-surface py-1 shadow-[0_6px_20px_rgba(0,0,0,0.08)]",
+          inline
+            ? "flex-1 overflow-y-auto py-1"
+            : "absolute left-0 right-0 top-full z-50 mt-1 max-h-[min(440px,70dvh)] overflow-y-auto rounded-md border border-rule-strong bg-surface py-1 shadow-[0_6px_20px_rgba(0,0,0,0.08)]",
           !open && "hidden",
         )}
       >
@@ -276,7 +297,8 @@ export function LocationSearch({
                       onPointerDown={(e) => e.preventDefault()}
                       onClick={() => choose(option)}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 px-3 py-1.5",
+                        "flex cursor-pointer items-center gap-3 px-3",
+                        inline ? "py-2.5" : "py-1.5",
                         selected && "bg-surface-sunken",
                       )}
                     >

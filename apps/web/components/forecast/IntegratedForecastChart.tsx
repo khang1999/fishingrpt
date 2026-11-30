@@ -33,7 +33,7 @@ import type { AstronomyData, LocalDate, TideData, WeatherData } from "@/lib/type
 import { cn } from "@/lib/utils";
 
 import { echarts } from "./echarts";
-import { CHART_HEIGHT, GUTTER_LEFT, GUTTER_RIGHT, LANES, MIN_HOUR_WIDTH, timeToX } from "./chart-layout";
+import { CHART_HEIGHT, GUTTER_RIGHT, LANES, gutterLeft, hourStep, plotWidth, timeToX } from "./chart-layout";
 import { readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
 import { forecastTooltip } from "./forecast-tooltip";
 import { WeatherIcon } from "./WeatherIcon";
@@ -103,12 +103,14 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !colors) return;
-    chart.setOption(buildOption({ ...props, tides, astronomy, weather, windows, colors }), { notMerge: true });
-  }, [props, tides, astronomy, weather, windows, colors]);
+    if (width === 0) return;
+    chart.setOption(buildOption({ ...props, tides, astronomy, weather, windows, colors, width }), { notMerge: true });
+  }, [props, tides, astronomy, weather, windows, colors, width]);
 
   const hours = weather ? hourlyInRange(weather.hourly, range) : [];
-  const hourWidth = width > 0 ? (width - GUTTER_LEFT - GUTTER_RIGHT) / ((range.end - range.start) / HOUR_MS) : 0;
-  const step = hourWidth >= MIN_HOUR_WIDTH ? 1 : 2;
+  const hourWidth = width > 0 ? plotWidth(width) / ((range.end - range.start) / HOUR_MS) : 0;
+  const step = hourStep(hourWidth);
+  const gutter = gutterLeft(width);
   const shownHours = hours.filter((_, i) => i % step === 0);
   const day = astronomy ? astronomyFor(astronomy.days, props.date) : null;
   const x = (t: number) => timeToX(t, range.start, range.end, width);
@@ -126,7 +128,13 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
 
   return (
     <div className="relative" style={{ height: CHART_HEIGHT }}>
-      <div ref={containerRef} role="img" aria-label={describe(props, tides, astronomy)} className="absolute inset-0" />
+      <div
+        ref={containerRef}
+        role="img"
+        aria-label={describe(props, tides, astronomy)}
+        className="absolute inset-0"
+        style={{ touchAction: "pan-y" }}
+      />
 
       {/* Hourly rows and lane labels share the chart's time-to-pixel mapping */}
       <div aria-hidden className="pointer-events-none absolute inset-0 text-[11px] leading-none">
@@ -142,17 +150,18 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
           />
         )}
 
-        <LaneLabel top={LANES.periods.top + LANES.periods.height / 2} text="Periods" />
-        <LaneLabel top={LANES.wind.top + 9} text="Wind" />
+        <LaneLabel gutter={gutter} top={LANES.periods.top + LANES.periods.height / 2} text="Periods" />
+        <LaneLabel gutter={gutter} top={LANES.wind.top + 9} text="Wind" />
         <LaneLabel
+          gutter={gutter}
           top={LANES.wind.top + 27}
           text={props.windUnit === "kmh" ? "km/h" : props.windUnit === "ms" ? "m/s" : props.windUnit}
           muted
         />
-        <LaneLabel top={LANES.wind.top + 45} text="Gusts" muted />
-        <LaneLabel top={LANES.weather.top + 9} text="Weather" />
-        <LaneLabel top={LANES.weather.top + 27} text={`°${props.temperatureUnit}`} muted />
-        <LaneLabel top={LANES.weather.top + 45} text="Precip" muted />
+        <LaneLabel gutter={gutter} top={LANES.wind.top + 45} text="Gusts" muted />
+        <LaneLabel gutter={gutter} top={LANES.weather.top + 9} text="Weather" />
+        <LaneLabel gutter={gutter} top={LANES.weather.top + 27} text={`°${props.temperatureUnit}`} muted />
+        <LaneLabel gutter={gutter} top={LANES.weather.top + 45} text="Precip" muted />
 
         {width > 0 &&
           shownHours.map((h) => {
@@ -213,17 +222,18 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
       </div>
 
       {tideMessage && (
-        <LaneMessage lane={LANES.tide}>
+        <LaneMessage gutter={gutter} lane={LANES.tide}>
           <SectionMessage state={props.tides} loadingText="Loading tide predictions…" />
         </LaneMessage>
       )}
       {periodMessage && (
-        <LaneMessage lane={LANES.periods}>
+        <LaneMessage gutter={gutter} lane={LANES.periods}>
           <SectionMessage state={props.astronomy} loadingText="Loading fishing periods…" />
         </LaneMessage>
       )}
       {weatherMessage && (
         <LaneMessage
+          gutter={gutter}
           lane={{
             top: LANES.wind.top,
             height: LANES.weather.top + LANES.weather.height - LANES.wind.top,
@@ -236,23 +246,41 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
   );
 }
 
-function LaneLabel({ top, text, muted = false }: { top: number; text: string; muted?: boolean }) {
+function LaneLabel({
+  gutter,
+  top,
+  text,
+  muted = false,
+}: {
+  gutter: number;
+  top: number;
+  text: string;
+  muted?: boolean;
+}) {
   return (
     <div
       className={cn("absolute left-0 -translate-y-1/2", muted ? "text-ink-muted" : "font-medium text-ink-secondary")}
-      style={{ top, width: GUTTER_LEFT - 10 }}
+      style={{ top, width: gutter - 8 }}
     >
       {text}
     </div>
   );
 }
 
-function LaneMessage({ lane, children }: { lane: { top: number; height: number }; children: ReactNode }) {
+function LaneMessage({
+  gutter,
+  lane,
+  children,
+}: {
+  gutter: number;
+  lane: { top: number; height: number };
+  children: ReactNode;
+}) {
   return (
     <div
       className="absolute flex items-center justify-center bg-surface/80"
       style={{
-        left: GUTTER_LEFT,
+        left: gutter,
         right: GUTTER_RIGHT,
         top: lane.top,
         height: lane.height,
@@ -300,6 +328,7 @@ interface OptionInput extends Omit<IntegratedForecastChartProps, "tides" | "astr
   weather: WeatherData | null;
   windows: ReturnType<typeof tidalWindows>;
   colors: ChartColors;
+  width: number;
 }
 
 type AnyOption = Record<string, unknown>;
@@ -309,8 +338,10 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
   const toUnit = (m: number) => convertHeight(m, i.heightUnit);
   const lanes = [LANES.tide, LANES.periods, LANES.wind, LANES.weather];
 
+  // Narrow plots label every six hours so tick labels never touch
+  const tickHours = plotWidth(i.width) / 8 < 44 ? 6 : 3;
   const grid = lanes.map((l) => ({
-    left: GUTTER_LEFT,
+    left: gutterLeft(i.width),
     right: GUTTER_RIGHT,
     top: l.top,
     height: l.height,
@@ -320,7 +351,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     gridIndex: index,
     min: range.start,
     max: range.end,
-    interval: 3 * HOUR_MS,
+    interval: tickHours * HOUR_MS,
     axisLine: { show: index === 0, lineStyle: { color: c.rule } },
     axisTick: { show: false },
     splitLine: { show: true, lineStyle: { color: c.rule, width: 1 } },
@@ -578,6 +609,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       borderWidth: 1,
       padding: [8, 10],
       textStyle: { color: c.ink, fontSize: 12 },
+      confine: true,
       extraCssText: "box-shadow:none;border-radius:4px;",
       position: (
         point: number[],

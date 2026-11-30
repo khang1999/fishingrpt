@@ -55,78 +55,80 @@ export function TideEventTable() {
           <SectionMessage state={state} loadingText="Loading tide predictions…" />
         </div>
       ) : (
-        <table className={TABLE.table}>
-          <thead>
-            <tr>
-              <th scope="col" className={cn(TABLE.th, "w-[160px]")}>
-                Day
-              </th>
-              <th scope="col" className={TABLE.th}>
-                Tide
-              </th>
-              <th scope="col" className={TABLE.th}>
-                Time
-              </th>
-              <th scope="col" className={cn(TABLE.th, "text-right")}>
-                Height
-              </th>
-              <th scope="col" className={TABLE.th}>
-                <span className="pl-4">Preceding interval</span>
-              </th>
-              <th scope="col" className={cn(TABLE.th, "text-right")}>
-                Tidal range
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((day) => (
-              <Fragment key={day.date}>
-                {day.rows.map((row, i) => {
-                  const high = row.event.type === "high";
-                  const Arrow = high ? ArrowUp : ArrowDown;
-                  return (
-                    <tr key={row.event.time} className={i === day.rows.length - 1 ? "[&>td]:border-rule-strong" : ""}>
-                      {i === 0 && (
-                        <th
-                          scope="rowgroup"
-                          rowSpan={day.rows.length}
-                          className={cn(TABLE.td, "border-rule-strong text-left font-medium")}
-                        >
-                          {formatLocalDateLabel(day.date, "short")}
-                        </th>
-                      )}
-                      <td className={TABLE.td}>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Arrow aria-hidden className="size-3.5 text-tide" strokeWidth={2} />
-                          {high ? "High" : "Low"}
-                        </span>
-                      </td>
-                      <td className={cn(TABLE.td, "font-medium")}>
-                        {formatTime(row.event.time, timeZone, timeFormat)}
-                      </td>
-                      <td className={cn(TABLE.td, "text-right")}>{formatHeight(row.event.heightM, unit)}</td>
-                      <td className={cn(TABLE.td, "text-ink-secondary")}>
-                        <span className="pl-4">
-                          {row.intervalMinutes === null || row.changeM === null
-                            ? "—"
-                            : `${high ? "Rising" : "Falling"} ${formatDuration(row.intervalMinutes)}, ${signedHeight(row.changeM, unit)} ${unit}`}
-                        </span>
-                      </td>
-                      {i === 0 && (
-                        <td
-                          rowSpan={day.rows.length}
-                          className={cn(TABLE.td, "border-rule-strong text-right text-ink-secondary")}
-                        >
-                          {day.rangeM === null ? "—" : formatHeight(day.rangeM, unit)}
+        <div className={TABLE.scroll}>
+          <table className={TABLE.table}>
+            <thead>
+              <tr>
+                <th scope="col" className={cn(TABLE.th, "w-[160px]")}>
+                  Day
+                </th>
+                <th scope="col" className={TABLE.th}>
+                  Tide
+                </th>
+                <th scope="col" className={TABLE.th}>
+                  Time
+                </th>
+                <th scope="col" className={cn(TABLE.th, "text-right")}>
+                  Height
+                </th>
+                <th scope="col" className={TABLE.th}>
+                  <span className="pl-4">Preceding interval</span>
+                </th>
+                <th scope="col" className={cn(TABLE.th, "text-right")}>
+                  Tidal range
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((day) => (
+                <Fragment key={day.date}>
+                  {day.rows.map((row, i) => {
+                    const high = row.event.type === "high";
+                    const Arrow = high ? ArrowUp : ArrowDown;
+                    return (
+                      <tr key={row.event.time} className={i === day.rows.length - 1 ? "[&>td]:border-rule-strong" : ""}>
+                        {i === 0 && (
+                          <th
+                            scope="rowgroup"
+                            rowSpan={day.rows.length}
+                            className={cn(TABLE.td, "border-rule-strong text-left font-medium")}
+                          >
+                            {formatLocalDateLabel(day.date, "short")}
+                          </th>
+                        )}
+                        <td className={TABLE.td}>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Arrow aria-hidden className="size-3.5 text-tide" strokeWidth={2} />
+                            {high ? "High" : "Low"}
+                          </span>
                         </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
+                        <td className={cn(TABLE.td, "font-medium")}>
+                          {formatTime(row.event.time, timeZone, timeFormat)}
+                        </td>
+                        <td className={cn(TABLE.td, "text-right")}>{formatHeight(row.event.heightM, unit)}</td>
+                        <td className={cn(TABLE.td, "text-ink-secondary")}>
+                          <span className="pl-4">
+                            {row.intervalMinutes === null || row.changeM === null
+                              ? "—"
+                              : `${high ? "Rising" : "Falling"} ${formatDuration(row.intervalMinutes)}, ${signedHeight(row.changeM, unit)} ${unit}`}
+                          </span>
+                        </td>
+                        {i === 0 && (
+                          <td
+                            rowSpan={day.rows.length}
+                            className={cn(TABLE.td, "border-rule-strong text-right text-ink-secondary")}
+                          >
+                            {day.rangeM === null ? "—" : formatHeight(day.rangeM, unit)}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </ReportSection>
   );
