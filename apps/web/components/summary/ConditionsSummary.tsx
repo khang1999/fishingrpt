@@ -9,6 +9,10 @@ import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
 
+const CELL = "min-w-0 px-4 py-3.5";
+/** Fixed line height so loading, failed and loaded cells are the same size. */
+const VALUE = "mt-1 h-8 text-[20px] leading-8 sm:text-[22px] min-[1680px]:text-[24px]";
+
 const PLACEHOLDER_LABELS = {
   tides: ["Next high tide", "Next low tide", "Tide now"],
   astronomy: ["Next major period"],
@@ -17,35 +21,35 @@ const PLACEHOLDER_LABELS = {
 
 function Cell({ cell, daylight }: { cell: SummaryCell; daylight: boolean }) {
   return (
-    <div className="min-w-0 px-4 py-3">
+    <div className={CELL}>
       <dt className="truncate text-xs text-ink-muted">{cell.label}</dt>
-      <dd className="mt-0.5 flex items-center gap-1.5 truncate text-[15px] font-medium tabular-nums text-ink">
+      <dd className={cn(VALUE, "flex items-center gap-2 truncate font-medium tabular-nums text-ink")}>
         {cell.condition && (
-          <WeatherIcon condition={cell.condition} daylight={daylight} className="size-4 text-ink-secondary" />
+          <WeatherIcon condition={cell.condition} daylight={daylight} className="size-5 shrink-0 text-ink-secondary" />
         )}
         {cell.value}
       </dd>
-      {cell.detail && <dd className="truncate text-xs tabular-nums text-ink-secondary">{cell.detail}</dd>}
+      {cell.detail && <dd className="mt-0.5 truncate text-[13px] tabular-nums text-ink-secondary">{cell.detail}</dd>}
     </div>
   );
 }
 
 function PendingCells({ labels, state }: { labels: string[]; state: DatasetState<unknown> }) {
   return labels.map((label, i) => (
-    <div key={label} className="min-w-0 px-4 py-3">
+    <div key={label} className={CELL}>
       <dt className="truncate text-xs text-ink-muted">{label}</dt>
       {state.status === "loading" ? (
         <>
           {/* Same line heights as a loaded cell, so values arrive without moving the page */}
-          <dd aria-hidden className="mt-0.5 flex h-[22px] items-center">
-            <span className="h-4 w-24 rounded-sm bg-surface-sunken" />
+          <dd aria-hidden className={cn(VALUE, "flex items-center")}>
+            <span className="h-5 w-28 rounded-sm bg-surface-sunken" />
           </dd>
-          <dd aria-hidden className="flex h-4 items-center">
-            <span className="h-2.5 w-16 rounded-sm bg-surface-sunken/70" />
+          <dd aria-hidden className="mt-0.5 flex h-[19.5px] items-center">
+            <span className="h-3 w-20 rounded-sm bg-surface-sunken/70" />
           </dd>
         </>
       ) : (
-        <dd className="mt-0.5 truncate text-[13px] text-ink-muted">
+        <dd className={cn(VALUE, "flex items-center truncate text-[13px] text-ink-muted")}>
           {state.status === "error" && i === 0 ? (
             <button type="button" onClick={state.retry} className="font-medium text-accent hover:underline">
               Couldn&apos;t load · Retry
@@ -87,8 +91,8 @@ export function ConditionsSummary({ timeZone }: { timeZone: string }) {
     <dl
       aria-label="Conditions summary"
       className={cn(
-        "grid grid-cols-2 divide-rule rounded-sm border border-rule bg-surface-muted sm:grid-cols-3 lg:grid-cols-6",
-        "[&>*]:border-rule max-lg:[&>*]:border-b lg:divide-x",
+        "mt-5 grid grid-cols-2 divide-rule rounded-sm border border-rule bg-surface-muted sm:grid-cols-3 xl:grid-cols-6",
+        "[&>*]:border-rule max-xl:[&>*]:border-b xl:divide-x",
       )}
     >
       {ctx && tides ? (

@@ -72,9 +72,9 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
   const weather = useWeather();
 
   return (
-    <section aria-labelledby="integrated-forecast-heading" className="mt-5">
+    <section aria-labelledby="integrated-forecast-heading" className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="integrated-forecast-heading" className="text-[15px] font-semibold text-ink">
+        <h2 id="integrated-forecast-heading" className="text-lg font-semibold text-ink">
           {date
             ? isToday
               ? `Today, ${formatLocalDateLabel(date, "short")}`

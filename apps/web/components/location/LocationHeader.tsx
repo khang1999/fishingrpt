@@ -20,12 +20,15 @@ export function LocationHeader({ location }: { location: Spot }) {
     <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <h1 id="location-name" className="truncate text-[22px] font-semibold leading-tight tracking-tight text-ink">
+          <h1
+            id="location-name"
+            className="truncate text-[24px] font-semibold leading-tight tracking-tight text-ink md:text-[28px]"
+          >
             {location.name}
           </h1>
           <FavoriteLocationButton spotId={location.id} name={location.name} />
         </div>
-        <p className="mt-0.5 text-[13px] text-ink-secondary">
+        <p className="mt-1 text-[13px] text-ink-secondary">
           {SPOT_TYPE_LABELS[location.type]} · {location.cityName}, {location.stateName}, {location.countryName}
           {now !== null && today && (
             <span className="tabular-nums text-ink-muted">
@@ -37,7 +40,7 @@ export function LocationHeader({ location }: { location: Spot }) {
         </p>
       </div>
 
-      <div className="flex flex-col items-end gap-2">
+      <div className="flex flex-col items-start gap-2 xl:items-end">
         <div className="flex items-center gap-3">
           <DemonstrationDataIndicator />
           <DataFreshnessIndicator now={now} />

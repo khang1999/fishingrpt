@@ -29,7 +29,7 @@ export function LocationReport({ location, children }: { location: Spot; childre
   return (
     <ForecastProvider spotId={location.id}>
       <ReportDateProvider timeZone={location.timezone}>
-        <article className="mx-auto w-full max-w-[1120px] px-5 pb-24 pt-6 lg:px-10">
+        <article className="mx-auto w-full max-w-[1480px] px-5 pb-24 pt-6 md:px-8 xl:px-12">
           <section
             id="overview"
             data-report-section

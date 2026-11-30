@@ -137,7 +137,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
       />
 
       {/* Hourly rows and lane labels share the chart's time-to-pixel mapping */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 text-[11px] leading-none">
+      <div aria-hidden className="pointer-events-none absolute inset-0 text-xs leading-none">
         {hoveredHour && width > 0 && (
           <div
             className="absolute bg-surface-sunken"
@@ -189,7 +189,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
                       strokeWidth={2.25}
                       style={{ transform: `rotate(${h.windFromDeg + 180}deg)` }}
                     />
-                    <span className="text-[10px] text-ink-secondary">{compassPoint(h.windFromDeg)}</span>
+                    <span className="text-[11px] text-ink-secondary">{compassPoint(h.windFromDeg)}</span>
                   </>,
                 )}
                 {cell(LANES.wind.top + 27, formatWindValue(h.windSpeedMs, props.windUnit), "font-medium text-ink")}
@@ -358,7 +358,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     axisLabel: {
       show: index === 0,
       color: c.inkMuted,
-      fontSize: 11,
+      fontSize: 12,
       margin: 8,
       showMaxLabel: false,
       formatter: (v: number) => formatHourTick(v, tz, i.timeFormat),

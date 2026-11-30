@@ -24,15 +24,15 @@ export function ReportSection({
       data-report-section
       tabIndex={-1}
       aria-labelledby={`${id}-heading`}
-      className={cn("mt-10 border-t border-rule pt-6 focus:outline-none", className)}
+      className={cn("mt-12 border-t border-rule pt-7 focus:outline-none", className)}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 id={`${id}-heading`} className="text-base font-semibold text-ink">
+        <h2 id={`${id}-heading`} className="text-lg font-semibold text-ink">
           {title}
         </h2>
         {aside}
       </div>
-      <div className="mt-3">{children}</div>
+      <div className="mt-4">{children}</div>
       {footer && <div className="mt-3">{footer}</div>}
     </section>
   );
@@ -47,7 +47,7 @@ export function SubHeading({ children, className }: { children: ReactNode; class
 export const TABLE = {
   /** Wraps a table so narrow screens scroll it sideways instead of wrapping every cell. */
   scroll: "relative overflow-x-auto",
-  table: "w-full whitespace-nowrap border-collapse text-[13px] tabular-nums",
+  table: "w-full whitespace-nowrap border-collapse text-sm tabular-nums",
   th: "border-b border-rule-strong py-1.5 pr-4 text-left text-xs font-medium text-ink-muted",
-  td: "border-b border-rule py-1.5 pr-4 align-baseline text-ink",
+  td: "border-b border-rule py-2 pr-4 align-baseline text-ink",
 };
