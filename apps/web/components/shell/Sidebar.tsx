@@ -74,7 +74,7 @@ export function Sidebar() {
           )}
         </nav>
 
-        <PersonalLocations currentId={viewing?.id ?? null} />
+        <PersonalLocations currentId={viewing?.id ?? null} shownId={location?.id ?? null} />
 
         {viewing && <SectionNavigation />}
       </div>

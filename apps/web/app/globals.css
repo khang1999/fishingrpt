@@ -124,3 +124,24 @@ body {
 [data-report-section] {
   scroll-margin-top: calc(var(--header-h) + 16px);
 }
+
+/* MapLibre controls follow the theme tokens */
+.maplibregl-ctrl-group,
+.maplibregl-ctrl-attrib {
+  background: var(--surface) !important;
+  color: var(--ink-secondary);
+}
+.maplibregl-ctrl-group {
+  border: 1px solid var(--rule-strong);
+  box-shadow: none !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--rule) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--ink-secondary) !important;
+}
+[data-theme="dark"] .maplibregl-ctrl-icon,
+[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}

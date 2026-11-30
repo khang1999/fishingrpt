@@ -47,14 +47,14 @@ function LocationRow({ spot, current, onRemove }: { spot: Spot; current: boolean
 }
 
 /** Favorites and recently viewed locations. Each group is hidden while it is empty. */
-export function PersonalLocations({ currentId }: { currentId: string | null }) {
+export function PersonalLocations({ currentId, shownId }: { currentId: string | null; shownId: string | null }) {
   const { favorites, recents, toggleFavorite, hydrated } = usePreferences();
   const [expanded, setExpanded] = useState(false);
   if (!hydrated) return null;
 
   const favoriteSpots = favorites.map(getSpot).filter((s): s is Spot => Boolean(s));
   const recentSpots = recents
-    .filter((id) => id !== currentId)
+    .filter((id) => id !== shownId)
     .map(getSpot)
     .filter((s): s is Spot => Boolean(s));
   const shownRecents = expanded ? recentSpots : recentSpots.slice(0, RECENTS_COLLAPSED);

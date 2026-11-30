@@ -2,9 +2,10 @@
 
 import { LocateFixed, Map as MapIcon, Ruler, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { LocationSearch } from "@/components/search/LocationSearch";
+import { findSpotByPathname } from "@/lib/catalog";
 import { useUserLocation } from "@/lib/user-location";
 
 import { AppearanceToggle } from "./AppearanceToggle";
@@ -12,6 +13,7 @@ import { HeaderIconButton } from "./HeaderIconButton";
 
 export function GlobalHeader() {
   const router = useRouter();
+  const pathname = usePathname();
   const { state, request } = useUserLocation();
 
   return (
@@ -27,7 +29,15 @@ export function GlobalHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5 pl-2 pr-3">
-        <HeaderIconButton label="Explore map" icon={MapIcon} disabled className="hidden md:inline-flex" />
+        <HeaderIconButton
+          label="Explore map"
+          icon={MapIcon}
+          onClick={() => {
+            const spot = findSpotByPathname(pathname);
+            router.push(spot ? `/map/?location=${spot.id}` : "/map/");
+          }}
+          className="hidden md:inline-flex"
+        />
         <HeaderIconButton
           label={state.status === "locating" ? "Finding your location…" : "Use my location"}
           icon={LocateFixed}

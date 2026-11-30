@@ -1,11 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 interface PanelContent {
   title: string;
   body: ReactNode;
+  /** Runs when the panel closes for any reason, so its owner can clear related state. */
+  onClose?: () => void;
 }
 
 interface ContextPanelValue {
@@ -18,8 +20,18 @@ const ContextPanelContext = createContext<ContextPanelValue | null>(null);
 
 export function ContextPanelProvider({ children }: { children: ReactNode }) {
   const [panel, setPanel] = useState<PanelContent | null>(null);
-  const open = useCallback((next: PanelContent) => setPanel(next), []);
-  const close = useCallback(() => setPanel(null), []);
+  const current = useRef<PanelContent | null>(null);
+  // Replacing the content is not closing the panel, so onClose is not called
+  const open = useCallback((next: PanelContent) => {
+    current.current = next;
+    setPanel(next);
+  }, []);
+  const close = useCallback(() => {
+    const closing = current.current;
+    current.current = null;
+    setPanel(null);
+    closing?.onClose?.();
+  }, []);
   const value = useMemo(() => ({ panel, open, close }), [panel, open, close]);
   return <ContextPanelContext.Provider value={value}>{children}</ContextPanelContext.Provider>;
 }
