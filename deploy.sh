@@ -1,10 +1,11 @@
 #!/bin/bash
 
-# Deploy Fishing Report backend to AWS (Lambda + API Gateway) with Terraform
+# Deploy Fishing Report to AWS with Terraform: the API (Lambda + API Gateway)
+# and the static site (S3 + CloudFront)
 #
 # Usage:
 #   ./deploy.sh build        # Build the Lambda zip only (no AWS calls)
-#   ./deploy.sh staging      # Terraform apply + upload Lambda code + smoke test
+#   ./deploy.sh staging      # Terraform apply, upload Lambda code and site, smoke test
 #   ./deploy.sh prod         # Same as staging, with confirmation
 #
 # Prerequisites for staging/prod:
@@ -20,7 +21,7 @@ TF_DIR="$ROOT/infra/terraform"
 ZIP="$ROOT/services/backend/.build/lambda/fishingrpt-api.zip"
 
 usage() {
-    sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
 }
 
@@ -97,9 +98,55 @@ deploy_stage() {
     echo "Smoke test: ${api_url}health"
     curl -fsS --retry 3 --retry-delay 5 "${api_url}health"
     echo ""
+
+    deploy_site "$api_url"
+
     echo ""
-    echo "✅ Deployed to $stage: $api_url"
-    echo "   Frontend deployment is not wired yet (site module expects a static export)."
+    echo "✅ Deployed to $stage"
+    echo "   API:  $api_url"
+    echo "   Site: $(terraform -chdir="$TF_DIR" output -raw site_url)"
+}
+
+deploy_site() {
+    local api_url="$1" bucket distribution site_url
+    local out="$ROOT/apps/web/out"
+    bucket="$(terraform -chdir="$TF_DIR" output -raw site_bucket)"
+    distribution="$(terraform -chdir="$TF_DIR" output -raw cloudfront_distribution_id)"
+    site_url="$(terraform -chdir="$TF_DIR" output -raw site_url)"
+
+    echo ""
+    echo "================================================"
+    echo "  Building site against $api_url"
+    echo "================================================"
+    (cd "$ROOT/apps/web" && NEXT_PUBLIC_FORECAST_API_URL="${api_url%/}" bun run build)
+
+    echo ""
+    echo "================================================"
+    echo "  Uploading site: s3://$bucket"
+    echo "================================================"
+    # Hashed build assets never change. Old ones are kept so pages still cached
+    # in browsers can load their chunks.
+    aws s3 sync "$out/_next/static" "s3://$bucket/_next/static" \
+        --cache-control "public, max-age=31536000, immutable" \
+        --profile "$AWS_PROFILE" --region "$REGION" --only-show-errors
+    # Pages and everything else revalidate quickly after a deploy
+    aws s3 sync "$out" "s3://$bucket" --delete --exclude "_next/static/*" \
+        --cache-control "public, max-age=300" \
+        --profile "$AWS_PROFILE" --region "$REGION" --only-show-errors
+    aws cloudfront create-invalidation --distribution-id "$distribution" --paths "/*" \
+        --profile "$AWS_PROFILE" --no-cli-pager >/dev/null
+
+    echo ""
+    echo "Smoke test: $site_url"
+    curl -fsS -o /dev/null --retry 3 --retry-delay 5 "$site_url/"
+    curl -fsS -o /dev/null --retry 3 --retry-delay 5 "$site_url/us/virginia/virginia-beach/rudee-inlet/"
+    local redirect missing
+    redirect="$(curl -sS -o /dev/null -w "%{http_code}" "$site_url/about")"
+    missing="$(curl -sS -o /dev/null -w "%{http_code}" "$site_url/no-such-page/")"
+    if [ "$redirect" != "301" ] || [ "$missing" != "404" ]; then
+        echo "❌ Expected /about to redirect (301) and a missing page to return 404; got $redirect and $missing"
+        exit 1
+    fi
 }
 
 case "${1:-}" in

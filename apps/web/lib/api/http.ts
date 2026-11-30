@@ -2,9 +2,14 @@ import type { AstronomyData, DatasetResult, TideData, WaterData, WeatherData } f
 
 import { DATASET_LABELS, ForecastRequestError, type DatasetName, type ForecastClient } from "./client";
 
-/** Client for the Fishing Report API (services/backend). Not wired up until the backend serves this contract. */
+/** Client for the Fishing Report API (services/backend). */
 export class HttpForecastClient implements ForecastClient {
-  constructor(private readonly baseUrl: string) {}
+  private readonly baseUrl: string;
+
+  constructor(baseUrl: string) {
+    // API Gateway invoke URLs end with a slash
+    this.baseUrl = baseUrl.replace(/\/+$/, "");
+  }
 
   getTides(spotId: string) {
     return this.get<TideData>("tides", spotId);

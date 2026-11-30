@@ -68,6 +68,18 @@ resource "aws_s3_bucket_policy" "site" {
 }
 
 # =====================================================
+# CLOUDFRONT FUNCTION: DIRECTORY INDEX AND TRAILING SLASH
+# =====================================================
+
+resource "aws_cloudfront_function" "viewer_request" {
+  name    = "${local.site_name}-viewer-request"
+  runtime = "cloudfront-js-2.0"
+  comment = "Serve /path/ from path/index.html and redirect /path to /path/"
+  publish = true
+  code    = file("${path.module}/viewer-request.js")
+}
+
+# =====================================================
 # CLOUDFRONT DISTRIBUTION
 # =====================================================
 
@@ -101,22 +113,31 @@ resource "aws_cloudfront_distribution" "site" {
       }
     }
 
+    # Uploads set Cache-Control per file type (see deploy.sh)
     min_ttl     = 0
     default_ttl = 86400
     max_ttl     = 31536000
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.viewer_request.arn
+    }
   }
 
-  # Next.js App Router - serve index.html for 403/404
+  # Every page is prerendered, so a missing object is a real 404. S3 behind OAC
+  # answers 403 for missing keys because CloudFront cannot list the bucket.
   custom_error_response {
-    error_code         = 403
-    response_code      = 200
-    response_page_path = "/index.html"
+    error_code            = 403
+    response_code         = 404
+    response_page_path    = "/404.html"
+    error_caching_min_ttl = 300
   }
 
   custom_error_response {
-    error_code         = 404
-    response_code      = 200
-    response_page_path = "/index.html"
+    error_code            = 404
+    response_code         = 404
+    response_page_path    = "/404.html"
+    error_caching_min_ttl = 300
   }
 
   restrictions {

@@ -75,6 +75,19 @@ Before enabling custom domains:
 
 ## Deployment
 
-Deployment scripts will be added when the application is ready.
+```bash
+./deploy.sh staging    # or prod
+```
 
-For now, focus on local development with Docker Compose.
+This applies Terraform, uploads the Lambda code, builds the site with
+`NEXT_PUBLIC_FORECAST_API_URL` set to the deployed API, syncs it to S3 and invalidates
+CloudFront. It then checks that pages load, that `/about` redirects to `/about/`, and that
+a missing page returns 404.
+
+### Static site routing
+
+The site is a Next.js static export with trailing slashes, so `/about/` is stored as
+`about/index.html`. S3 behind Origin Access Control has no directory index, so the CloudFront
+Function in `modules/frontend/viewer-request.js` serves `/path/` from `path/index.html` and
+redirects `/path` to `/path/`. Missing objects return the exported `404.html` with status 404.
+Test the function with `node --test infra/terraform/modules/frontend/viewer-request.test.mjs`.
