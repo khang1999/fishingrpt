@@ -132,6 +132,41 @@ export function formatTime(
   return f.format(toMs(instant)).replace(/\u202f/g, " ");
 }
 
+/** "4:50–6:50 PM", "11:09 PM–12:09 AM" or "16:50–18:50". */
+export function formatTimeRange(
+  start: Instant | number,
+  end: Instant | number,
+  timeZone: string,
+  format: TimeFormat,
+): string {
+  const a = formatTime(start, timeZone, format);
+  const b = formatTime(end, timeZone, format);
+  if (format === "12h" && a.slice(-2) === b.slice(-2)) return `${a.slice(0, -3)}–${b}`;
+  return `${a}–${b}`;
+}
+
+/** "in 45 min", "in 2 h 10 min" */
+export function formatRelative(from: number, to: number): string {
+  const minutes = Math.max(0, Math.round((to - from) / MINUTE_MS));
+  return minutes === 0 ? "now" : `in ${formatDuration(minutes)}`;
+}
+
+/** "just now", "12 min ago", "3 h ago", "2 days ago" */
+export function formatAge(from: number, now: number): string {
+  const minutes = Math.max(0, Math.floor((now - from) / MINUTE_MS));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours} h ago`;
+  return `${Math.floor(hours / 24)} days ago`;
+}
+
+/** "3 PM" or "15:00" for axis ticks. */
+export function formatHourTick(instant: Instant | number, timeZone: string, format: TimeFormat): string {
+  const text = formatTime(instant, timeZone, format);
+  return format === "12h" ? text.replace(":00", "") : text;
+}
+
 const DATE_STYLES = {
   weekday: { weekday: "short" },
   short: { weekday: "short", month: "short", day: "numeric" },

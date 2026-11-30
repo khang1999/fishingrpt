@@ -2,9 +2,12 @@
 
 import { useEffect } from "react";
 
+import { IntegratedForecast } from "@/components/forecast/IntegratedForecast";
+import { LocationHeader } from "@/components/location/LocationHeader";
 import { SectionPlaceholder } from "@/components/status/SectionPlaceholder";
+import { ConditionsSummary } from "@/components/summary/ConditionsSummary";
 import type { DatasetName } from "@/lib/api";
-import { SPOT_TYPE_LABELS, spotContext } from "@/lib/catalog";
+import { ReportDateProvider } from "@/lib/forecast/report-date";
 import { ForecastProvider } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { REPORT_SECTIONS } from "@/lib/report-sections";
@@ -31,47 +34,42 @@ export function LocationReport({ location }: { location: Spot }) {
 
   return (
     <ForecastProvider spotId={location.id}>
-      <article className="mx-auto w-full max-w-[1120px] px-5 pb-24 pt-6 lg:px-10">
-        <section
-          id="overview"
-          data-report-section
-          tabIndex={-1}
-          aria-labelledby="location-name"
-          className="focus:outline-none"
-        >
-          <header>
-            <h1 id="location-name" className="text-[22px] font-semibold tracking-tight text-ink">
-              {location.name}
-            </h1>
-            <p className="mt-0.5 text-[13px] text-ink-secondary">
-              {SPOT_TYPE_LABELS[location.type]} · {spotContext(location)}
-            </p>
-          </header>
-          <SectionPlaceholder height={88} label="Conditions summary" dataset="tides" className="mt-5" />
-          <SectionPlaceholder height={420} label="Integrated forecast" dataset="tides" className="mt-4" />
-        </section>
-
-        {REPORT_SECTIONS.slice(1).map(({ id, label }) => (
+      <ReportDateProvider timeZone={location.timezone}>
+        <article className="mx-auto w-full max-w-[1120px] px-5 pb-24 pt-6 lg:px-10">
           <section
-            key={id}
-            id={id}
+            id="overview"
             data-report-section
             tabIndex={-1}
-            aria-labelledby={`${id}-heading`}
-            className="mt-10 border-t border-rule pt-6 focus:outline-none"
+            aria-labelledby="location-name"
+            className="focus:outline-none"
           >
-            <h2 id={`${id}-heading`} className="text-base font-semibold text-ink">
-              {label}
-            </h2>
-            <SectionPlaceholder
-              height={SECTIONS[id].height}
-              dataset={SECTIONS[id].dataset}
-              label={label}
-              className="mt-3"
-            />
+            <LocationHeader location={location} />
+            <ConditionsSummary timeZone={location.timezone} />
+            <IntegratedForecast timeZone={location.timezone} />
           </section>
-        ))}
-      </article>
+
+          {REPORT_SECTIONS.slice(1).map(({ id, label }) => (
+            <section
+              key={id}
+              id={id}
+              data-report-section
+              tabIndex={-1}
+              aria-labelledby={`${id}-heading`}
+              className="mt-10 border-t border-rule pt-6 focus:outline-none"
+            >
+              <h2 id={`${id}-heading`} className="text-base font-semibold text-ink">
+                {label}
+              </h2>
+              <SectionPlaceholder
+                height={SECTIONS[id].height}
+                dataset={SECTIONS[id].dataset}
+                label={label}
+                className="mt-3"
+              />
+            </section>
+          ))}
+        </article>
+      </ReportDateProvider>
     </ForecastProvider>
   );
 }

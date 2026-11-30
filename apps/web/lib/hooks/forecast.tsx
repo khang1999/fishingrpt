@@ -73,6 +73,11 @@ function useForecast(): ForecastValue {
   return value;
 }
 
+export function useForecastDatasets(): Record<DatasetName, DatasetState<unknown>> {
+  const { tides, astronomy, weather, water } = useForecast();
+  return { tides, astronomy, weather, water };
+}
+
 export const useTides = () => useForecast().tides;
 export const useAstronomy = () => useForecast().astronomy;
 export const useWeather = () => useForecast().weather;

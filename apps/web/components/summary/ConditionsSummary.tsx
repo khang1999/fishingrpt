@@ -1,0 +1,97 @@
+"use client";
+
+import { WeatherIcon } from "@/components/forecast/WeatherIcon";
+import { isDaylight, astronomyFor } from "@/lib/forecast/day";
+import { useReportDate } from "@/lib/forecast/report-date";
+import { periodCell, tideCells, weatherCells, type SummaryCell, type SummaryContext } from "@/lib/forecast/summary";
+import { usableData, type DatasetState } from "@/lib/hooks/dataset-state";
+import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
+import { usePreferences } from "@/lib/prefs/PreferencesProvider";
+import { cn } from "@/lib/utils";
+
+const PLACEHOLDER_LABELS = {
+  tides: ["Next high tide", "Next low tide", "Tide now"],
+  astronomy: ["Next major period"],
+  weather: ["Wind now", "Weather now"],
+};
+
+function Cell({ cell, daylight }: { cell: SummaryCell; daylight: boolean }) {
+  return (
+    <div className="min-w-0 px-4 py-3">
+      <dt className="truncate text-xs text-ink-muted">{cell.label}</dt>
+      <dd className="mt-0.5 flex items-center gap-1.5 truncate text-[15px] font-medium tabular-nums text-ink">
+        {cell.condition && <WeatherIcon condition={cell.condition} daylight={daylight} className="size-4 text-ink-secondary" />}
+        {cell.value}
+      </dd>
+      {cell.detail && <dd className="truncate text-xs tabular-nums text-ink-secondary">{cell.detail}</dd>}
+    </div>
+  );
+}
+
+function PendingCells({ labels, state }: { labels: string[]; state: DatasetState<unknown> }) {
+  return labels.map((label, i) => (
+    <div key={label} className="min-w-0 px-4 py-3">
+      <dt className="truncate text-xs text-ink-muted">{label}</dt>
+      {state.status === "loading" ? (
+        <dd aria-hidden className="mt-1.5 h-4 w-24 rounded-sm bg-surface-sunken" />
+      ) : (
+        <dd className="mt-0.5 truncate text-[13px] text-ink-muted">
+          {state.status === "error" && i === 0 ? (
+            <button type="button" onClick={state.retry} className="font-medium text-accent hover:underline">
+              Couldn&apos;t load · Retry
+            </button>
+          ) : (
+            "Not available"
+          )}
+        </dd>
+      )}
+    </div>
+  ));
+}
+
+/** One continuous strip answering the first planning questions: tides, then fishing periods, then wind and weather. */
+export function ConditionsSummary({ timeZone }: { timeZone: string }) {
+  const { now, date, range, isToday } = useReportDate();
+  const { preferences } = usePreferences();
+  const tidesState = useTides();
+  const astronomyState = useAstronomy();
+  const weatherState = useWeather();
+
+  const tides = usableData(tidesState);
+  const astronomy = usableData(astronomyState);
+  const weather = usableData(weatherState);
+
+  const ctx: SummaryContext | null =
+    now !== null && date && range
+      ? { timeZone, date, range, isToday, now, ...preferences }
+      : null;
+
+  const daylight = ctx && astronomy ? isDaylight(astronomyFor(astronomy.days, ctx.date), ctx.isToday ? ctx.now : (ctx.range.start + ctx.range.end) / 2) : true;
+  const loading = { status: "loading" } as const;
+
+  return (
+    <dl
+      aria-label="Conditions summary"
+      className={cn(
+        "grid grid-cols-2 divide-rule rounded-sm border border-rule bg-surface-muted sm:grid-cols-3 lg:grid-cols-6",
+        "[&>*]:border-rule max-lg:[&>*]:border-b lg:divide-x",
+      )}
+    >
+      {ctx && tides ? (
+        tideCells(tides, ctx).map((c) => <Cell key={c.id} cell={c} daylight={daylight} />)
+      ) : (
+        <PendingCells labels={PLACEHOLDER_LABELS.tides} state={ctx ? tidesState : loading} />
+      )}
+      {ctx && astronomy ? (
+        <Cell cell={periodCell(astronomy, ctx)} daylight={daylight} />
+      ) : (
+        <PendingCells labels={PLACEHOLDER_LABELS.astronomy} state={ctx ? astronomyState : loading} />
+      )}
+      {ctx && weather ? (
+        weatherCells(weather, ctx).map((c) => <Cell key={c.id} cell={c} daylight={daylight} />)
+      ) : (
+        <PendingCells labels={PLACEHOLDER_LABELS.weather} state={ctx ? weatherState : loading} />
+      )}
+    </dl>
+  );
+}
