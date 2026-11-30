@@ -2,6 +2,7 @@ import { getForecastClient, isDemonstrationData } from "@/lib/api";
 import { todayIn } from "@/lib/format/time";
 import type { DatasetResult, Spot } from "@/lib/types";
 
+import { createLimiter, withRetry } from "./retry";
 import { weekDates, weekRows, type WeekRow } from "./week";
 
 export interface WeekForecast {
@@ -11,13 +12,29 @@ export interface WeekForecast {
 }
 
 const TIMEOUT_MS = 15_000;
+// The static build renders many pages at once and the API has limited concurrency, so
+// each build process makes a few requests at a time and retries when one is rejected
+const limit = createLimiter(2);
+const RETRY = { attempts: 5, baseDelayMs: 500 };
 
-async function settle<T>(request: Promise<DatasetResult<T>>): Promise<T | null> {
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), TIMEOUT_MS).unref?.());
+async function settle<T>(name: string, request: () => Promise<DatasetResult<T>>): Promise<T | null> {
   try {
-    const result = await Promise.race([request, timeout]);
-    return result && result.status !== "unavailable" ? result.data : null;
-  } catch {
+    const result = await limit(() =>
+      withRetry(async () => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`${name} timed out`)), TIMEOUT_MS);
+        });
+        try {
+          return await Promise.race([request(), timeout]);
+        } finally {
+          clearTimeout(timer);
+        }
+      }, RETRY),
+    );
+    return result.status !== "unavailable" ? result.data : null;
+  } catch (error) {
+    console.warn(`Prerender: ${name} failed after ${RETRY.attempts} attempts:`, String(error));
     return null;
   }
 }
@@ -29,8 +46,8 @@ async function settle<T>(request: Promise<DatasetResult<T>>): Promise<T | null> 
 export async function loadWeekForecast(spot: Spot, now = Date.now()): Promise<WeekForecast | null> {
   const client = getForecastClient();
   const [tides, astronomy] = await Promise.all([
-    settle(client.getTides(spot.id)),
-    settle(client.getAstronomy(spot.id)),
+    settle(`${spot.id} tides`, () => client.getTides(spot.id)),
+    settle(`${spot.id} astronomy`, () => client.getAstronomy(spot.id)),
   ]);
   if (!tides && !astronomy) return null;
   return {

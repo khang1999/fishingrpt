@@ -15,16 +15,16 @@ terraform {
   }
 
   # State lives in the shared account's state bucket (created by ../account-baseline).
-  # Uncomment after applying the baseline, using its state_bucket_name output. The key is
-  # set per stage by deploy.sh (-backend-config="key=fishingrpt/<stage>/terraform.tfstate")
-  # so projects and stages never share state.
-  # backend "s3" {
-  #   bucket         = "khangnguyen-terraform-state-<account id>"
-  #   region         = "us-east-1"
-  #   dynamodb_table = "terraform-locks"
-  #   encrypt        = true
-  #   profile        = "khangnguyen"
-  # }
+  # The key is set per stage by deploy.sh
+  # (-backend-config="key=fishingrpt/<stage>/terraform.tfstate"), so projects and stages
+  # never share state.
+  backend "s3" {
+    bucket         = "khangnguyen-terraform-state-991091355172"
+    region         = "us-east-1"
+    dynamodb_table = "terraform-locks"
+    encrypt        = true
+    profile        = "khangnguyen"
+  }
 }
 
 provider "aws" {
