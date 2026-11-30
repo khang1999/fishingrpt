@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { IntegratedForecast } from "@/components/forecast/IntegratedForecast";
 import { LocationHeader } from "@/components/location/LocationHeader";
@@ -17,7 +17,8 @@ import { ForecastProvider } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import type { Spot } from "@/lib/types";
 
-export function LocationReport({ location }: { location: Spot }) {
+/** `children` renders below the report sections, e.g. the static location description. */
+export function LocationReport({ location, children }: { location: Spot; children?: ReactNode }) {
   const { hydrated, recordVisit } = usePreferences();
 
   // Wait for stored recents to load, or this visit would overwrite them
@@ -48,6 +49,7 @@ export function LocationReport({ location }: { location: Spot }) {
           <WeeklyPlanner />
           <WaterConditions />
           <AstronomySection />
+          {children}
         </article>
       </ReportDateProvider>
     </ForecastProvider>

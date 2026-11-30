@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { LocationAbout } from "@/components/location/LocationAbout";
 import { LocationReport } from "@/components/location/LocationReport";
-import { SPOTS, findSpotBySlugs } from "@/lib/catalog";
+import { SPOTS, findSpotBySlugs, spotPath } from "@/lib/catalog";
 
 interface RouteParams {
   country: string;
@@ -32,14 +33,22 @@ async function resolve(params: PageProps["params"]) {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const location = await resolve(params);
   if (!location) return {};
+  const title = `${location.name} tides and fishing times`;
+  const description = `Tide predictions, solunar fishing times, wind and weather for ${location.name}, ${location.cityName}, ${location.stateName}.`;
   return {
-    title: `${location.name} tides and fishing times`,
-    description: `Tide predictions, solunar fishing times, wind and weather for ${location.name}, ${location.cityName}, ${location.stateName}.`,
+    title,
+    description,
+    alternates: { canonical: spotPath(location) },
+    openGraph: { title, description, url: spotPath(location), type: "website", siteName: "Fishing Report" },
   };
 }
 
 export default async function LocationPage({ params }: PageProps) {
   const location = await resolve(params);
   if (!location) notFound();
-  return <LocationReport location={location} />;
+  return (
+    <LocationReport location={location}>
+      <LocationAbout location={location} />
+    </LocationReport>
+  );
 }
