@@ -1,4 +1,47 @@
-import './globals.css';
-import type { ReactNode } from 'react';
-export const metadata = {title:'Fishing Report — Tides, Fishing Times & Weather',description:'Free coastal fishing conditions and forecasts.'};
-export default function Layout({children}:{children:ReactNode}) {return <html lang="en"><body>{children}</body></html>}
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans } from "next/font/google";
+import type { ReactNode } from "react";
+
+import { AppShell } from "@/components/shell/AppShell";
+
+import "./globals.css";
+
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-sans",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://fishingrpt.com"),
+  title: {
+    default: "Fishing Report — Tides, Fishing Times & Weather",
+    template: "%s — Fishing Report",
+  },
+  description:
+    "Tide predictions, solunar fishing times, wind and weather for coastal fishing locations.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#121417" },
+  ],
+};
+
+// Runs before first paint so a stored dark appearance never flashes light
+const themeScript = `(function(){try{var a=localStorage.getItem("fishingrpt:appearance");var d=a==="dark"||(a==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}})()`;
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" data-theme="light" className={plexSans.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
+    </html>
+  );
+}

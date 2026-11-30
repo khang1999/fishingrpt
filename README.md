@@ -39,6 +39,8 @@ The two specs are the source of truth for product and frontend decisions. [docs/
 ```bash
 bun install          # first time only, from the repo root
 bun dev              # http://localhost:3000
+bun run test         # frontend unit tests (vitest)
+bun run build        # static export to apps/web/out
 ```
 
 Next.js 15 needs Node 22. With `nvm` installed, run `nvm use` in the repo root. Node 18 fails with a `require() of ES Module` error.

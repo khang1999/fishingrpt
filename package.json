@@ -6,11 +6,12 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "bun --cwd apps/web dev",
-    "build": "bun --cwd apps/web build",
-    "lint": "bun --cwd apps/web lint",
+    "dev": "bun run --cwd apps/web dev",
+    "build": "bun run --cwd apps/web build",
+    "lint": "bun run --cwd apps/web lint",
     "backend": "cd services/backend && uvicorn fishingrpt.api.main:app --reload --port 8000",
     "docker:up": "docker compose up --build",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "test": "bun run --cwd apps/web test"
   }
 }

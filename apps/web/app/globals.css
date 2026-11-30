@@ -1,2 +1,126 @@
 @import "tailwindcss";
-:root{color-scheme:light;--ink:#20252a;--muted:#626970;--line:#d9dde0;--paper:#fff}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Arial,sans-serif}header{display:flex;align-items:center;gap:24px;padding:16px 24px;border-bottom:1px solid var(--line)}header strong{letter-spacing:.04em}header span,small,p,footer{color:var(--muted)}.workspace{display:grid;grid-template-columns:200px minmax(0,1fr);max-width:1440px;margin:auto}aside{border-right:1px solid var(--line);padding:24px 16px}nav{position:sticky;top:24px}nav a{display:block;padding:8px;color:inherit;text-decoration:none}nav a:hover{text-decoration:underline}main{padding:24px 32px}section{padding:20px 0;border-bottom:1px solid var(--line);scroll-margin-top:16px}h1{font-size:32px;font-weight:650;margin:4px 0}h2{font-size:19px;font-weight:600}.empty{padding:20px 0}footer{padding:20px 24px;font-size:12px}@media(max-width:650px){.workspace{display:block}aside{display:none}main{padding:12px 18px}header{padding:12px 18px}header span{display:none}}
+
+/*
+ * Semantic design tokens. Components reference roles, never raw colors,
+ * so the palette can be replaced here without touching components.
+ * Light theme is the primary design; dark mirrors the same roles.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --surface: #ffffff;
+  --surface-muted: #f5f4f0;
+  --surface-sunken: #ebe9e3;
+
+  /* Text */
+  --ink: #191b1d;
+  --ink-secondary: #4f5459;
+  --ink-muted: #63686d;
+
+  /* Separators */
+  --rule: #e3e0d8;
+  --rule-strong: #c9c5ba;
+
+  /* Interaction */
+  --accent: #1e5a4f;
+  --accent-soft: #e2ece8;
+  --focus: #1e5a4f;
+
+  /* Data semantics */
+  --tide: #2b6a93;
+  --tide-fill: rgb(43 106 147 / 0.12);
+  --solunar-major: #a8741a;
+  --solunar-minor: #d9b767;
+  --wind: #6a56a6;
+  --warning: #b3261e;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface: #121417;
+  --surface-muted: #181b1f;
+  --surface-sunken: #22262c;
+
+  --ink: #e9eaec;
+  --ink-secondary: #b5b9bf;
+  --ink-muted: #8f959c;
+
+  --rule: #2a2f36;
+  --rule-strong: #3d434c;
+
+  --accent: #7cc2b0;
+  --accent-soft: #1c2e2a;
+  --focus: #7cc2b0;
+
+  --tide: #6aa9d6;
+  --tide-fill: rgb(106 169 214 / 0.16);
+  --solunar-major: #d9a441;
+  --solunar-minor: #9c8752;
+  --wind: #a493e0;
+  --warning: #f07167;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-tide: var(--tide);
+  --color-tide-fill: var(--tide-fill);
+  --color-solunar-major: var(--solunar-major);
+  --color-solunar-minor: var(--solunar-minor);
+  --color-wind: var(--wind);
+  --color-warning: var(--warning);
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Restrained corners: separators and alignment carry the layout, not rounded containers */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+}
+
+/* Shell dimensions: header and sidebar widths sit inside the overlap of both specs */
+:root {
+  --header-h: 56px;
+  --sidebar-w: 208px;
+  --panel-w: 336px;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Report sections land below the sticky header when targeted by anchors */
+[data-report-section] {
+  scroll-margin-top: calc(var(--header-h) + 16px);
+}
