@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DirectoryPage } from "@/components/directory/DirectoryPage";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SPOTS } from "@/lib/catalog";
 import {
   citySpots,
@@ -13,6 +14,8 @@ import {
   statePath,
   statesInCountry,
 } from "@/lib/catalog/hierarchy";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { collectionPageSchema, graph } from "@/lib/seo/structured-data";
 
 type PageProps = { params: Promise<{ country: string }> };
 
@@ -29,18 +32,16 @@ async function resolve(params: PageProps["params"]) {
   return match;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const country = await resolve(params);
-  const title = "Fishing Forecasts by State: Tides & Fishing Times";
-  const description = `Tide charts, major and minor fishing times, wind and weather for coastal fishing locations across the ${country.countryName}, organized by state and city.`;
-  const url = countryPath(country.countrySlug);
+function describe(country: { countrySlug: string; countryName: string }) {
   return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url },
-    twitter: { title, description },
+    title: "Fishing Forecasts by State: Tides & Fishing Times",
+    description: `Tide charts, major and minor fishing times, wind and weather for coastal fishing locations across the ${country.countryName}, organized by state and city.`,
+    path: countryPath(country.countrySlug),
   };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  return pageMetadata(describe(await resolve(params)));
 }
 
 export default async function CountryPage({ params }: PageProps) {
@@ -54,6 +55,15 @@ export default async function CountryPage({ params }: PageProps) {
       title="Fishing Forecasts by State"
       intro={`Tide charts, fishing times, wind and weather for ${locationCount(total)} in ${states.length} states. Choose a state or city to see every location in it.`}
     >
+      <JsonLd
+        data={graph(
+          collectionPageSchema(
+            describe(country),
+            [{ name: country.countryName, path: countryPath(country.countrySlug) }],
+            states.map((s) => ({ name: s.stateName, path: statePath(s) })),
+          ),
+        )}
+      />
       <ul className="mt-8 border-t border-rule">
         {states.map((state) => (
           <li

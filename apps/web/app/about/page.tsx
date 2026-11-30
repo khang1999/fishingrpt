@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { JsonLd } from "@/components/seo/JsonLd";
 import { ProsePage } from "@/components/shell/ProsePage";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { aboutPageSchema, graph, organizationSchema } from "@/lib/seo/structured-data";
 
-export const metadata: Metadata = {
+const ABOUT = {
   title: "About",
   description: "Fishing Report combines tides, solunar fishing times, wind and weather for coastal fishing locations.",
-  alternates: { canonical: "/about/" },
+  path: "/about/",
 };
+
+export const metadata: Metadata = pageMetadata(ABOUT);
 
 export default function AboutPage() {
   return (
     <ProsePage title="About Fishing Report">
+      <JsonLd data={graph(aboutPageSchema({ ...ABOUT, title: "About Fishing Report" }), organizationSchema())} />
       <p>
         Fishing Report brings tide predictions, solunar fishing times, wind and weather for a coastal fishing location
         into one report, so you can decide when and where to fish without switching between tools.

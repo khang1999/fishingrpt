@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 
 import { LocationAbout } from "@/components/location/LocationAbout";
 import { LocationReport } from "@/components/location/LocationReport";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SPOTS, findSpotBySlugs, spotPath } from "@/lib/catalog";
-import { SITE_NAME } from "@/lib/site";
+import { spotCrumbs } from "@/lib/catalog/hierarchy";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { ogImage } from "@/lib/seo/og";
+import { graph, spotPageSchema } from "@/lib/seo/structured-data";
+import type { Spot } from "@/lib/types";
 
 interface RouteParams {
   country: string;
@@ -31,29 +36,33 @@ async function resolve(params: PageProps["params"]) {
   return findSpotBySlugs(country, state, city, location);
 }
 
+function describe(location: Spot) {
+  return {
+    title: `${location.name} Fishing Times, Tides & Forecast Today`,
+    description: `Today's high and low tides, major and minor fishing times, hourly wind, weather and the 7-day fishing forecast for ${location.name}, ${location.cityName}, ${location.stateName}.`,
+  };
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const location = await resolve(params);
   if (!location) return {};
-  const title = `${location.name} Fishing Times, Tides & Forecast Today`;
-  const description = `Today's high and low tides, major and minor fishing times, hourly wind, weather and the 7-day fishing forecast for ${location.name}, ${location.cityName}, ${location.stateName}.`;
-  const url = spotPath(location);
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website", siteName: SITE_NAME, locale: "en_US" },
-    twitter: { card: "summary_large_image", title, description },
-    // Every page of a non-indexable build is already noindex through the root layout
-    ...(location.indexable ? {} : { robots: { index: false, follow: true } }),
-  };
+  return pageMetadata({
+    ...describe(location),
+    path: spotPath(location),
+    image: ogImage(location),
+    noindex: !location.indexable,
+  });
 }
 
 export default async function LocationPage({ params }: PageProps) {
   const location = await resolve(params);
   if (!location) notFound();
   return (
-    <LocationReport location={location}>
-      <LocationAbout location={location} />
-    </LocationReport>
+    <>
+      <JsonLd data={graph(spotPageSchema(location, describe(location), spotCrumbs(location)))} />
+      <LocationReport location={location}>
+        <LocationAbout location={location} />
+      </LocationReport>
+    </>
   );
 }

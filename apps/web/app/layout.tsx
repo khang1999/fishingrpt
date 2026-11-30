@@ -3,6 +3,8 @@ import { IBM_Plex_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/shell/AppShell";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "@/lib/seo/metadata";
+import { ogImage } from "@/lib/seo/og";
 import { SITE_NAME, SITE_URL, isIndexableBuild } from "@/lib/site";
 
 import "./globals.css";
@@ -16,14 +18,11 @@ const plexSans = IBM_Plex_Sans({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Fishing Report — Tides, Fishing Times & Weather",
-    template: "%s — Fishing Report",
-  },
-  description: "Tide predictions, solunar fishing times, wind and weather for coastal fishing locations.",
+  title: { default: DEFAULT_TITLE, template: "%s — Fishing Report" },
+  description: DEFAULT_DESCRIPTION,
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/generated/apple-touch-icon.png" },
-  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US" },
-  twitter: { card: "summary_large_image" },
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US", images: [ogImage()] },
+  twitter: { card: "summary_large_image", images: [ogImage().url] },
   robots: isIndexableBuild() ? undefined : { index: false, follow: false },
 };
 

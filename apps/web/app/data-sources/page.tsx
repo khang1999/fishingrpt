@@ -5,14 +5,15 @@ import { ProsePage } from "@/components/shell/ProsePage";
 import { isDemonstrationData } from "@/lib/api";
 import type { SpotFixture } from "@/lib/api/fixture";
 import { SPOTS, spotPath } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/seo/metadata";
 import type { DataSource } from "@/lib/types";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Data sources",
   description:
     "Where Fishing Report's tide, wind, weather, water and astronomical data come from, and how it is presented.",
-  alternates: { canonical: "/data-sources/" },
-};
+  path: "/data-sources/",
+});
 
 const PROVIDERS = [
   {

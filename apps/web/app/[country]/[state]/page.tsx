@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { DirectoryList } from "@/components/directory/DirectoryList";
 import { DirectoryPage, DirectorySection } from "@/components/directory/DirectoryPage";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SPOT_TYPE_LABELS, spotPath } from "@/lib/catalog";
 import {
   cityPath,
@@ -14,7 +15,10 @@ import {
   statePath,
   stateCrumbs,
   statesInCountry,
+  type StateGroup,
 } from "@/lib/catalog/hierarchy";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { collectionPageSchema, graph } from "@/lib/seo/structured-data";
 
 type PageProps = { params: Promise<{ country: string; state: string }> };
 
@@ -33,20 +37,19 @@ async function resolve(params: PageProps["params"]) {
   return match;
 }
 
+function describe(state: StateGroup) {
+  const spots = state.cities.flatMap(citySpots);
+  return {
+    title: `${state.stateName} Fishing Forecasts, Tides & Fishing Times`,
+    description: `Tide charts, major and minor fishing times, wind and weather for ${locationCount(spots.length)} in ${state.stateName}, including ${state.cities.map((c) => c.name).join(", ")}.`,
+    path: statePath(state),
+  };
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const state = await resolve(params);
-  const spots = state.cities.flatMap(citySpots);
-  const title = `${state.stateName} Fishing Forecasts, Tides & Fishing Times`;
-  const description = `Tide charts, major and minor fishing times, wind and weather for ${locationCount(spots.length)} in ${state.stateName}, including ${state.cities.map((c) => c.name).join(", ")}.`;
-  const url = statePath(state);
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url },
-    twitter: { title, description },
-    ...(spots.some((s) => s.indexable) ? {} : { robots: { index: false, follow: true } }),
-  };
+  const indexable = state.cities.flatMap(citySpots).some((s) => s.indexable);
+  return pageMetadata({ ...describe(state), noindex: !indexable });
 }
 
 export default async function StatePage({ params }: PageProps) {
@@ -60,6 +63,15 @@ export default async function StatePage({ params }: PageProps) {
       title={`${state.stateName} Fishing Forecasts`}
       intro={`Tide charts, major and minor fishing times, wind and weather for ${locationCount(spots.length)} in ${state.stateName}.`}
     >
+      <JsonLd
+        data={graph(
+          collectionPageSchema(
+            describe(state),
+            stateCrumbs(state),
+            state.cities.map((c) => ({ name: c.name, path: cityPath(c) })),
+          ),
+        )}
+      />
       {state.cities.map((city) => (
         <DirectorySection
           key={city.id}
