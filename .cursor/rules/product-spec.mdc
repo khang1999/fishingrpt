@@ -1,0 +1,39 @@
+---
+description: docs/PRODUCT_SPEC.md is the binding product and frontend specification
+alwaysApply: true
+---
+
+# Product spec is the source of truth
+
+Read `docs/PRODUCT_SPEC.md` before any product, UI or frontend work. When code, other docs (including `sample-data/DESIGN_BRIEF.md`) or a request conflict with it, follow the spec. If a request contradicts the spec, say so and ask before deviating.
+
+## Non-negotiables
+
+- The homepage is the location report. No landing page, hero, login, pricing, onboarding or chatbot.
+- No numerical fishing scores, ratings or "best day" labels. Solunar periods and tidal windows are planning indicators, labeled as such.
+- Priority order: tides, then fishing periods, then wind, then weather, then everything else.
+- One continuous report with sidebar anchors and scroll-spy. No tabs that hide sections.
+- Flat surfaces and separators. No card grids, gradients, glassmorphism, neon, or icons on every heading.
+- Tabular numerals for measurements, with units next to every value. Times in the location's timezone.
+- Never invent data. Missing measurements show an unavailable state, never zero or a placeholder.
+- Every dataset shows its source, station, freshness, and whether it is observed or forecast.
+- Charts: Apache ECharts. Primitives: shadcn/ui, restyled. Icons: Lucide. No emoji as weather icons.
+- Prototype data comes from the mock adapter and deterministic fixtures. Components never call NOAA, NWS or the backend directly.
+
+## Examples
+
+```tsx
+// ❌ Unsupported score
+<span>Fishing rating: 4/5</span>
+
+// ✅ Factual period with its astronomical event
+<td>Major · 9:17–11:17 AM · moon transit</td>
+```
+
+```tsx
+// ❌ Fabricated fallback
+<span>{waterTemp ?? 0} °F</span>
+
+// ✅ Explicit unavailable state
+{waterTemp == null ? <SectionUnavailable reason="No nearby station reports water temperature" /> : <Measure value={waterTemp} unit="°F" />}
+```
