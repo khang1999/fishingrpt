@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { CITIES, indexableSpots, spotPath } from "@/lib/catalog";
 import { cityPath, countries, countryPath, statePath, statesInCountry } from "@/lib/catalog/hierarchy";
+import { ARTICLES, articlePath } from "@/lib/learn/articles";
 import { absoluteUrl } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -26,5 +27,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ]
     .filter((path) => listed.has(path))
     .map((path) => ({ url: absoluteUrl(path), changeFrequency: "weekly" as const, priority: 0.6 }));
-  return [...pages, ...directories, ...spots];
+  const published = ARTICLES.filter((a) => a.status === "published");
+  const learn = published.length
+    ? ["/learn/", ...published.map((a) => articlePath(a.slug))].map((path) => ({
+        url: absoluteUrl(path),
+        changeFrequency: "monthly" as const,
+        priority: 0.5,
+      }))
+    : [];
+  return [...pages, ...directories, ...spots, ...learn];
 }

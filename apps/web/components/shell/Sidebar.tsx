@@ -1,6 +1,6 @@
 "use client";
 
-import { Compass, Database, Info, Settings, type LucideIcon } from "lucide-react";
+import { BookOpen, Compass, Database, Info, Settings, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { SettingsPopover } from "@/components/settings/SettingsPopover";
 import { findSpotByPathname, getSpot, spotContext, spotPath } from "@/lib/catalog";
+import { listedArticles } from "@/lib/learn/articles";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +104,11 @@ export function SidebarContent({ settings = "popover" }: { settings?: "popover" 
           {settingsButton}
           {settingsOpen && <SettingsPanel className="mb-2 w-full px-2" />}
         </>
+      )}
+      {listedArticles().length > 0 && (
+        <SidebarLink href="/learn/" icon={BookOpen} active={pathname.startsWith("/learn")}>
+          Learn
+        </SidebarLink>
       )}
       <SidebarLink href="/data-sources/" icon={Database} active={samePath(pathname, "/data-sources/")}>
         Data sources
