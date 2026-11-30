@@ -2,9 +2,9 @@
 
 import dynamic from "next/dynamic";
 
-import { DataSourceLine } from "@/components/status/DataSourceLine";
+import { ForecastMetaRow } from "@/components/status/ForecastMetaRow";
 import { useReportDate } from "@/lib/forecast/report-date";
-import { formatLocalDateLabel, formatTimeZoneName } from "@/lib/format/time";
+import { formatLocalDateLabel } from "@/lib/format/time";
 import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 
@@ -108,13 +108,15 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
         )}
       </div>
       <div className="mt-2">
-        <DataSourceLine
+        <ForecastMetaRow
+          timeZone={timeZone}
+          now={now}
+          tides={tides}
           items={[
             { label: "Tides", state: tides, extra: "heights above MLLW" },
             { label: "Fishing periods", state: astronomy },
             { label: "Wind and weather", state: weather },
           ]}
-          suffix={now !== null ? `Times in ${formatTimeZoneName(timeZone, now)}` : undefined}
         />
       </div>
     </section>

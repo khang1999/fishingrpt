@@ -3,7 +3,7 @@
 import { ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { describeSource } from "@/components/status/DataSourceLine";
+import { describeSource } from "@/lib/forecast/sources";
 import { SectionMessage } from "@/components/status/SectionMessage";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { currentEventsInRange, temperatureTrend } from "@/lib/forecast/tables";
