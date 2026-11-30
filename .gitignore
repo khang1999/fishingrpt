@@ -92,3 +92,9 @@ services/backend/.cache/
 *.tfstate*
 *.secrets.tfvars
 infra/terraform/modules/**/placeholder.zip
+
+# Lambda build output
+services/backend/.build/
+
+# TypeScript incremental build info (Next.js)
+*.tsbuildinfo

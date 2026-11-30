@@ -24,12 +24,15 @@ def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
 
+    # Interactive docs are available locally; disabled in deployed environments
+    docs_enabled = settings.debug or settings.environment == "development"
+
     app = FastAPI(
         title=settings.api_title,
         version=settings.api_version,
         lifespan=lifespan,
-        docs_url="/docs" if settings.debug else None,
-        redoc_url="/redoc" if settings.debug else None,
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
     )
 
     # CORS

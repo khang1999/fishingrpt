@@ -9,48 +9,60 @@ fishingrpt/
 ├── apps/
 │   └── web/                    # Next.js frontend
 ├── services/
-│   └── backend/                # Python FastAPI backend
-│       └── src/fishingrpt/
-│           ├── api/            # FastAPI routes
-│           ├── providers/      # NOAA, NWS, astronomy
-│           ├── models/         # Pydantic data models
-│           ├── services/       # Business logic
-│           ├── cache/          # Local/S3 caching
-│           └── handlers/       # Lambda entry point
+│   └── backend/                # Python FastAPI backend (modular monolith)
+│       ├── src/fishingrpt/     # Application package
+│       └── scripts/            # Lambda packaging
 ├── data/
 │   └── locations/              # Location catalog
 ├── sample-data/                # API documentation
 ├── infra/
 │   └── terraform/              # AWS infrastructure
+├── deploy.sh                   # Build and deploy the backend to AWS
 └── docs/
 ```
 
-## Development
+## Prerequisites
 
-### Prerequisites
+- [Node.js](https://nodejs.org) 22 (see `.nvmrc`)
+- [Bun](https://bun.sh) 1.x
+- Python 3.12
+- [Docker](https://docker.com) (optional, for the full stack in containers)
 
-- [Bun](https://bun.sh) 1.0+ (frontend)
-- [Python](https://python.org) 3.12+ (backend)
-- [uv](https://github.com/astral-sh/uv) (recommended for Python)
-- [Docker](https://docker.com) (optional)
+## Run locally
 
-### Quick start
+### 1. Frontend
 
 ```bash
-# Install frontend dependencies
-bun install
-
-# Start frontend
-bun dev
-
-# Start backend (in another terminal)
-cd services/backend
-uv venv && source .venv/bin/activate
-uv pip install -e ".[dev]"
-uvicorn fishingrpt.api.main:app --reload --port 8000
+bun install          # first time only, from the repo root
+bun dev              # http://localhost:3000
 ```
 
-### Docker
+Next.js 15 needs Node 22. With `nvm` installed, run `nvm use` in the repo root. Node 18 fails with a `require() of ES Module` error.
+
+### 2. Backend
+
+```bash
+cd services/backend
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"     # first time only
+.venv/bin/uvicorn fishingrpt.api.main:app --reload --port 8000
+```
+
+| URL | What |
+|-----|------|
+| http://localhost:8000/health | Health check |
+| http://localhost:8000/docs | Swagger UI (development only) |
+| http://localhost:8000/v1/locations/search?q=rudee | Location search |
+| http://localhost:8000/v1/locations/rudee-inlet/forecast | Forecast (tides and weather pending) |
+
+Run the tests:
+
+```bash
+cd services/backend
+.venv/bin/pytest
+```
+
+### Docker (both services)
 
 ```bash
 docker compose up --build
@@ -60,9 +72,20 @@ docker compose up --build
 |---------|-----|
 | Website | http://localhost:3000 |
 | API | http://localhost:8000 |
-| Swagger | http://localhost:8000/docs |
 
-## API Endpoints
+## Build and deploy the backend
+
+The backend ships to AWS Lambda as a zip file, the same approach as macropuzzles.
+
+```bash
+./deploy.sh build        # builds services/backend/.build/lambda/fishingrpt-api.zip, no AWS calls
+./deploy.sh staging      # Terraform apply, upload code, smoke test
+./deploy.sh prod         # same, with confirmation
+```
+
+`staging` and `prod` refuse to run until Terraform remote state is enabled. See [infra/README.md](infra/README.md).
+
+## API endpoints
 
 | Endpoint | Description |
 |----------|-------------|
@@ -89,6 +112,7 @@ docker compose up --build
 - [x] Pydantic data models
 - [x] Provider interfaces (NOAA, NWS, astronomy)
 - [x] Cache abstraction (local/S3)
+- [x] Lambda packaging and deploy script
 - [x] Terraform infrastructure
 - [ ] NOAA tide integration
 - [ ] NWS weather integration

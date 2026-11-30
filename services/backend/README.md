@@ -13,30 +13,29 @@ Python modular monolith for coastal fishing forecasts.
 
 ```bash
 cd services/backend
-
-# Create virtual environment
-uv venv
-source .venv/bin/activate
-
-# Install dependencies
-uv pip install -e ".[dev]"
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
 ```
 
 ### Run locally
 
 ```bash
-# Development server with auto-reload
-uvicorn fishingrpt.api.main:app --reload --port 8000
-
-# Or use the CLI
-fishingrpt serve --reload
+.venv/bin/uvicorn fishingrpt.api.main:app --reload --port 8000
 ```
 
 ### Test
 
 ```bash
-pytest
+.venv/bin/pytest
 ```
+
+### Build the Lambda package
+
+```bash
+python3 scripts/build_lambda.py     # writes .build/lambda/fishingrpt-api.zip
+```
+
+Or from the repo root: `./deploy.sh build`.
 
 ### Fetch data from providers (CLI)
 
