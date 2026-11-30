@@ -15,10 +15,11 @@ terraform {
   }
 
   # State stored in S3 with DynamoDB locking
-  # Uncomment after running backend-bootstrap
+  # Uncomment after running backend-bootstrap. The state key is set per stage by
+  # deploy.sh (-backend-config="key=<stage>/terraform.tfstate") so staging and prod
+  # never share state.
   # backend "s3" {
   #   bucket         = "fishingrpt-terraform-state"
-  #   key            = "terraform.tfstate"
   #   region         = "us-east-1"
   #   dynamodb_table = "fishingrpt-terraform-locks"
   #   encrypt        = true
@@ -59,6 +60,18 @@ module "api" {
   lambda_timeout  = var.lambda_timeout
 }
 
+# Role for the scheduled site rebuild in GitHub Actions; created only where
+# github_repository is set (prod), since the OIDC provider is one per account
+module "site_deploy_role" {
+  source = "./modules/site-deploy-role"
+  count  = var.github_repository == "" ? 0 : 1
+
+  environment       = var.environment
+  github_repository = var.github_repository
+  bucket_name       = module.frontend.bucket_name
+  distribution_id   = module.frontend.distribution_id
+}
+
 # Outputs
 output "site_url" {
   description = "CloudFront distribution URL"
@@ -78,6 +91,11 @@ output "cloudfront_distribution_id" {
 output "api_url" {
   description = "API Gateway URL"
   value       = module.api.api_url
+}
+
+output "site_deploy_role_arn" {
+  description = "Role ARN for the daily site rebuild workflow (empty when not created)"
+  value       = try(module.site_deploy_role[0].role_arn, "")
 }
 
 output "lambda_function_name" {

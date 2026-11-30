@@ -7,22 +7,38 @@
 #   ./deploy.sh build        # Build the Lambda zip only (no AWS calls)
 #   ./deploy.sh staging      # Terraform apply, upload Lambda code and site, smoke test
 #   ./deploy.sh prod         # Same as staging, with confirmation
+#   ./deploy.sh site <stage> # Rebuild and upload only the static site (daily rebuild)
 #
 # Prerequisites for staging/prod:
 #   - AWS CLI profile "fishingrpt"
 #   - Terraform state backend bootstrapped and enabled (see infra/README.md)
+#
+# Site mode reads SITE_BUCKET, DISTRIBUTION_ID, API_URL and SITE_URL from the
+# environment when set, falling back to Terraform outputs. CI sets
+# FISHINGRPT_AWS_PROFILE="" to use the credentials already in the environment.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-AWS_PROFILE="fishingrpt"
+AWS_PROFILE="${FISHINGRPT_AWS_PROFILE-fishingrpt}"
+PROFILE_ARGS=()
+[ -n "$AWS_PROFILE" ] && PROFILE_ARGS=(--profile "$AWS_PROFILE")
 REGION="us-east-1"
 TF_DIR="$ROOT/infra/terraform"
 ZIP="$ROOT/services/backend/.build/lambda/fishingrpt-api.zip"
 
 usage() {
-    sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
+}
+
+tf_output() {
+    terraform -chdir="$TF_DIR" output -raw "$1"
+}
+
+# Each stage keeps its own state file in the shared backend bucket
+tf_init() {
+    terraform -chdir="$TF_DIR" init -input=false -reconfigure -backend-config="key=$1/terraform.tfstate"
 }
 
 build_lambda() {
@@ -70,14 +86,14 @@ deploy_stage() {
     echo "================================================"
     echo "  Terraform: $stage"
     echo "================================================"
-    terraform -chdir="$TF_DIR" init -input=false
+    tf_init "$stage"
     terraform -chdir="$TF_DIR" plan -input=false -var-file="$tfvars" -out=tfplan
     terraform -chdir="$TF_DIR" apply -input=false tfplan
     rm -f "$TF_DIR/tfplan"
 
     local function_name api_url
-    function_name="$(terraform -chdir="$TF_DIR" output -raw lambda_function_name)"
-    api_url="$(terraform -chdir="$TF_DIR" output -raw api_url)"
+    function_name="$(tf_output lambda_function_name)"
+    api_url="$(tf_output api_url)"
 
     echo ""
     echo "================================================"
@@ -86,12 +102,12 @@ deploy_stage() {
     aws lambda update-function-code \
         --function-name "$function_name" \
         --zip-file "fileb://$ZIP" \
-        --profile "$AWS_PROFILE" \
+        "${PROFILE_ARGS[@]}" \
         --region "$REGION" \
         --no-cli-pager >/dev/null
     aws lambda wait function-updated \
         --function-name "$function_name" \
-        --profile "$AWS_PROFILE" \
+        "${PROFILE_ARGS[@]}" \
         --region "$REGION"
 
     echo ""
@@ -104,16 +120,16 @@ deploy_stage() {
     echo ""
     echo "✅ Deployed to $stage"
     echo "   API:  $api_url"
-    echo "   Site: $(terraform -chdir="$TF_DIR" output -raw site_url)"
+    echo "   Site: $(tf_output site_url)"
 }
 
 deploy_site() {
     local stage="$1" api_url="$2" bucket distribution site_url site_env=staging
     [ "$stage" = "prod" ] && site_env=production
     local out="$ROOT/apps/web/out"
-    bucket="$(terraform -chdir="$TF_DIR" output -raw site_bucket)"
-    distribution="$(terraform -chdir="$TF_DIR" output -raw cloudfront_distribution_id)"
-    site_url="$(terraform -chdir="$TF_DIR" output -raw site_url)"
+    bucket="${SITE_BUCKET:-$(tf_output site_bucket)}"
+    distribution="${DISTRIBUTION_ID:-$(tf_output cloudfront_distribution_id)}"
+    site_url="${SITE_URL:-$(tf_output site_url)}"
 
     echo ""
     echo "================================================"
@@ -130,13 +146,13 @@ deploy_site() {
     # in browsers can load their chunks.
     aws s3 sync "$out/_next/static" "s3://$bucket/_next/static" \
         --cache-control "public, max-age=31536000, immutable" \
-        --profile "$AWS_PROFILE" --region "$REGION" --only-show-errors
+        "${PROFILE_ARGS[@]}" --region "$REGION" --only-show-errors
     # Pages and everything else revalidate quickly after a deploy
     aws s3 sync "$out" "s3://$bucket" --delete --exclude "_next/static/*" \
         --cache-control "public, max-age=300" \
-        --profile "$AWS_PROFILE" --region "$REGION" --only-show-errors
+        "${PROFILE_ARGS[@]}" --region "$REGION" --only-show-errors
     aws cloudfront create-invalidation --distribution-id "$distribution" --paths "/*" \
-        --profile "$AWS_PROFILE" --no-cli-pager >/dev/null
+        "${PROFILE_ARGS[@]}" --no-cli-pager >/dev/null
 
     echo ""
     echo "Smoke test: $site_url"
@@ -157,6 +173,15 @@ case "${1:-}" in
         ;;
     staging|prod)
         deploy_stage "$1"
+        ;;
+    site)
+        stage="${2:-}"
+        [[ "$stage" =~ ^(staging|prod)$ ]] || usage
+        if [ -z "${SITE_BUCKET:-}" ] || [ -z "${DISTRIBUTION_ID:-}" ] || [ -z "${API_URL:-}" ] || [ -z "${SITE_URL:-}" ]; then
+            require_remote_state
+            tf_init "$stage" >/dev/null
+        fi
+        deploy_site "$stage" "${API_URL:-$(tf_output api_url)}"
         ;;
     *)
         usage

@@ -39,6 +39,12 @@ variable "site_domain" {
   default     = ""
 }
 
+variable "github_repository" {
+  description = "GitHub repository (owner/name) allowed to run the daily site rebuild; empty to skip the role"
+  type        = string
+  default     = ""
+}
+
 variable "lambda_memory" {
   description = "Lambda function memory in MB"
   type        = number

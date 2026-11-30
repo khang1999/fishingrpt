@@ -40,7 +40,6 @@ Uncomment the `backend "s3"` block in `infra/terraform/main.tf`:
 ```hcl
 backend "s3" {
   bucket         = "fishingrpt-terraform-state"
-  key            = "terraform.tfstate"
   region         = "us-east-1"
   dynamodb_table = "fishingrpt-terraform-locks"
   encrypt        = true
@@ -50,9 +49,12 @@ backend "s3" {
 
 ### 3. Initialize and apply
 
+Each stage has its own state file, selected with `-backend-config` when initializing.
+`deploy.sh` does this for you; by hand:
+
 ```bash
 cd infra/terraform
-terraform init -migrate-state
+terraform init -reconfigure -backend-config="key=staging/terraform.tfstate"
 terraform plan -var-file=staging.tfvars
 terraform apply -var-file=staging.tfvars
 ```
@@ -91,3 +93,25 @@ The site is a Next.js static export with trailing slashes, so `/about/` is store
 Function in `modules/frontend/viewer-request.js` serves `/path/` from `path/index.html` and
 redirects `/path` to `/path/`. Missing objects return the exported `404.html` with status 404.
 Test the function with `node --test infra/terraform/modules/frontend/viewer-request.test.mjs`.
+
+### Indexing
+
+Only production builds with a live API (`NEXT_PUBLIC_SITE_ENV=production`, which `deploy.sh prod`
+sets) are indexable. Staging and demonstration builds serve `noindex` on every page and a
+`robots.txt` that disallows everything.
+
+### Daily site rebuild
+
+Location pages include a prerendered 7-day tide table, so the production site is rebuilt every
+morning by `.github/workflows/site-rebuild.yml`. It runs `./deploy.sh site prod` with an IAM role
+that can only sync the site bucket and invalidate its distribution; GitHub assumes it through
+OIDC, so no AWS keys are stored in GitHub.
+
+1. Apply prod (`./deploy.sh prod`). `github_repository` in `prod.tfvars` creates the GitHub OIDC
+   provider and the role.
+2. Add repository variables from the Terraform outputs: `SITE_DEPLOY_ROLE_ARN`
+   (`site_deploy_role_arn`), `SITE_BUCKET`, `DISTRIBUTION_ID`, `API_URL` and `SITE_URL`.
+3. Run the workflow once from the Actions tab to check it.
+
+The rebuild deploys the current `main`, so anything merged there reaches production by the
+next morning.
