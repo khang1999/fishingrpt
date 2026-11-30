@@ -68,3 +68,23 @@ export function formatTemperature(c: number, unit: TemperatureUnit): string {
 export function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
 }
+
+export type PressureUnit = "hPa" | "inHg";
+
+/** Pressure has no setting of its own; it follows the temperature system. */
+export function pressureUnitFor(temperature: TemperatureUnit): PressureUnit {
+  return temperature === "F" ? "inHg" : "hPa";
+}
+
+export function formatPressureValue(hpa: number, unit: PressureUnit): string {
+  return unit === "inHg" ? (hpa * 0.02953).toFixed(2) : String(Math.round(hpa));
+}
+
+export function formatPressure(hpa: number, unit: PressureUnit): string {
+  return `${formatPressureValue(hpa, unit)} ${unit}`;
+}
+
+/** Tidal currents are slow enough that one decimal matters. */
+export function formatCurrentSpeed(ms: number, unit: WindUnit): string {
+  return `${convertWind(ms, unit).toFixed(1)} ${WIND_UNIT_LABELS[unit]}`;
+}

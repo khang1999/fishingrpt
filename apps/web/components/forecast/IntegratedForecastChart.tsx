@@ -1,15 +1,5 @@
 "use client";
 
-import { CustomChart, LineChart, ScatterChart } from "echarts/charts";
-import {
-  AxisPointerComponent,
-  GridComponent,
-  MarkAreaComponent,
-  MarkLineComponent,
-  TooltipComponent,
-} from "echarts/components";
-import * as echarts from "echarts/core";
-import { SVGRenderer } from "echarts/renderers";
 import { ArrowUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -42,22 +32,11 @@ import { usableData, type DatasetState } from "@/lib/hooks/dataset-state";
 import type { AstronomyData, LocalDate, TideData, WeatherData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+import { echarts } from "./echarts";
 import { CHART_HEIGHT, GUTTER_LEFT, GUTTER_RIGHT, LANES, MIN_HOUR_WIDTH, timeToX } from "./chart-layout";
 import { readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
 import { forecastTooltip } from "./forecast-tooltip";
 import { WeatherIcon } from "./WeatherIcon";
-
-echarts.use([
-  LineChart,
-  ScatterChart,
-  CustomChart,
-  GridComponent,
-  TooltipComponent,
-  AxisPointerComponent,
-  MarkLineComponent,
-  MarkAreaComponent,
-  SVGRenderer,
-]);
 
 const HOUR_MS = 3_600_000;
 

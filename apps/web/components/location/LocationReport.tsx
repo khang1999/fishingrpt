@@ -4,25 +4,18 @@ import { useEffect } from "react";
 
 import { IntegratedForecast } from "@/components/forecast/IntegratedForecast";
 import { LocationHeader } from "@/components/location/LocationHeader";
-import { SectionPlaceholder } from "@/components/status/SectionPlaceholder";
+import { AstronomySection } from "@/components/sections/AstronomySection";
+import { FishingPeriodsTable } from "@/components/sections/FishingPeriodsTable";
+import { TideEventTable } from "@/components/sections/TideEventTable";
+import { WaterConditions } from "@/components/sections/WaterConditions";
+import { WeatherSection } from "@/components/sections/WeatherSection";
+import { WeeklyPlanner } from "@/components/sections/WeeklyPlanner";
+import { WindSection } from "@/components/sections/WindSection";
 import { ConditionsSummary } from "@/components/summary/ConditionsSummary";
-import type { DatasetName } from "@/lib/api";
 import { ReportDateProvider } from "@/lib/forecast/report-date";
 import { ForecastProvider } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
-import { REPORT_SECTIONS } from "@/lib/report-sections";
 import type { Spot } from "@/lib/types";
-
-/** Reserved heights keep layout stable once real section content replaces the placeholders. */
-const SECTIONS: Record<string, { height: number; dataset: DatasetName }> = {
-  tides: { height: 320, dataset: "tides" },
-  "fishing-times": { height: 240, dataset: "astronomy" },
-  wind: { height: 280, dataset: "weather" },
-  weather: { height: 280, dataset: "weather" },
-  "weekly-planner": { height: 360, dataset: "weather" },
-  "water-conditions": { height: 200, dataset: "water" },
-  astronomy: { height: 240, dataset: "astronomy" },
-};
 
 export function LocationReport({ location }: { location: Spot }) {
   const { hydrated, recordVisit } = usePreferences();
@@ -48,26 +41,13 @@ export function LocationReport({ location }: { location: Spot }) {
             <IntegratedForecast timeZone={location.timezone} />
           </section>
 
-          {REPORT_SECTIONS.slice(1).map(({ id, label }) => (
-            <section
-              key={id}
-              id={id}
-              data-report-section
-              tabIndex={-1}
-              aria-labelledby={`${id}-heading`}
-              className="mt-10 border-t border-rule pt-6 focus:outline-none"
-            >
-              <h2 id={`${id}-heading`} className="text-base font-semibold text-ink">
-                {label}
-              </h2>
-              <SectionPlaceholder
-                height={SECTIONS[id].height}
-                dataset={SECTIONS[id].dataset}
-                label={label}
-                className="mt-3"
-              />
-            </section>
-          ))}
+          <TideEventTable />
+          <FishingPeriodsTable />
+          <WindSection />
+          <WeatherSection />
+          <WeeklyPlanner />
+          <WaterConditions />
+          <AstronomySection />
         </article>
       </ReportDateProvider>
     </ForecastProvider>
