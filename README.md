@@ -19,7 +19,10 @@ fishingrpt/
 │   └── terraform/              # AWS infrastructure
 ├── deploy.sh                   # Build and deploy the backend to AWS
 └── docs/
+    └── PRODUCT_SPEC.md         # Product and frontend source of truth
 ```
+
+[docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) is the source of truth for product and frontend decisions. Where anything else in the repository disagrees with it, the spec wins.
 
 ## Prerequisites
 

@@ -1,5 +1,7 @@
 # Fishing Report: UI/UX Design Brief
 
+> **Superseded by [docs/PRODUCT_SPEC.md](../docs/PRODUCT_SPEC.md).** Do not use this brief for design decisions. It conflicts with the spec, for example by referencing Linear and proposing a 1–5 solunar rating. Kept only for history.
+
 ## Product philosophy
 
 Build a professional, information-dense coastal fishing forecast rather than a typical fishing app with gamified scores, social features, or premium tiers.
