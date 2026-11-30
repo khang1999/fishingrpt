@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { LocationAbout } from "@/components/location/LocationAbout";
 import { LocationReport } from "@/components/location/LocationReport";
 import { SPOTS, findSpotBySlugs, spotPath } from "@/lib/catalog";
+import { SITE_NAME } from "@/lib/site";
 
 interface RouteParams {
   country: string;
@@ -33,13 +34,17 @@ async function resolve(params: PageProps["params"]) {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const location = await resolve(params);
   if (!location) return {};
-  const title = `${location.name} tides and fishing times`;
-  const description = `Tide predictions, solunar fishing times, wind and weather for ${location.name}, ${location.cityName}, ${location.stateName}.`;
+  const title = `${location.name} Fishing Times, Tides & Forecast Today`;
+  const description = `Today's high and low tides, major and minor fishing times, hourly wind, weather and the 7-day fishing forecast for ${location.name}, ${location.cityName}, ${location.stateName}.`;
+  const url = spotPath(location);
   return {
     title,
     description,
-    alternates: { canonical: spotPath(location) },
-    openGraph: { title, description, url: spotPath(location), type: "website", siteName: "Fishing Report" },
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website", siteName: SITE_NAME, locale: "en_US" },
+    twitter: { card: "summary_large_image", title, description },
+    // Every page of a non-indexable build is already noindex through the root layout
+    ...(location.indexable ? {} : { robots: { index: false, follow: true } }),
   };
 }
 

@@ -99,7 +99,7 @@ deploy_stage() {
     curl -fsS --retry 3 --retry-delay 5 "${api_url}health"
     echo ""
 
-    deploy_site "$api_url"
+    deploy_site "$stage" "$api_url"
 
     echo ""
     echo "✅ Deployed to $stage"
@@ -108,7 +108,8 @@ deploy_stage() {
 }
 
 deploy_site() {
-    local api_url="$1" bucket distribution site_url
+    local stage="$1" api_url="$2" bucket distribution site_url site_env=staging
+    [ "$stage" = "prod" ] && site_env=production
     local out="$ROOT/apps/web/out"
     bucket="$(terraform -chdir="$TF_DIR" output -raw site_bucket)"
     distribution="$(terraform -chdir="$TF_DIR" output -raw cloudfront_distribution_id)"
@@ -116,9 +117,10 @@ deploy_site() {
 
     echo ""
     echo "================================================"
-    echo "  Building site against $api_url"
+    echo "  Building $site_env site against $api_url"
     echo "================================================"
-    (cd "$ROOT/apps/web" && NEXT_PUBLIC_FORECAST_API_URL="${api_url%/}" bun run build)
+    # Only production builds are indexable; staging is served with noindex and a disallow-all robots.txt
+    (cd "$ROOT/apps/web" && NEXT_PUBLIC_SITE_ENV="$site_env" NEXT_PUBLIC_FORECAST_API_URL="${api_url%/}" bun run build)
 
     echo ""
     echo "================================================"

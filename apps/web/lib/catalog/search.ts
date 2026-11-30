@@ -9,23 +9,6 @@ export interface SearchResult {
   distanceKm: number | null;
 }
 
-const STATE_ABBREVIATIONS: Record<string, string> = {
-  virginia: "va",
-  maryland: "md",
-  "north-carolina": "nc",
-  florida: "fl",
-  texas: "tx",
-  "new-york": "ny",
-  california: "ca",
-};
-
-/** Local names people search for that are not part of the official name. */
-const ALIASES: Record<string, string[]> = {
-  "outer-banks": ["obx"],
-  "chesapeake-bay-bridge-tunnel": ["cbbt", "bridge tunnel"],
-  "virginia-beach-oceanfront": ["boardwalk"],
-};
-
 export function normalize(text: string): string {
   return text
     .normalize("NFD")
@@ -67,8 +50,8 @@ const INDEX: IndexedEntry[] = [...CITIES, ...SPOTS].map((entry) => {
   return {
     entry,
     name: normalize(entry.name),
-    nameTokens: [...tokens(entry.name), ...(ALIASES[entry.id] ?? []).flatMap(tokens)],
-    contextTokens: [...context.flatMap(tokens), STATE_ABBREVIATIONS[entry.stateSlug] ?? ""].filter(Boolean),
+    nameTokens: [...tokens(entry.name), ...entry.aliases.flatMap(tokens)],
+    contextTokens: [...context.flatMap(tokens), entry.stateCode.toLowerCase()],
     zipCodes: entry.zipCodes,
   };
 });

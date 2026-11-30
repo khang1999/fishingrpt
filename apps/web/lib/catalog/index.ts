@@ -22,6 +22,7 @@ function city(
   lon: number,
   zipCodes: string[],
   featured: boolean,
+  aliases: string[] = [],
 ): City {
   return {
     kind: "city",
@@ -30,15 +31,34 @@ function city(
     name,
     ...US,
     ...STATES[state],
+    stateCode: state,
     coordinates: { lat, lon },
     zipCodes,
+    aliases,
     featured,
   };
 }
 
 export const CITIES: readonly City[] = [
-  city("virginia-beach", "Virginia Beach", "VA", 36.8529, -75.978, ["23451", "23452", "23454", "23455", "23456", "23462"], true),
-  city("outer-banks", "Outer Banks", "NC", 35.5585, -75.4665, ["27943", "27948", "27949", "27954", "27959", "27968"], true),
+  city(
+    "virginia-beach",
+    "Virginia Beach",
+    "VA",
+    36.8529,
+    -75.978,
+    ["23451", "23452", "23454", "23455", "23456", "23462"],
+    true,
+  ),
+  city(
+    "outer-banks",
+    "Outer Banks",
+    "NC",
+    35.5585,
+    -75.4665,
+    ["27943", "27948", "27949", "27954", "27959", "27968"],
+    true,
+    ["OBX"],
+  ),
   city("key-west", "Key West", "FL", 24.5551, -81.78, ["33040", "33041"], true),
   city("galveston", "Galveston", "TX", 29.3013, -94.7977, ["77550", "77551", "77554"], true),
   city("montauk", "Montauk", "NY", 41.0359, -71.9545, ["11954"], true),
@@ -57,7 +77,11 @@ function spot(
   lon: number,
   zipCodes: string[],
   timezone: string,
-  featured = false,
+  {
+    featured = false,
+    aliases = [],
+    indexable = true,
+  }: { featured?: boolean; aliases?: string[]; indexable?: boolean } = {},
 ): Spot {
   const parent = cityById.get(cityId);
   if (!parent) throw new Error(`Unknown city ${cityId} for spot ${slug}`);
@@ -74,22 +98,56 @@ function spot(
     countryName: parent.countryName,
     stateSlug: parent.stateSlug,
     stateName: parent.stateName,
+    stateCode: parent.stateCode,
     coordinates: { lat, lon },
     zipCodes,
+    aliases,
     timezone,
     featured,
+    indexable,
   };
 }
 
 const EASTERN = "America/New_York";
 
 export const SPOTS: readonly Spot[] = [
-  spot("rudee-inlet", "Rudee Inlet", "inlet", "virginia-beach", 36.8306, -75.969, ["23451"], EASTERN, true),
+  spot("rudee-inlet", "Rudee Inlet", "inlet", "virginia-beach", 36.8306, -75.969, ["23451"], EASTERN, {
+    featured: true,
+  }),
   spot("lynnhaven-inlet", "Lynnhaven Inlet", "inlet", "virginia-beach", 36.906, -76.092, ["23455"], EASTERN),
-  spot("virginia-beach-oceanfront", "Virginia Beach Oceanfront", "beach", "virginia-beach", 36.853, -75.976, ["23451"], EASTERN),
-  spot("virginia-beach-fishing-pier", "Virginia Beach Fishing Pier", "pier", "virginia-beach", 36.8478, -75.9718, ["23451"], EASTERN),
+  spot(
+    "virginia-beach-oceanfront",
+    "Virginia Beach Oceanfront",
+    "beach",
+    "virginia-beach",
+    36.853,
+    -75.976,
+    ["23451"],
+    EASTERN,
+    { aliases: ["Boardwalk"] },
+  ),
+  spot(
+    "virginia-beach-fishing-pier",
+    "Virginia Beach Fishing Pier",
+    "pier",
+    "virginia-beach",
+    36.8478,
+    -75.9718,
+    ["23451"],
+    EASTERN,
+  ),
   spot("sandbridge-beach", "Sandbridge Beach", "beach", "virginia-beach", 36.733, -75.939, ["23456"], EASTERN),
-  spot("chesapeake-bay-bridge-tunnel", "Chesapeake Bay Bridge-Tunnel", "bridge", "virginia-beach", 36.9667, -76.1139, ["23455"], EASTERN),
+  spot(
+    "chesapeake-bay-bridge-tunnel",
+    "Chesapeake Bay Bridge-Tunnel",
+    "bridge",
+    "virginia-beach",
+    36.9667,
+    -76.1139,
+    ["23455"],
+    EASTERN,
+    { aliases: ["CBBT", "Bridge Tunnel"] },
+  ),
   spot("ocean-city-inlet", "Ocean City Inlet", "inlet", "ocean-city", 38.3243, -75.086, ["21842"], EASTERN),
   spot("oregon-inlet", "Oregon Inlet", "inlet", "outer-banks", 35.77, -75.53, ["27959"], EASTERN),
   spot("hatteras-inlet", "Hatteras Inlet", "inlet", "outer-banks", 35.198, -75.755, ["27943"], EASTERN),
@@ -121,6 +179,10 @@ export function getCity(id: string): City | undefined {
   return cityById.get(id);
 }
 
+export function indexableSpots(): Spot[] {
+  return SPOTS.filter((s) => s.indexable);
+}
+
 export function spotsInCity(cityId: string): Spot[] {
   return SPOTS.filter((s) => s.cityId === cityId);
 }
@@ -142,18 +204,9 @@ export function cityContext(city: City): string {
   return `${city.stateName}, ${city.countryName}`;
 }
 
-export function findSpotBySlugs(
-  country: string,
-  state: string,
-  citySlug: string,
-  slug: string,
-): Spot | undefined {
+export function findSpotBySlugs(country: string, state: string, citySlug: string, slug: string): Spot | undefined {
   return SPOTS.find(
-    (s) =>
-      s.countrySlug === country &&
-      s.stateSlug === state &&
-      s.citySlug === citySlug &&
-      s.slug === slug,
+    (s) => s.countrySlug === country && s.stateSlug === state && s.citySlug === citySlug && s.slug === slug,
   );
 }
 

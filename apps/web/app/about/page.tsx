@@ -6,6 +6,7 @@ import { ProsePage } from "@/components/shell/ProsePage";
 export const metadata: Metadata = {
   title: "About",
   description: "Fishing Report combines tides, solunar fishing times, wind and weather for coastal fishing locations.",
+  alternates: { canonical: "/about/" },
 };
 
 export default function AboutPage() {

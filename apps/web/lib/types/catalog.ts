@@ -3,14 +3,7 @@ export interface Coordinates {
   lon: number;
 }
 
-export type SpotType =
-  | "inlet"
-  | "beach"
-  | "pier"
-  | "bay"
-  | "harbor"
-  | "bridge"
-  | "waterway";
+export type SpotType = "inlet" | "beach" | "pier" | "bay" | "harbor" | "bridge" | "waterway";
 
 interface Place {
   id: string;
@@ -19,8 +12,12 @@ interface Place {
   countryName: string;
   stateSlug: string;
   stateName: string;
+  /** Two-letter postal abbreviation, e.g. "VA". */
+  stateCode: string;
   coordinates: Coordinates;
   zipCodes: string[];
+  /** Local names people search for that are not part of the official name. */
+  aliases: string[];
 }
 
 /** A city or coastal region. It has no forecast of its own; it groups fishing spots. */
@@ -41,6 +38,11 @@ export interface Spot extends Place {
   /** IANA timezone; every time on the report is shown in it. */
   timezone: string;
   featured: boolean;
+  /**
+   * Whether search engines may index the location page. Only locations with genuinely
+   * useful forecast data should be; others still have a page and appear in search.
+   */
+  indexable: boolean;
 }
 
 export type CatalogEntry = City | Spot;

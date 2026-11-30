@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Data sources",
   description:
     "Where Fishing Report's tide, wind, weather, water and astronomical data come from, and how it is presented.",
+  alternates: { canonical: "/data-sources/" },
 };
 
 const PROVIDERS = [

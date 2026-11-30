@@ -1,19 +1,18 @@
 import type { MetadataRoute } from "next";
 
-import { SPOTS, spotPath } from "@/lib/catalog";
+import { indexableSpots, spotPath } from "@/lib/catalog";
+import { absoluteUrl } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-const ORIGIN = "https://fishingrpt.com";
-
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = ["/", "/explore/", "/map/", "/data-sources/", "/about/"].map((path) => ({
-    url: `${ORIGIN}${path}`,
+    url: absoluteUrl(path),
     changeFrequency: "monthly" as const,
     priority: path === "/" ? 1 : 0.5,
   }));
-  const spots = SPOTS.map((spot) => ({
-    url: `${ORIGIN}${spotPath(spot)}`,
+  const spots = indexableSpots().map((spot) => ({
+    url: absoluteUrl(spotPath(spot)),
     changeFrequency: "daily" as const,
     priority: 0.8,
   }));
