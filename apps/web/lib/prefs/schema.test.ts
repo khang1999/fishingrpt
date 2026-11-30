@@ -72,7 +72,12 @@ describe("selected date", () => {
 });
 
 describe("dataset state", () => {
-  const meta = { fetchedAt: "2026-11-30T10:00:00Z", expiresAt: "2026-11-30T11:00:00Z", sources: [], isDemonstration: true };
+  const meta = {
+    fetchedAt: "2026-11-30T10:00:00Z",
+    expiresAt: "2026-11-30T11:00:00Z",
+    sources: [],
+    isDemonstration: true,
+  };
 
   it("marks expired data as stale", () => {
     const state = toDatasetState({ status: "available", meta, data: 1 }, Date.parse("2026-11-30T12:00:00Z"));
@@ -80,7 +85,9 @@ describe("dataset state", () => {
   });
 
   it("keeps fresh data available and passes unavailable through", () => {
-    expect(toDatasetState({ status: "available", meta, data: 1 }, Date.parse("2026-11-30T10:30:00Z")).status).toBe("available");
+    expect(toDatasetState({ status: "available", meta, data: 1 }, Date.parse("2026-11-30T10:30:00Z")).status).toBe(
+      "available",
+    );
     expect(toDatasetState({ status: "unavailable", reason: "x" }, 0)).toEqual({ status: "unavailable", reason: "x" });
   });
 });

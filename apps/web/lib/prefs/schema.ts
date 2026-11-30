@@ -29,6 +29,8 @@ export const STORAGE_KEYS = {
   preferences: "fishingrpt:preferences",
   /** Plain string; read by the no-flash script in the root layout. */
   appearance: "fishingrpt:appearance",
+  /** Plain string, "collapsed" or "expanded"; also read by the no-flash script. */
+  sidebar: "fishingrpt:sidebar",
   favorites: "fishingrpt:favorites",
   recents: "fishingrpt:recents",
   lastViewed: "fishingrpt:last-viewed",

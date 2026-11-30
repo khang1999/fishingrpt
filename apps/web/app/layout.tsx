@@ -19,8 +19,7 @@ export const metadata: Metadata = {
     default: "Fishing Report — Tides, Fishing Times & Weather",
     template: "%s — Fishing Report",
   },
-  description:
-    "Tide predictions, solunar fishing times, wind and weather for coastal fishing locations.",
+  description: "Tide predictions, solunar fishing times, wind and weather for coastal fishing locations.",
 };
 
 export const viewport: Viewport = {
@@ -30,8 +29,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// Runs before first paint so a stored dark appearance never flashes light
-const themeScript = `(function(){try{var a=localStorage.getItem("fishingrpt:appearance");var d=a==="dark"||(a==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}})()`;
+// Runs before first paint so a stored dark appearance never flashes light, nor a collapsed sidebar open
+const themeScript = `(function(){try{var r=document.documentElement;var a=localStorage.getItem("fishingrpt:appearance");var d=a==="dark"||(a==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);r.dataset.theme=d?"dark":"light";if(localStorage.getItem("fishingrpt:sidebar")==="collapsed")r.dataset.sidebar="collapsed"}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { getSpot } from "@/lib/catalog";
 
@@ -32,6 +24,7 @@ interface Stored {
   favorites: string[];
   recents: string[];
   lastViewed: string | null;
+  sidebarCollapsed: boolean;
 }
 
 const isKnownSpot = (id: string) => Boolean(getSpot(id));
@@ -44,6 +37,7 @@ function readStored(): Stored {
     favorites: parseIdList(readJson(STORAGE_KEYS.favorites), isKnownSpot),
     recents: parseIdList(readJson(STORAGE_KEYS.recents), isKnownSpot, MAX_RECENTS),
     lastViewed: lastViewed && isKnownSpot(lastViewed) ? lastViewed : null,
+    sidebarCollapsed: readString(STORAGE_KEYS.sidebar) === "collapsed",
   };
 }
 
@@ -53,6 +47,7 @@ const INITIAL: Stored = {
   favorites: [],
   recents: [],
   lastViewed: null,
+  sidebarCollapsed: false,
 };
 
 interface PreferencesValue extends Stored {
@@ -60,6 +55,7 @@ interface PreferencesValue extends Stored {
   hydrated: boolean;
   setPreference: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void;
   setAppearance: (appearance: Appearance) => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
   toggleFavorite: (spotId: string) => void;
   /** Records a viewed location: updates recents and the last viewed location. */
   recordVisit: (spotId: string) => void;
@@ -69,6 +65,10 @@ const PreferencesContext = createContext<PreferencesValue | null>(null);
 
 function applyAppearance(appearance: Appearance) {
   document.documentElement.dataset.theme = appearance;
+}
+
+function applySidebar(collapsed: boolean) {
+  document.documentElement.dataset.sidebar = collapsed ? "collapsed" : "expanded";
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
@@ -85,6 +85,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         const next = readStored();
         setStored(next);
         applyAppearance(next.appearance);
+        applySidebar(next.sidebarCollapsed);
       }
     }
     window.addEventListener("storage", onStorage);
@@ -103,6 +104,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     applyAppearance(appearance);
     write(STORAGE_KEYS.appearance, appearance);
     setStored((s) => ({ ...s, appearance }));
+  }, []);
+
+  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    applySidebar(collapsed);
+    write(STORAGE_KEYS.sidebar, collapsed ? "collapsed" : "expanded");
+    setStored((s) => ({ ...s, sidebarCollapsed: collapsed }));
   }, []);
 
   const toggleFavorite = useCallback((spotId: string) => {
@@ -125,8 +132,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<PreferencesValue>(
-    () => ({ ...stored, hydrated, setPreference, setAppearance, toggleFavorite, recordVisit }),
-    [stored, hydrated, setPreference, setAppearance, toggleFavorite, recordVisit],
+    () => ({ ...stored, hydrated, setPreference, setAppearance, setSidebarCollapsed, toggleFavorite, recordVisit }),
+    [stored, hydrated, setPreference, setAppearance, setSidebarCollapsed, toggleFavorite, recordVisit],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

@@ -25,7 +25,10 @@ function LocationRow({ spot, current, onRemove }: { spot: Spot; current: boolean
       <Link
         href={spotPath(spot)}
         aria-current={current ? "page" : undefined}
-        className={cn("block rounded-sm px-2 py-1 pr-7", current ? "bg-surface-sunken" : "hover:bg-surface-sunken/60")}
+        className={cn(
+          "block rounded-sm px-2 py-1 pr-7",
+          current ? "nav-active bg-surface-sunken" : "hover:bg-surface-sunken/60",
+        )}
       >
         <span className={cn("block truncate text-[13px]", current ? "font-medium text-ink" : "text-ink-secondary")}>
           {spot.name}

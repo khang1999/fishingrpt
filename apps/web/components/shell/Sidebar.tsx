@@ -16,7 +16,7 @@ import { SectionNavigation } from "./SectionNavigation";
 
 const rowClass = "flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left text-[13px]";
 const idleClass = "text-ink-secondary hover:bg-surface-sunken/60 hover:text-ink";
-const activeClass = "bg-surface-sunken font-medium text-ink";
+const activeClass = "nav-active bg-surface-sunken font-medium text-ink";
 
 function samePath(a: string, b: string) {
   const strip = (p: string) => p.replace(/\/+$/, "") || "/";
@@ -134,8 +134,9 @@ export function SidebarContent({ settings = "popover" }: { settings?: "popover" 
 export function Sidebar() {
   return (
     <aside
+      id="app-sidebar"
       aria-label="Sidebar"
-      className="sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 flex-col border-r border-rule bg-surface-muted lg:flex"
+      className="app-sidebar sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 flex-col border-r border-rule bg-surface-muted lg:flex"
     >
       <SidebarContent />
     </aside>

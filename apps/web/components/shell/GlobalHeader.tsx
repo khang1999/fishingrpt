@@ -1,6 +1,15 @@
 "use client";
 
-import { LocateFixed, Map as MapIcon, Menu, Ruler, Search, SlidersHorizontal } from "lucide-react";
+import {
+  LocateFixed,
+  Map as MapIcon,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Ruler,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,6 +17,7 @@ import { useState } from "react";
 import { LocationSearch } from "@/components/search/LocationSearch";
 import { SettingsPopover } from "@/components/settings/SettingsPopover";
 import { findSpotByPathname } from "@/lib/catalog";
+import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { useUserLocation } from "@/lib/user-location";
 
 import { AppearanceToggle } from "./AppearanceToggle";
@@ -19,12 +29,13 @@ export function GlobalHeader() {
   const router = useRouter();
   const pathname = usePathname();
   const { state, request } = useUserLocation();
+  const { sidebarCollapsed, setSidebarCollapsed } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 flex h-[var(--header-h)] items-center border-b border-rule bg-surface">
-      <div className="flex h-full shrink-0 items-center gap-1 pl-2 pr-3 lg:w-[var(--sidebar-w)] lg:pl-4">
+      <div className="app-header-brand flex h-full shrink-0 items-center gap-1 pl-2 pr-3 lg:w-[var(--sidebar-w)]">
         <HeaderIconButton
           label="Menu"
           icon={Menu}
@@ -32,6 +43,14 @@ export function GlobalHeader() {
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}
           className="lg:hidden"
+        />
+        <HeaderIconButton
+          label={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
+          icon={sidebarCollapsed ? PanelLeftOpen : PanelLeftClose}
+          aria-expanded={!sidebarCollapsed}
+          aria-controls="app-sidebar"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          className="hidden lg:inline-flex"
         />
         <Link href="/" className="rounded-sm text-[15px] font-semibold tracking-tight text-ink">
           Fishing Report

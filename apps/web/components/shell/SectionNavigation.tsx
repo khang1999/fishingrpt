@@ -76,7 +76,7 @@ export function SectionNavigation() {
                 className={cn(
                   "block rounded-sm px-2 py-[5px] text-[13px]",
                   isActive
-                    ? "bg-surface-sunken font-medium text-ink"
+                    ? "nav-active bg-surface-sunken font-medium text-ink"
                     : "text-ink-secondary hover:bg-surface-sunken/60 hover:text-ink",
                 )}
               >
