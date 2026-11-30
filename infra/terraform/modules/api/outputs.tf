@@ -1,0 +1,24 @@
+output "api_url" {
+  description = "API Gateway URL"
+  value       = aws_apigatewayv2_stage.default.invoke_url
+}
+
+output "api_id" {
+  description = "API Gateway ID"
+  value       = aws_apigatewayv2_api.main.id
+}
+
+output "lambda_function_name" {
+  description = "Lambda function name"
+  value       = aws_lambda_function.api.function_name
+}
+
+output "lambda_function_arn" {
+  description = "Lambda function ARN"
+  value       = aws_lambda_function.api.arn
+}
+
+output "lambda_code_bucket" {
+  description = "S3 bucket for Lambda code"
+  value       = aws_s3_bucket.lambda_code.id
+}

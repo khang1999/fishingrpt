@@ -1,8 +1,12 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 from typing import Literal
+from mangum import Mangum
 
 app = FastAPI(title="Fishing Report API", version="0.1.0")
+
+# AWS Lambda handler (via API Gateway)
+handler = Mangum(app, lifespan="off")
 
 class Location(BaseModel):
     id: str

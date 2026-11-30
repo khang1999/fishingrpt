@@ -81,7 +81,9 @@ venv/
 # Docker
 .docker/
 
-# Terraform (if added later)
-.terraform/
+# Terraform
+**/.terraform/
+**/.terraform.lock.hcl
 *.tfstate*
-.terraform.lock.hcl
+*.secrets.tfvars
+infra/terraform/modules/**/placeholder.zip
