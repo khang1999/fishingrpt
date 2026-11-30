@@ -23,7 +23,6 @@ export function MobileSearch({ open, onClose }: { open: boolean; onClose: () => 
     >
       <LocationSearch
         inline
-        autoFocus
         onNavigate={onClose}
         inlineAction={
           <button

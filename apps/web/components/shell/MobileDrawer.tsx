@@ -43,7 +43,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             type="button"
             aria-label="Close menu"
             onClick={onClose}
-            autoFocus
+            data-autofocus
             className="inline-flex size-9 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-sunken hover:text-ink"
           >
             <X aria-hidden className="size-[18px]" strokeWidth={1.75} />

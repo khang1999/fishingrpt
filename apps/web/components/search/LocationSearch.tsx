@@ -211,7 +211,12 @@ export function LocationSearch({
   const unit = preferences.heightUnit === "ft" ? "mi" : "km";
 
   return (
-    <div ref={rootRef} role="search" className={cn(inline ? "flex h-full flex-col" : "relative w-full", className)}>
+    <div
+      ref={rootRef}
+      role="search"
+      aria-label={large ? "Find a fishing location" : "Location search"}
+      className={cn(inline ? "flex h-full flex-col" : "relative w-full", className)}
+    >
       <div className={cn(inline && "flex shrink-0 items-center gap-2 border-b border-rule px-3 py-2.5")}>
         <div className="relative min-w-0 flex-1">
           <Search

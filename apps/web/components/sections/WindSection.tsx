@@ -121,45 +121,45 @@ export function WindSection() {
           <div>
             <SubHeading>Next 7 days</SubHeading>
             <div className="relative mt-1.5 overflow-x-auto">
-              <div role="list" className="grid min-w-[560px] grid-cols-7 divide-x divide-rule border-y border-rule">
+              <ul className="grid min-w-[560px] grid-cols-7 divide-x divide-rule border-y border-rule">
                 {week.map((d, i) => {
                   const day = daily[i];
                   const selected = d === date;
                   return (
-                    <button
-                      key={d}
-                      role="listitem"
-                      type="button"
-                      onClick={() => setDate(d)}
-                      aria-current={selected ? "date" : undefined}
-                      className={cn(
-                        "px-2 py-2 text-left text-[13px] tabular-nums hover:bg-surface-sunken",
-                        selected && "bg-accent-soft/60",
-                      )}
-                    >
-                      <span className="block text-xs text-ink-muted">
-                        {i === 0 ? "Today" : formatLocalDateLabel(d, "weekday")}
-                      </span>
-                      {day ? (
-                        <>
-                          <span className="mt-0.5 flex items-center gap-1 font-medium text-ink">
-                            <Arrow fromDeg={day.prevailingWindFromDeg} />
-                            {formatWindValue(day.windSpeedMaxMs, unit)}
-                            <span className="font-normal text-ink-muted">
-                              {day.windGustMaxMs === null ? "" : `G${formatWindValue(day.windGustMaxMs, unit)}`}
+                    <li key={d}>
+                      <button
+                        type="button"
+                        onClick={() => setDate(d)}
+                        aria-current={selected ? "date" : undefined}
+                        className={cn(
+                          "h-full w-full px-2 py-2 text-left text-[13px] tabular-nums hover:bg-surface-sunken",
+                          selected && "bg-accent-soft/60",
+                        )}
+                      >
+                        <span className="block text-xs text-ink-muted">
+                          {i === 0 ? "Today" : formatLocalDateLabel(d, "weekday")}
+                        </span>
+                        {day ? (
+                          <>
+                            <span className="mt-0.5 flex items-center gap-1 font-medium text-ink">
+                              <Arrow fromDeg={day.prevailingWindFromDeg} />
+                              {formatWindValue(day.windSpeedMaxMs, unit)}
+                              <span className="font-normal text-ink-muted">
+                                {day.windGustMaxMs === null ? "" : `G${formatWindValue(day.windGustMaxMs, unit)}`}
+                              </span>
                             </span>
-                          </span>
-                          <span className="block text-xs text-ink-secondary">
-                            {compassPoint(day.prevailingWindFromDeg)}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="block text-xs text-ink-muted">No forecast</span>
-                      )}
-                    </button>
+                            <span className="block text-xs text-ink-secondary">
+                              {compassPoint(day.prevailingWindFromDeg)}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="block text-xs text-ink-muted">No forecast</span>
+                        )}
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
             <p className="mt-1 text-xs text-ink-muted">
               Daily maximum sustained wind and gusts (G), with the prevailing direction it comes from.

@@ -115,7 +115,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-:focus-visible {
+:focus-visible:not([tabindex="-1"]) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import type { DataSource } from "@/lib/types";
+import { formatAge } from "@/lib/format/time";
 import type { DatasetState } from "@/lib/hooks/dataset-state";
+import { useNow } from "@/lib/hooks/useNow";
+import type { DataSource } from "@/lib/types";
 
 export function describeSource(source: DataSource): string {
   const station = source.stationName
@@ -21,11 +23,16 @@ export function DataSourceLine({
   items: { label: string; state: DatasetState<unknown>; extra?: string }[];
   suffix?: string;
 }) {
-  const parts = items.flatMap(({ label, state, extra }) =>
-    state.status === "available" || state.status === "stale"
-      ? [`${label}: ${state.meta.sources.map(describeSource).join("; ")}${extra ? `, ${extra}` : ""}`]
-      : [],
-  );
+  const now = useNow();
+  const parts = items.flatMap(({ label, state, extra }) => {
+    if (state.status === "loading") return [`${label}: loading`];
+    if (state.status !== "available" && state.status !== "stale") return [];
+    const age =
+      state.status === "stale" && now !== null
+        ? `, out of date, updated ${formatAge(Date.parse(state.meta.fetchedAt), now)}`
+        : "";
+    return [`${label}: ${state.meta.sources.map(describeSource).join("; ")}${extra ? `, ${extra}` : ""}${age}`];
+  });
   if (parts.length === 0 && !suffix) return null;
   return <p className="text-xs leading-relaxed text-ink-muted">{[...parts, suffix].filter(Boolean).join(" — ")}</p>;
 }

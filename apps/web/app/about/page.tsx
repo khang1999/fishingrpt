@@ -18,7 +18,7 @@ export default function AboutPage() {
       <p>
         It shows the underlying conditions and leaves the judgment to you. There are no fishing scores, ratings or
         &ldquo;best day&rdquo; labels, and nothing is estimated when a source has no data. See{" "}
-        <Link href="/data-sources/" className="text-accent hover:underline">
+        <Link href="/data-sources/" className="text-accent underline underline-offset-2">
           Data sources
         </Link>{" "}
         for where each measurement comes from.

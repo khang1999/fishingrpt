@@ -20,7 +20,9 @@ function Cell({ cell, daylight }: { cell: SummaryCell; daylight: boolean }) {
     <div className="min-w-0 px-4 py-3">
       <dt className="truncate text-xs text-ink-muted">{cell.label}</dt>
       <dd className="mt-0.5 flex items-center gap-1.5 truncate text-[15px] font-medium tabular-nums text-ink">
-        {cell.condition && <WeatherIcon condition={cell.condition} daylight={daylight} className="size-4 text-ink-secondary" />}
+        {cell.condition && (
+          <WeatherIcon condition={cell.condition} daylight={daylight} className="size-4 text-ink-secondary" />
+        )}
         {cell.value}
       </dd>
       {cell.detail && <dd className="truncate text-xs tabular-nums text-ink-secondary">{cell.detail}</dd>}
@@ -33,7 +35,15 @@ function PendingCells({ labels, state }: { labels: string[]; state: DatasetState
     <div key={label} className="min-w-0 px-4 py-3">
       <dt className="truncate text-xs text-ink-muted">{label}</dt>
       {state.status === "loading" ? (
-        <dd aria-hidden className="mt-1.5 h-4 w-24 rounded-sm bg-surface-sunken" />
+        <>
+          {/* Same line heights as a loaded cell, so values arrive without moving the page */}
+          <dd aria-hidden className="mt-0.5 flex h-[22px] items-center">
+            <span className="h-4 w-24 rounded-sm bg-surface-sunken" />
+          </dd>
+          <dd aria-hidden className="flex h-4 items-center">
+            <span className="h-2.5 w-16 rounded-sm bg-surface-sunken/70" />
+          </dd>
+        </>
       ) : (
         <dd className="mt-0.5 truncate text-[13px] text-ink-muted">
           {state.status === "error" && i === 0 ? (
@@ -62,11 +72,15 @@ export function ConditionsSummary({ timeZone }: { timeZone: string }) {
   const weather = usableData(weatherState);
 
   const ctx: SummaryContext | null =
-    now !== null && date && range
-      ? { timeZone, date, range, isToday, now, ...preferences }
-      : null;
+    now !== null && date && range ? { timeZone, date, range, isToday, now, ...preferences } : null;
 
-  const daylight = ctx && astronomy ? isDaylight(astronomyFor(astronomy.days, ctx.date), ctx.isToday ? ctx.now : (ctx.range.start + ctx.range.end) / 2) : true;
+  const daylight =
+    ctx && astronomy
+      ? isDaylight(
+          astronomyFor(astronomy.days, ctx.date),
+          ctx.isToday ? ctx.now : (ctx.range.start + ctx.range.end) / 2,
+        )
+      : true;
   const loading = { status: "loading" } as const;
 
   return (

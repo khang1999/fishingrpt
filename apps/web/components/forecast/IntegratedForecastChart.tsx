@@ -588,10 +588,11 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
             min: yMin,
             max: yMax,
             splitNumber: 4,
-            name: i.heightUnit,
+            name: i.tides ? i.heightUnit : "",
             nameGap: 12,
             nameTextStyle: { color: c.inkMuted, fontSize: 11, align: "right" },
             axisLabel: {
+              show: i.tides !== null,
               color: c.inkMuted,
               fontSize: 11,
               formatter: (v: number) => String(Math.round(v * 10) / 10).replace("-", "\u2212"),
