@@ -65,7 +65,6 @@ Thumbs.db
 
 # Bun
 .bun
-bun.lock
 
 # Python
 __pycache__/

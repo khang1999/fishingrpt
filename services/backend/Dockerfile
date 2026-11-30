@@ -5,8 +5,8 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
 WORKDIR /app
 
-# Copy project files
-COPY pyproject.toml .
+# Copy project files (README.md is referenced by pyproject.toml)
+COPY pyproject.toml README.md ./
 COPY src/ src/
 
 # Install dependencies
