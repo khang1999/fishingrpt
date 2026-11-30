@@ -1,10 +1,10 @@
 """S3 cache for production."""
 
 import json
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fishingrpt.cache.base import Cache, CacheKey, CacheEntry
+from fishingrpt.cache.base import Cache, CacheEntry, CacheKey
 from fishingrpt.config import get_settings
 
 
@@ -18,10 +18,11 @@ class S3Cache(Cache):
         self._client = None
 
     @property
-    def client(self):
+    def client(self) -> Any:
         """Lazy-load boto3 client."""
         if self._client is None:
             import boto3
+
             self._client = boto3.client("s3")
         return self._client
 
@@ -51,7 +52,7 @@ class S3Cache(Cache):
     async def set(self, key: CacheKey, data: Any, ttl_seconds: int) -> None:
         """Write cache entry to S3."""
         s3_key = self._key_to_s3_key(key)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         content = {
             "data": data,

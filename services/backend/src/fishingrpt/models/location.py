@@ -1,40 +1,47 @@
-"""Location models."""
+"""Catalog spots and the provider stations resolved for each."""
 
-from pydantic import BaseModel, Field
+from typing import Literal
 
+from fishingrpt.models.base import CamelModel
 
-class Coordinates(BaseModel):
-    """Geographic coordinates."""
-
-    lat: float = Field(..., ge=-90, le=90, description="Latitude")
-    lon: float = Field(..., ge=-180, le=180, description="Longitude")
+SpotType = Literal["inlet", "beach", "pier", "bay", "harbor", "bridge", "waterway"]
 
 
-class NWSGridpoint(BaseModel):
-    """NWS forecast grid reference."""
-
-    office: str = Field(..., description="NWS office code (e.g., AKQ)")
-    grid_x: int = Field(..., ge=0, description="Grid X coordinate")
-    grid_y: int = Field(..., ge=0, description="Grid Y coordinate")
+class Coordinates(CamelModel):
+    lat: float
+    lon: float
 
 
-class LocationSummary(BaseModel):
-    """Location summary for search results."""
+class Spot(CamelModel):
+    """Exported from the frontend catalog (apps/web/lib/catalog), its source of truth."""
 
-    id: str = Field(..., description="Unique location identifier")
-    name: str = Field(..., description="Location name")
-    region: str = Field(..., description="Region (city, state)")
-
-
-class Location(BaseModel):
-    """Full location with provider mappings."""
-
-    id: str = Field(..., description="Unique location identifier")
-    name: str = Field(..., description="Location name")
-    region: str = Field(..., description="Region (city, state)")
+    id: str
+    name: str
+    type: SpotType
+    city_name: str
+    state_name: str
     coordinates: Coordinates
-    timezone: str = Field(..., description="IANA timezone (e.g., America/New_York)")
+    timezone: str
 
-    # Provider resource mappings
-    noaa_station_id: str | None = Field(None, description="NOAA CO-OPS station ID")
-    nws_gridpoint: NWSGridpoint | None = Field(None, description="NWS forecast grid")
+
+class Station(CamelModel):
+    id: str
+    name: str
+    distance_km: float
+    provider: Literal["coops", "ndbc"] = "coops"
+    # Current prediction stations are addressed by station and depth bin
+    bin: int | None = None
+
+
+class NWSGridpoint(CamelModel):
+    office: str
+    grid_x: int
+    grid_y: int
+
+
+class SpotStations(CamelModel):
+    tides: Station | None = None
+    water_temperature: Station | None = None
+    currents: Station | None = None
+    waves: Station | None = None
+    nws: NWSGridpoint | None = None

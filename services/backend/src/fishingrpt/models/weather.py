@@ -1,43 +1,48 @@
-"""Weather models."""
+"""Hourly and daily weather in SI units; fractions are 0–1."""
 
-from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from fishingrpt.models.base import CamelModel, Instant, LocalDate
 
-
-class HourlyWeather(BaseModel):
-    """Hourly weather forecast."""
-
-    time: datetime = Field(..., description="Forecast time (UTC)")
-    temperature: int = Field(..., description="Temperature in °F")
-    wind_speed: int = Field(..., description="Wind speed in mph")
-    wind_gust: int | None = Field(None, description="Wind gust in mph")
-    wind_direction: str = Field(..., description="Cardinal direction (N, NE, etc.)")
-    wind_degrees: int = Field(..., ge=0, lt=360, description="Wind direction in degrees")
-    condition: str = Field(..., description="Short forecast description")
-    icon: str = Field(..., description="Weather icon identifier")
-    precip_probability: int | None = Field(None, ge=0, le=100, description="Precipitation %")
-
-
-class DailyForecast(BaseModel):
-    """Daily weather forecast."""
-
-    date: str = Field(..., description="Date (YYYY-MM-DD)")
-    name: str = Field(..., description="Day name (Today, Tonight, Monday, etc.)")
-    high_temp: int | None = Field(None, description="High temperature in °F")
-    low_temp: int | None = Field(None, description="Low temperature in °F")
-    condition: str = Field(..., description="Forecast summary")
-    precip_probability: int | None = Field(None, ge=0, le=100, description="Precipitation %")
-    wind_speed: str = Field(..., description="Wind speed range")
-    wind_direction: str = Field(..., description="Predominant wind direction")
+WeatherCondition = Literal[
+    "clear",
+    "mostly-clear",
+    "partly-cloudy",
+    "mostly-cloudy",
+    "overcast",
+    "fog",
+    "drizzle",
+    "rain",
+    "heavy-rain",
+    "thunderstorm",
+]
 
 
-class WeatherData(BaseModel):
-    """Complete weather dataset for a location."""
+class HourlyWeather(CamelModel):
+    time: Instant
+    condition: WeatherCondition
+    temperature_c: float
+    feels_like_c: float | None
+    precip_probability: float
+    cloud_cover: float | None
+    humidity: float | None
+    pressure_hpa: float | None
+    wind_speed_ms: float
+    wind_gust_ms: float | None
+    wind_from_deg: float
 
-    grid_id: str = Field(..., description="NWS grid identifier")
-    hourly: list[HourlyWeather] = Field(default_factory=list)
-    daily: list[DailyForecast] = Field(default_factory=list)
-    fetched_at: datetime = Field(..., description="When data was retrieved")
-    valid_from: datetime = Field(..., description="Start of coverage")
-    valid_to: datetime = Field(..., description="End of coverage")
+
+class DailyWeather(CamelModel):
+    date: LocalDate
+    condition: WeatherCondition
+    high_c: float
+    low_c: float
+    precip_probability_max: float
+    wind_speed_max_ms: float
+    wind_gust_max_ms: float | None
+    prevailing_wind_from_deg: float
+
+
+class WeatherData(CamelModel):
+    hourly: list[HourlyWeather]
+    daily: list[DailyWeather]

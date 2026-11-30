@@ -1,0 +1,390 @@
+{
+  "rudee-inlet": {
+    "tides": {
+      "id": "8639208",
+      "name": "Rudee Inlet entrance",
+      "distanceKm": 0.1,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 23.9,
+      "provider": "ndbc"
+    },
+    "currents": {
+      "id": "ACT4501",
+      "name": "2.2 miles southeast of Cape Henry Light",
+      "bin": 1,
+      "distanceKm": 7.6,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 23.9,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "AKQ",
+      "gridX": 102,
+      "gridY": 52
+    }
+  },
+  "lynnhaven-inlet": {
+    "tides": {
+      "id": "8638888",
+      "name": "Lynnhaven Inlet, Virginia Pilots Dock",
+      "distanceKm": 0.2,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA",
+      "distanceKm": 15.6,
+      "provider": "ndbc"
+    },
+    "currents": {
+      "id": "ACT4556",
+      "name": "Lynnhaven Inlet bridge",
+      "bin": 1,
+      "distanceKm": 0.1,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA",
+      "distanceKm": 15.6,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "AKQ",
+      "gridX": 97,
+      "gridY": 55
+    }
+  },
+  "virginia-beach-oceanfront": {
+    "tides": {
+      "id": "8639168",
+      "name": "Virginia Beach",
+      "distanceKm": 1.1,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 23.6,
+      "provider": "ndbc"
+    },
+    "currents": {
+      "id": "ACT4501",
+      "name": "2.2 miles southeast of Cape Henry Light",
+      "bin": 1,
+      "distanceKm": 5.0,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 23.6,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "AKQ",
+      "gridX": 101,
+      "gridY": 53
+    }
+  },
+  "virginia-beach-fishing-pier": {
+    "tides": {
+      "id": "8639168",
+      "name": "Virginia Beach",
+      "distanceKm": 0.5,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 23.4,
+      "provider": "ndbc"
+    },
+    "currents": {
+      "id": "ACT4501",
+      "name": "2.2 miles southeast of Cape Henry Light",
+      "bin": 1,
+      "distanceKm": 5.6,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 23.4,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "AKQ",
+      "gridX": 102,
+      "gridY": 53
+    }
+  },
+  "sandbridge-beach": {
+    "tides": {
+      "id": "8639428",
+      "name": "Sandbridge",
+      "distanceKm": 4.9,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 28.0,
+      "provider": "ndbc"
+    },
+    "currents": null,
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA",
+      "distanceKm": 28.0,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "AKQ",
+      "gridX": 103,
+      "gridY": 48
+    }
+  },
+  "chesapeake-bay-bridge-tunnel": {
+    "tides": {
+      "id": "8638863",
+      "name": "Chesapeake Bay Bridge Tunnel",
+      "distanceKm": 0.1,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA",
+      "distanceKm": 8.6,
+      "provider": "ndbc"
+    },
+    "currents": {
+      "id": "CHB9902",
+      "name": "0.75nm west, Thimble Shoal Channel",
+      "bin": 11,
+      "distanceKm": 1.5,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA",
+      "distanceKm": 8.6,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "AKQ",
+      "gridX": 96,
+      "gridY": 58
+    }
+  },
+  "ocean-city-inlet": {
+    "tides": {
+      "id": "8570280",
+      "name": "Ocean City (Fishing Pier)",
+      "distanceKm": 0.4,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "8570283",
+      "name": "Ocean City Inlet",
+      "distanceKm": 0.7,
+      "provider": "coops"
+    },
+    "currents": null,
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE",
+      "distanceKm": 23.9,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "AKQ",
+      "gridX": 123,
+      "gridY": 123
+    }
+  },
+  "oregon-inlet": {
+    "tides": {
+      "id": "8652678",
+      "name": "Oregon Inlet (USCG Station)",
+      "distanceKm": 0.4,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "8652587",
+      "name": "Oregon Inlet Marina",
+      "distanceKm": 3.3,
+      "provider": "coops"
+    },
+    "currents": {
+      "id": "ACT6271",
+      "name": "Between Bodie Island-Pea Island",
+      "bin": 1,
+      "distanceKm": 0.9,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "44095",
+      "name": "Oregon Inlet, NC",
+      "distanceKm": 18.2,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "MHX",
+      "gridX": 95,
+      "gridY": 111
+    }
+  },
+  "hatteras-inlet": {
+    "tides": {
+      "id": "TEC2791",
+      "name": "Hatteras Inlet",
+      "distanceKm": 2.0,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "8654467",
+      "name": "USCG Station Hatteras",
+      "distanceKm": 4.8,
+      "provider": "coops"
+    },
+    "currents": {
+      "id": "ACT6286",
+      "name": "Hatteras Inlet",
+      "bin": 1,
+      "distanceKm": 0.5,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "41025",
+      "name": "Diamond Shoals, NC",
+      "distanceKm": 39.1,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "MHX",
+      "gridX": 91,
+      "gridY": 84
+    }
+  },
+  "key-west-harbor": {
+    "tides": {
+      "id": "8724580",
+      "name": "Key West",
+      "distanceKm": 0.0,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "8724580",
+      "name": "Key West",
+      "distanceKm": 0.0,
+      "provider": "coops"
+    },
+    "currents": {
+      "id": "ACT8261",
+      "name": "0.6 mile N of Ft. Taylor",
+      "bin": 1,
+      "distanceKm": 0.3,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "42095",
+      "name": "Satan Shoal, FL",
+      "distanceKm": 23.2,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "KEY",
+      "gridX": 61,
+      "gridY": 48
+    }
+  },
+  "san-luis-pass": {
+    "tides": {
+      "id": "8771972",
+      "name": "San Luis Pass",
+      "distanceKm": 1.4,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "8771972",
+      "name": "San Luis Pass",
+      "distanceKm": 1.4,
+      "provider": "coops"
+    },
+    "currents": null,
+    "waves": null,
+    "nws": {
+      "office": "HGX",
+      "gridX": 72,
+      "gridY": 65
+    }
+  },
+  "montauk-harbor": {
+    "tides": {
+      "id": "8510502",
+      "name": "Montauk Harbor entrance",
+      "distanceKm": 0.2,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "8510560",
+      "name": "Montauk",
+      "distanceKm": 3.7,
+      "provider": "coops"
+    },
+    "currents": {
+      "id": "ACT2426",
+      "name": "Between Shagwong Reef & Cerberus Shoal",
+      "bin": 1,
+      "distanceKm": 6.2,
+      "provider": "coops"
+    },
+    "waves": null,
+    "nws": {
+      "office": "OKX",
+      "gridX": 101,
+      "gridY": 70
+    }
+  },
+  "mission-bay": {
+    "tides": {
+      "id": "TWC0413",
+      "name": "Quivira Basin, Mission Bay",
+      "distanceKm": 0.5,
+      "provider": "coops"
+    },
+    "waterTemperature": {
+      "id": "9410170",
+      "name": "San Diego",
+      "distanceKm": 7.6,
+      "provider": "coops"
+    },
+    "currents": {
+      "id": "PCT0056",
+      "name": "North Island",
+      "bin": 1,
+      "distanceKm": 6.3,
+      "provider": "coops"
+    },
+    "waves": {
+      "id": "46254",
+      "name": "SCRIPPS Nearshore, CA",
+      "distanceKm": 11.7,
+      "provider": "ndbc"
+    },
+    "nws": {
+      "office": "SGX",
+      "gridX": 55,
+      "gridY": 17
+    }
+  }
+}

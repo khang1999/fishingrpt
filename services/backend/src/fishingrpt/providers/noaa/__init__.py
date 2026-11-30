@@ -1,5 +1,5 @@
-"""NOAA CO-OPS tide data provider."""
+"""NOAA CO-OPS tides, currents and water temperature."""
 
-from fishingrpt.providers.noaa.tides import NOAATideProvider
+from fishingrpt.providers.noaa.coops import CoopsProvider
 
-__all__ = ["NOAATideProvider"]
+__all__ = ["CoopsProvider"]

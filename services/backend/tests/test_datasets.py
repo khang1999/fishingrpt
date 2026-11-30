@@ -1,0 +1,155 @@
+"""Dataset states: available, cached, stale after a provider failure, failed, unavailable."""
+
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from fishingrpt.api.main import app
+from fishingrpt.api.routes.locations import get_service
+from fishingrpt.cache import CacheKey, LocalCache
+from fishingrpt.locations import get_spot
+from fishingrpt.models import TideCurve, TideData, TideEvent
+from fishingrpt.providers import ProviderError
+from fishingrpt.services.datasets import DatasetFailedError, DatasetService
+
+NOW = datetime(2026, 11, 30, 15, 0, tzinfo=UTC)
+
+
+class FakeCoops:
+    name = "NOAA CO-OPS"
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.fail = False
+
+    async def tides(self, station_id: str, start: datetime, end: datetime) -> TideData:
+        self.calls += 1
+        if self.fail:
+            raise ProviderError(self.name, "HTTP 503")
+        return TideData(
+            curve=TideCurve(start=start, interval_minutes=10, heights_m=[0.1, 0.2]),
+            events=[TideEvent(time=start + timedelta(hours=3), type="high", height_m=0.9)],
+        )
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = NOW
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+@pytest.fixture
+def setup(tmp_path: Path) -> tuple[DatasetService, FakeCoops, Clock]:
+    coops, clock = FakeCoops(), Clock()
+    service = DatasetService(LocalCache(str(tmp_path)), coops=coops, clock=clock)  # type: ignore[arg-type]
+    return service, coops, clock
+
+
+async def test_fetches_then_serves_from_cache(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, clock = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    first = await service.tides(spot)
+    assert first.status == "available"
+    assert first.meta.sources[0].station_id == "8639208"
+    assert first.meta.sources[0].is_nearby_station is False
+    clock.now += timedelta(hours=1)
+    second = await service.tides(spot)
+    assert second.status == "available" and coops.calls == 1
+
+
+async def test_stale_copy_when_the_provider_fails(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, clock = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    await service.tides(spot)
+    clock.now += timedelta(days=2)
+    coops.fail = True
+    result = await service.tides(spot)
+    assert result.status == "stale"
+    assert result.meta.fetched_at == NOW
+    assert coops.calls == 2
+
+
+async def test_failure_without_cache(setup: tuple[DatasetService, FakeCoops, Clock]) -> None:
+    service, coops, _ = setup
+    coops.fail = True
+    spot = get_spot("rudee-inlet")
+    assert spot
+    with pytest.raises(DatasetFailedError):
+        await service.tides(spot)
+
+
+async def test_new_local_day_refetches(setup: tuple[DatasetService, FakeCoops, Clock]) -> None:
+    service, coops, clock = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    await service.tides(spot)
+    clock.now = datetime(2026, 12, 1, 5, 30, tzinfo=UTC)  # 00:30 in Virginia, within the TTL
+    await service.tides(spot)
+    assert coops.calls == 2
+
+
+async def test_unavailable_without_a_station(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, _, _ = setup
+    spot = get_spot("montauk-harbor")
+    assert spot
+    result = await service.water(spot.model_copy(update={"id": "nowhere"}))
+    assert result.status == "unavailable"
+
+
+@pytest.fixture
+def client(setup: tuple[DatasetService, FakeCoops, Clock]) -> Any:
+    service, coops, _ = setup
+    app.dependency_overrides[get_service] = lambda: service
+    yield TestClient(app), coops
+    app.dependency_overrides.clear()
+
+
+def test_route_serves_the_camel_case_contract(client: Any) -> None:
+    http, _ = client
+    body = http.get("/v1/locations/rudee-inlet/tides").json()
+    assert body["status"] == "available"
+    assert set(body["meta"]) == {"fetchedAt", "expiresAt", "sources", "isDemonstration"}
+    assert body["meta"]["fetchedAt"] == "2026-11-30T15:00:00Z"
+    assert set(body["data"]["curve"]) == {"start", "intervalMinutes", "heightsM"}
+    assert body["data"]["events"][0]["heightM"] == 0.9
+
+
+def test_route_errors(client: Any) -> None:
+    http, coops = client
+    assert http.get("/v1/locations/nowhere/tides").status_code == 404
+    coops.fail = True
+    response = http.get("/v1/locations/rudee-inlet/tides")
+    assert response.status_code == 502
+    assert "503" in response.json()["detail"]
+
+
+def test_astronomy_route(client: Any) -> None:
+    http, _ = client
+    body = http.get("/v1/locations/mission-bay/astronomy").json()
+    assert body["status"] == "available"
+    assert len(body["data"]["days"]) == 9
+    assert body["meta"]["sources"][0]["provider"] == "Astronomical calculation"
+
+
+async def test_unreadable_cache_entry_is_a_miss(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    service, coops, _ = setup
+    spot = get_spot("rudee-inlet")
+    assert spot
+    await service.cache.set(CacheKey("tides", spot.id), {"data": {"old": "format"}}, 60)
+    result = await service.tides(spot)
+    assert result.status == "available" and coops.calls == 1

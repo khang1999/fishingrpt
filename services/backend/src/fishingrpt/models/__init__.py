@@ -1,43 +1,44 @@
-"""Pydantic models for Fishing Report."""
+"""Pydantic models mirroring the frontend contract in apps/web/lib/types."""
 
-from fishingrpt.models.astronomy import (
-    AstronomyData,
-    DailyAstronomy,
-    MoonEvents,
-    MoonPhase,
-    MoonPhaseName,
-    SolunarPeriod,
-    SolunarPeriodType,
-    SolunarTrigger,
-    SunEvents,
+from fishingrpt.models.astronomy import AstronomyData, DailyAstronomy, SolunarPeriod
+from fishingrpt.models.common import DatasetAvailable, DatasetMeta, DatasetUnavailable, DataSource
+from fishingrpt.models.location import Coordinates, NWSGridpoint, Spot, SpotStations, Station
+from fishingrpt.models.tides import TideCurve, TideData, TideEvent
+from fishingrpt.models.water import (
+    CurrentEvent,
+    Measured,
+    TemperatureReading,
+    TidalCurrents,
+    WaterData,
+    WaterTemperature,
+    Waves,
 )
-from fishingrpt.models.forecast import DataSource, Forecast, ForecastMeta
-from fishingrpt.models.location import Coordinates, Location, LocationSummary, NWSGridpoint
-from fishingrpt.models.tides import TideData, TideEvent, TidePoint, TideType
-from fishingrpt.models.weather import DailyForecast, HourlyWeather, WeatherData
+from fishingrpt.models.weather import DailyWeather, HourlyWeather, WeatherData
 
 __all__ = [
     "AstronomyData",
     "Coordinates",
+    "CurrentEvent",
     "DailyAstronomy",
-    "DailyForecast",
+    "DailyWeather",
     "DataSource",
-    "Forecast",
-    "ForecastMeta",
+    "DatasetAvailable",
+    "DatasetMeta",
+    "DatasetUnavailable",
     "HourlyWeather",
-    "Location",
-    "LocationSummary",
-    "MoonEvents",
-    "MoonPhase",
-    "MoonPhaseName",
+    "Measured",
     "NWSGridpoint",
     "SolunarPeriod",
-    "SolunarPeriodType",
-    "SolunarTrigger",
-    "SunEvents",
+    "Spot",
+    "SpotStations",
+    "Station",
+    "TemperatureReading",
+    "TidalCurrents",
+    "TideCurve",
     "TideData",
     "TideEvent",
-    "TidePoint",
-    "TideType",
+    "WaterData",
+    "WaterTemperature",
+    "Waves",
     "WeatherData",
 ]

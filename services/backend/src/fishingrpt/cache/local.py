@@ -1,11 +1,11 @@
 """Local filesystem cache for development."""
 
 import json
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from fishingrpt.cache.base import Cache, CacheKey, CacheEntry
+from fishingrpt.cache.base import Cache, CacheEntry, CacheKey
 from fishingrpt.config import get_settings
 
 
@@ -45,7 +45,7 @@ class LocalCache(Cache):
     async def set(self, key: CacheKey, data: Any, ttl_seconds: int) -> None:
         """Write cache entry to filesystem."""
         path = self._key_to_path(key)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         content = {
             "data": data,

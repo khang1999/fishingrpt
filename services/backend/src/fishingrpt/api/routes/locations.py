@@ -1,39 +1,70 @@
-"""Location endpoints."""
+"""Location and forecast endpoints, one per dataset so the report loads each independently."""
 
-from fastapi import APIRouter, HTTPException, Query
+from functools import cache
 
-from fishingrpt.models import Location, LocationSummary
-from fishingrpt.services.locations import LocationService
+from fastapi import APIRouter, Depends, HTTPException
+
+from fishingrpt.cache import create_cache
+from fishingrpt.locations import get_spot
+from fishingrpt.models import (
+    AstronomyData,
+    DatasetAvailable,
+    DatasetUnavailable,
+    Spot,
+    TideData,
+    WaterData,
+    WeatherData,
+)
+from fishingrpt.services.datasets import DatasetFailedError, DatasetService
 
 router = APIRouter(prefix="/locations", tags=["locations"])
 
-# Service instance (will be injected via dependency in production)
-location_service = LocationService()
+
+@cache
+def get_service() -> DatasetService:
+    return DatasetService(create_cache())
 
 
-@router.get("/search", response_model=list[LocationSummary])
-async def search_locations(
-    q: str = Query(..., min_length=2, description="Search query"),
-    limit: int = Query(10, ge=1, le=50, description="Maximum results"),
-) -> list[LocationSummary]:
-    """Search for fishing locations."""
-    return await location_service.search(q, limit=limit)
-
-
-@router.get("/{location_id}", response_model=Location)
-async def get_location(location_id: str) -> Location:
-    """Get location details by ID."""
-    location = await location_service.get(location_id)
-    if not location:
+def spot_or_404(spot_id: str) -> Spot:
+    spot = get_spot(spot_id)
+    if spot is None:
         raise HTTPException(status_code=404, detail="Location not found")
-    return location
+    return spot
 
 
-@router.get("/nearby", response_model=list[LocationSummary])
-async def nearby_locations(
-    lat: float = Query(..., ge=-90, le=90),
-    lon: float = Query(..., ge=-180, le=180),
-    limit: int = Query(10, ge=1, le=50),
-) -> list[LocationSummary]:
-    """Find locations near coordinates."""
-    return await location_service.nearby(lat, lon, limit=limit)
+Service = Depends(get_service)
+SpotParam = Depends(spot_or_404)
+
+
+@router.get("/{spot_id}", response_model=Spot)
+async def location(spot: Spot = SpotParam) -> Spot:
+    return spot
+
+
+@router.get("/{spot_id}/tides", response_model=DatasetAvailable[TideData] | DatasetUnavailable)
+async def tides(spot: Spot = SpotParam, service: DatasetService = Service) -> object:
+    try:
+        return await service.tides(spot)
+    except DatasetFailedError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
+
+
+@router.get("/{spot_id}/astronomy", response_model=DatasetAvailable[AstronomyData])
+async def astronomy(spot: Spot = SpotParam, service: DatasetService = Service) -> object:
+    return await service.astronomy(spot)
+
+
+@router.get("/{spot_id}/weather", response_model=DatasetAvailable[WeatherData] | DatasetUnavailable)
+async def weather(spot: Spot = SpotParam, service: DatasetService = Service) -> object:
+    try:
+        return await service.weather(spot)
+    except DatasetFailedError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
+
+
+@router.get("/{spot_id}/water", response_model=DatasetAvailable[WaterData] | DatasetUnavailable)
+async def water(spot: Spot = SpotParam, service: DatasetService = Service) -> object:
+    try:
+        return await service.water(spot)
+    except DatasetFailedError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e

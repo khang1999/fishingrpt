@@ -30,15 +30,15 @@ class Settings(BaseSettings):
     s3_bucket: str = ""
     s3_prefix: str = "cache"
 
-    # Provider timeouts (seconds)
-    provider_timeout: float = 30.0
-    provider_retries: int = 3
+    # Provider timeout (seconds)
+    provider_timeout: float = 20.0
 
-    # Cache TTLs (seconds)
-    cache_ttl_weather: int = 1800  # 30 minutes
-    cache_ttl_tides: int = 2592000  # 30 days
-    cache_ttl_astronomy: int = 31536000  # 1 year
-    cache_ttl_locations: int = 2592000  # 30 days
+    # How long each dataset counts as current (seconds). Past this it is refetched,
+    # and if the provider then fails the cached copy is served as stale.
+    ttl_tides: int = 86400
+    ttl_astronomy: int = 86400
+    ttl_weather: int = 3600
+    ttl_water: int = 1800
 
 
 @lru_cache

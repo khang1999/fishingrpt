@@ -1,13 +1,13 @@
 """FastAPI application entry point."""
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from fishingrpt.api.routes import health, locations
 from fishingrpt.config import get_settings
-from fishingrpt.api.routes import health, locations, forecast
 
 
 @asynccontextmanager
@@ -35,19 +35,17 @@ def create_app() -> FastAPI:
         redoc_url="/redoc" if docs_enabled else None,
     )
 
-    # CORS
+    # The static frontend calls the API from its own origin; nothing uses cookies
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET"],
+        allow_headers=["Accept"],
     )
 
     # Routes
     app.include_router(health.router)
     app.include_router(locations.router, prefix=settings.api_prefix)
-    app.include_router(forecast.router, prefix=settings.api_prefix)
 
     return app
 

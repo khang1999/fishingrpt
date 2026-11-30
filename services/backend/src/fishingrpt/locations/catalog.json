@@ -1,0 +1,160 @@
+{
+  "spots": [
+    {
+      "id": "rudee-inlet",
+      "name": "Rudee Inlet",
+      "type": "inlet",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "coordinates": {
+        "lat": 36.8306,
+        "lon": -75.969
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "lynnhaven-inlet",
+      "name": "Lynnhaven Inlet",
+      "type": "inlet",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "coordinates": {
+        "lat": 36.906,
+        "lon": -76.092
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "virginia-beach-oceanfront",
+      "name": "Virginia Beach Oceanfront",
+      "type": "beach",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "coordinates": {
+        "lat": 36.853,
+        "lon": -75.976
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "virginia-beach-fishing-pier",
+      "name": "Virginia Beach Fishing Pier",
+      "type": "pier",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "coordinates": {
+        "lat": 36.8478,
+        "lon": -75.9718
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "sandbridge-beach",
+      "name": "Sandbridge Beach",
+      "type": "beach",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "coordinates": {
+        "lat": 36.733,
+        "lon": -75.939
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "chesapeake-bay-bridge-tunnel",
+      "name": "Chesapeake Bay Bridge-Tunnel",
+      "type": "bridge",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "coordinates": {
+        "lat": 36.9667,
+        "lon": -76.1139
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "ocean-city-inlet",
+      "name": "Ocean City Inlet",
+      "type": "inlet",
+      "cityName": "Ocean City",
+      "stateName": "Maryland",
+      "coordinates": {
+        "lat": 38.3243,
+        "lon": -75.086
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "oregon-inlet",
+      "name": "Oregon Inlet",
+      "type": "inlet",
+      "cityName": "Outer Banks",
+      "stateName": "North Carolina",
+      "coordinates": {
+        "lat": 35.77,
+        "lon": -75.53
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "hatteras-inlet",
+      "name": "Hatteras Inlet",
+      "type": "inlet",
+      "cityName": "Outer Banks",
+      "stateName": "North Carolina",
+      "coordinates": {
+        "lat": 35.198,
+        "lon": -75.755
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "key-west-harbor",
+      "name": "Key West Harbor",
+      "type": "harbor",
+      "cityName": "Key West",
+      "stateName": "Florida",
+      "coordinates": {
+        "lat": 24.556,
+        "lon": -81.808
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "san-luis-pass",
+      "name": "San Luis Pass",
+      "type": "inlet",
+      "cityName": "Galveston",
+      "stateName": "Texas",
+      "coordinates": {
+        "lat": 29.083,
+        "lon": -95.119
+      },
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "montauk-harbor",
+      "name": "Montauk Harbor",
+      "type": "harbor",
+      "cityName": "Montauk",
+      "stateName": "New York",
+      "coordinates": {
+        "lat": 41.077,
+        "lon": -71.937
+      },
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "mission-bay",
+      "name": "Mission Bay",
+      "type": "bay",
+      "cityName": "San Diego",
+      "stateName": "California",
+      "coordinates": {
+        "lat": 32.768,
+        "lon": -117.228
+      },
+      "timezone": "America/Los_Angeles"
+    }
+  ]
+}

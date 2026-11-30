@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ProsePage } from "@/components/shell/ProsePage";
+import { isDemonstrationData } from "@/lib/api";
 import type { SpotFixture } from "@/lib/api/fixture";
 import { SPOTS, spotPath } from "@/lib/catalog";
 import type { DataSource } from "@/lib/types";
@@ -45,7 +46,38 @@ function station(source: DataSource | undefined): string {
   return `${name}${id}${nearby}`;
 }
 
+type ResolvedStation = { id: string; name: string; distanceKm: number; provider: "coops" | "ndbc" };
+type SpotStations = Record<"tides" | "waterTemperature" | "currents" | "waves", ResolvedStation | null>;
+
+/** Matches the backend: a station within 2 km counts as at the spot. */
+const AT_SPOT_KM = 2;
+
+function resolved(entry: ResolvedStation | null): string {
+  if (!entry) return "Not reported";
+  return station({
+    provider: entry.provider === "coops" ? "NOAA CO-OPS" : "NOAA NDBC",
+    stationId: entry.id,
+    stationName: entry.name,
+    kind: "observed",
+    isNearbyStation: entry.distanceKm > AT_SPOT_KM,
+    distanceKm: entry.distanceKm,
+  });
+}
+
 async function stationRows() {
+  if (!isDemonstrationData()) {
+    const stations = (await import("@/lib/catalog/stations.json")).default as Record<string, SpotStations>;
+    return SPOTS.map((spot) => {
+      const s = stations[spot.id];
+      return {
+        spot,
+        tides: resolved(s?.tides ?? null),
+        temperature: resolved(s?.waterTemperature ?? null),
+        waves: resolved(s?.waves ?? null),
+        currents: resolved(s?.currents ?? null),
+      };
+    });
+  }
   return Promise.all(
     SPOTS.map(async (spot) => {
       const fixture = (await import(`../../fixtures/${spot.id}.json`)).default as SpotFixture;
@@ -162,10 +194,12 @@ export default async function DataSourcesPage() {
         ))}
       </dl>
 
-      <p className="text-[13px] text-ink-muted">
-        This prototype does not yet connect to these providers. Reports use generated demonstration data, labeled on
-        every forecast, with the same structure and station metadata the live service will use.
-      </p>
+      {isDemonstrationData() && (
+        <p className="text-[13px] text-ink-muted">
+          This build does not connect to these providers. Reports use generated demonstration data, labeled on every
+          forecast, with the same structure and station metadata the live service uses.
+        </p>
+      )}
     </ProsePage>
   );
 }

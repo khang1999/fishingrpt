@@ -1,88 +1,46 @@
-"""Astronomy and solunar models."""
+"""Sun, moon and solunar periods. Periods are astronomical, with no rating of fish activity."""
 
-from datetime import datetime
-from enum import Enum
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from fishingrpt.models.base import CamelModel, Instant, LocalDate
 
+MoonPhaseName = Literal[
+    "new-moon",
+    "waxing-crescent",
+    "first-quarter",
+    "waxing-gibbous",
+    "full-moon",
+    "waning-gibbous",
+    "last-quarter",
+    "waning-crescent",
+]
 
-class MoonPhaseName(str, Enum):
-    """Moon phase names."""
-
-    NEW_MOON = "new_moon"
-    WAXING_CRESCENT = "waxing_crescent"
-    FIRST_QUARTER = "first_quarter"
-    WAXING_GIBBOUS = "waxing_gibbous"
-    FULL_MOON = "full_moon"
-    WANING_GIBBOUS = "waning_gibbous"
-    LAST_QUARTER = "last_quarter"
-    WANING_CRESCENT = "waning_crescent"
-
-
-class SolunarPeriodType(str, Enum):
-    """Solunar period types."""
-
-    MAJOR = "major"
-    MINOR = "minor"
+SolunarEvent = Literal["moon-transit", "moon-opposite-transit", "moonrise", "moonset"]
 
 
-class SolunarTrigger(str, Enum):
-    """What triggers the solunar period."""
-
-    MOON_TRANSIT = "moon_transit"
-    MOON_UNDERFOOT = "moon_underfoot"
-    MOONRISE = "moonrise"
-    MOONSET = "moonset"
-
-
-class MoonPhase(BaseModel):
-    """Moon phase information."""
-
-    name: MoonPhaseName = Field(..., description="Phase name")
-    illumination: float = Field(..., ge=0, le=1, description="Illumination fraction")
-    age: float = Field(..., ge=0, description="Days since new moon")
+class DailyAstronomy(CamelModel):
+    date: LocalDate
+    first_light: Instant | None
+    sunrise: Instant | None
+    sunset: Instant | None
+    last_light: Instant | None
+    moonrise: Instant | None
+    moonset: Instant | None
+    moon_transit: Instant | None
+    moon_opposite_transit: Instant | None
+    moon_phase_angle: float
+    moon_phase: MoonPhaseName
+    moon_illumination: float
 
 
-class SunEvents(BaseModel):
-    """Daily sun events."""
-
-    rise: datetime | None = Field(None, description="Sunrise (UTC)")
-    set: datetime | None = Field(None, description="Sunset (UTC)")
-    transit: datetime | None = Field(None, description="Solar noon (UTC)")
-
-
-class MoonEvents(BaseModel):
-    """Daily moon events."""
-
-    rise: datetime | None = Field(None, description="Moonrise (UTC)")
-    set: datetime | None = Field(None, description="Moonset (UTC)")
-    transit: datetime | None = Field(None, description="Moon transit (UTC)")
+class SolunarPeriod(CamelModel):
+    type: Literal["major", "minor"]
+    start: Instant
+    end: Instant
+    event: SolunarEvent
+    event_time: Instant
 
 
-class SolunarPeriod(BaseModel):
-    """Fishing activity period based on lunar position."""
-
-    start: datetime = Field(..., description="Period start (UTC)")
-    end: datetime = Field(..., description="Period end (UTC)")
-    type: SolunarPeriodType = Field(..., description="Major or minor period")
-    trigger: SolunarTrigger = Field(..., description="Astronomical trigger")
-    rating: int = Field(..., ge=1, le=5, description="Intensity rating based on moon phase")
-
-
-class DailyAstronomy(BaseModel):
-    """Astronomy data for a single day."""
-
-    date: str = Field(..., description="Date (YYYY-MM-DD)")
-    moon_phase: MoonPhase
-    sun: SunEvents
-    moon: MoonEvents
-    solunar_periods: list[SolunarPeriod] = Field(default_factory=list)
-
-
-class AstronomyData(BaseModel):
-    """Complete astronomy dataset for a location."""
-
-    coordinates: tuple[float, float] = Field(..., description="(lat, lon)")
-    timezone: str = Field(..., description="IANA timezone")
-    days: list[DailyAstronomy] = Field(default_factory=list)
-    calculated_at: datetime = Field(..., description="When calculations were performed")
+class AstronomyData(CamelModel):
+    days: list[DailyAstronomy]
+    solunar: list[SolunarPeriod]
