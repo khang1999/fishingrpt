@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
+
 import { DataFreshnessIndicator } from "@/components/status/DataFreshnessIndicator";
 import { DemonstrationDataIndicator } from "@/components/status/DemonstrationDataIndicator";
 import { SPOT_TYPE_LABELS } from "@/lib/catalog";
+import { cityPath, countryPath, statePath } from "@/lib/catalog/hierarchy";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { formatLocalDateLabel, formatTime, formatTimeZoneName } from "@/lib/format/time";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
@@ -11,6 +14,8 @@ import type { Spot } from "@/lib/types";
 import { DateNavigator } from "./DateNavigator";
 import { FavoriteLocationButton } from "./FavoriteLocationButton";
 import { ShareLocationButton } from "./ShareLocationButton";
+
+const PLACE_LINK = "rounded-sm underline decoration-rule underline-offset-2 hover:text-ink hover:decoration-current";
 
 export function LocationHeader({ location }: { location: Spot }) {
   const { now, today } = useReportDate();
@@ -31,7 +36,18 @@ export function LocationHeader({ location }: { location: Spot }) {
           <ShareLocationButton name={location.name} />
         </div>
         <p className="mt-1 text-[13px] text-ink-secondary">
-          {SPOT_TYPE_LABELS[location.type]} · {location.cityName}, {location.stateName}, {location.countryName}
+          {SPOT_TYPE_LABELS[location.type]} ·{" "}
+          <Link href={cityPath(location)} className={PLACE_LINK}>
+            {location.cityName}
+          </Link>
+          ,{" "}
+          <Link href={statePath(location)} className={PLACE_LINK}>
+            {location.stateName}
+          </Link>
+          ,{" "}
+          <Link href={countryPath(location.countrySlug)} className={PLACE_LINK}>
+            {location.countryName}
+          </Link>
           {now !== null && today && (
             <span className="tabular-nums text-ink-muted">
               {" · "}

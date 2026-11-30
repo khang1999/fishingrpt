@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { SPOT_TYPE_LABELS, featuredCities, getCity, getSpot, spotPath, spotsInCity } from "@/lib/catalog";
+import { locationCount } from "@/lib/catalog/hierarchy";
 import { searchCatalog } from "@/lib/catalog/search";
 import { formatDistance } from "@/lib/format/units";
 import { distanceKm } from "@/lib/geo";
@@ -338,7 +339,7 @@ function OptionBody({ option, unit }: { option: Option; unit: "mi" | "km" }) {
   const context =
     entry.kind === "spot"
       ? `${entry.cityName}, ${entry.stateName} · ${SPOT_TYPE_LABELS[entry.type]}`
-      : `City · ${spotsInCity(entry.id).length} fishing spots`;
+      : `City · ${locationCount(spotsInCity(entry.id).length)}`;
   return (
     <>
       <span className="min-w-0 flex-1">

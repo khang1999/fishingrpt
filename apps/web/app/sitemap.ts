@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { indexableSpots, spotPath } from "@/lib/catalog";
+import { CITIES, indexableSpots, spotPath } from "@/lib/catalog";
+import { cityPath, countries, countryPath, statePath, statesInCountry } from "@/lib/catalog/hierarchy";
 import { absoluteUrl } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -16,5 +17,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "daily" as const,
     priority: 0.8,
   }));
-  return [...pages, ...spots];
+  // Directories are listed only when they lead to at least one indexable location
+  const listed = new Set(indexableSpots().flatMap((s) => [countryPath(s.countrySlug), statePath(s), cityPath(s)]));
+  const directories = [
+    ...countries().map((c) => countryPath(c.countrySlug)),
+    ...countries().flatMap((c) => statesInCountry(c.countrySlug).map(statePath)),
+    ...CITIES.map(cityPath),
+  ]
+    .filter((path) => listed.has(path))
+    .map((path) => ({ url: absoluteUrl(path), changeFrequency: "weekly" as const, priority: 0.6 }));
+  return [...pages, ...directories, ...spots];
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { LocationSearch } from "@/components/search/LocationSearch";
 import { SPOTS, SPOT_TYPE_LABELS, featuredCities, spotContext, spotPath, spotsInCity } from "@/lib/catalog";
+import { cityPath } from "@/lib/catalog/hierarchy";
 import { nearestSpots } from "@/lib/catalog/search";
 import { formatDistance } from "@/lib/format/units";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
@@ -98,9 +99,9 @@ export function DiscoveryWorkspace() {
               key={city.id}
               className="grid gap-x-6 gap-y-1 border-b border-rule px-1 py-2.5 sm:grid-cols-[220px_1fr]"
             >
-              <span className="text-[14px] font-medium text-ink">
+              <Link href={cityPath(city)} className="text-[14px] font-medium text-ink hover:underline">
                 {city.name}, {city.stateName}
-              </span>
+              </Link>
               <span className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
                 {spotsInCity(city.id).map((spot) => (
                   <Link key={spot.id} href={spotPath(spot)} className="text-accent hover:underline">
@@ -111,6 +112,9 @@ export function DiscoveryWorkspace() {
             </li>
           ))}
         </ul>
+        <Link href="/us/" className="mt-3 inline-block px-1 text-[13px] text-accent hover:underline">
+          All fishing locations by state
+        </Link>
       </section>
 
       <FeaturedForecast />
