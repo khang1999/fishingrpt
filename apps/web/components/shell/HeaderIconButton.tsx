@@ -1,19 +1,25 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-interface HeaderIconButtonProps {
+interface HeaderIconButtonProps extends Omit<ComponentProps<"button">, "children"> {
   label: string;
   icon: LucideIcon;
-  onClick?: () => void;
-  disabled?: boolean;
-  className?: string;
 }
 
-export function HeaderIconButton({ label, icon: Icon, onClick, disabled = false, className }: HeaderIconButtonProps) {
+/** Icon-only header control with a tooltip. Extra props and the ref reach the button, so it can be a popover trigger. */
+export function HeaderIconButton({
+  label,
+  icon: Icon,
+  className,
+  disabled = false,
+  onClick,
+  ...rest
+}: HeaderIconButtonProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -26,8 +32,10 @@ export function HeaderIconButton({ label, icon: Icon, onClick, disabled = false,
           className={cn(
             "inline-flex size-9 items-center justify-center rounded-md text-ink-secondary",
             disabled ? "cursor-default opacity-45" : "hover:bg-surface-sunken hover:text-ink",
+            "data-[state=open]:bg-surface-sunken data-[state=open]:text-ink",
             className,
           )}
+          {...rest}
         >
           <Icon aria-hidden className="size-[18px]" strokeWidth={1.75} />
         </button>

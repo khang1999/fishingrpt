@@ -1,23 +1,33 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ProsePage } from "@/components/shell/ProsePage";
 
 export const metadata: Metadata = {
   title: "About",
+  description: "Fishing Report combines tides, solunar fishing times, wind and weather for coastal fishing locations.",
 };
 
 export default function AboutPage() {
   return (
     <ProsePage title="About Fishing Report">
       <p>
-        Fishing Report brings tide predictions, solunar fishing times, wind and weather for a
-        coastal location into one report, so you can plan a trip without switching between tools.
+        Fishing Report brings tide predictions, solunar fishing times, wind and weather for a coastal fishing location
+        into one report, so you can decide when and where to fish without switching between tools.
       </p>
       <p>
-        It shows the underlying conditions and leaves the judgment to you. There are no fishing
-        scores or ratings, and nothing is estimated when a source has no data.
+        It shows the underlying conditions and leaves the judgment to you. There are no fishing scores, ratings or
+        &ldquo;best day&rdquo; labels, and nothing is estimated when a source has no data. See{" "}
+        <Link href="/data-sources/" className="text-accent hover:underline">
+          Data sources
+        </Link>{" "}
+        for where each measurement comes from.
       </p>
-      <p>Fishing Report is free to use and does not require an account.</p>
+      <h2>Your data</h2>
+      <p>
+        Fishing Report does not have accounts. Favorites, recently viewed locations and settings are saved in your
+        browser only. Your location is requested only when you choose Use my location, and it is not stored.
+      </p>
     </ProsePage>
   );
 }

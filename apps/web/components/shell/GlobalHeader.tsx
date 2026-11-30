@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { LocationSearch } from "@/components/search/LocationSearch";
+import { SettingsPopover } from "@/components/settings/SettingsPopover";
 import { findSpotByPathname } from "@/lib/catalog";
 import { useUserLocation } from "@/lib/user-location";
 
@@ -47,9 +48,13 @@ export function GlobalHeader() {
           }}
           className="hidden md:inline-flex"
         />
-        <HeaderIconButton label="Units" icon={Ruler} disabled className="hidden md:inline-flex" />
+        <SettingsPopover unitsOnly>
+          <HeaderIconButton label="Units" icon={Ruler} className="hidden md:inline-flex" />
+        </SettingsPopover>
         <AppearanceToggle />
-        <HeaderIconButton label="Preferences" icon={SlidersHorizontal} disabled className="hidden sm:inline-flex" />
+        <SettingsPopover>
+          <HeaderIconButton label="Preferences" icon={SlidersHorizontal} className="hidden sm:inline-flex" />
+        </SettingsPopover>
       </div>
     </header>
   );

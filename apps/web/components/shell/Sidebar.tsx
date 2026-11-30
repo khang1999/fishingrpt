@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { SettingsPopover } from "@/components/settings/SettingsPopover";
 import { findSpotByPathname, getSpot, spotContext, spotPath } from "@/lib/catalog";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
@@ -80,10 +81,12 @@ export function Sidebar() {
       </div>
 
       <nav aria-label="Site" className="border-t border-rule px-2 py-2">
-        <button type="button" aria-disabled className={cn(rowClass, "cursor-default text-ink-muted opacity-60")}>
-          <Settings aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
-          Settings
-        </button>
+        <SettingsPopover side="right" align="end">
+          <button type="button" className={cn(rowClass, idleClass, "data-[state=open]:bg-surface-sunken")}>
+            <Settings aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+            Settings
+          </button>
+        </SettingsPopover>
         <SidebarLink href="/data-sources/" icon={Database} active={samePath(pathname, "/data-sources/")}>
           Data sources
         </SidebarLink>
