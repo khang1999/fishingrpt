@@ -143,9 +143,9 @@ export function outlookCell(model: ActivityModel, ctx: SummaryContext): SummaryC
   }
   const detail =
     best.value === "None"
-      ? "No High or Peak window"
+      ? "No best time today"
       : best.value === "None left today"
-        ? "No High or Peak window left"
+        ? "No best time left today"
         : `Best ${best.value}`;
   const current = ctx.isToday ? hourContaining(day.hours, ctx.now)?.reading : undefined;
   return {

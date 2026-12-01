@@ -120,7 +120,7 @@ describe("fishing activity cells", () => {
 
   it("says when no High or Peak window is left", () => {
     expect(outlookCell(s.model, { ...day, isToday: true, now: s.at(21) })).toMatchObject({
-      detail: "No High or Peak window left",
+      detail: "No best time left today",
     });
   });
 
