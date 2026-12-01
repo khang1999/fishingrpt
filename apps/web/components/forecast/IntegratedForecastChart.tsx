@@ -219,9 +219,15 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
   const nowInRange = now !== null && now >= range.start && now < range.end;
 
   const activityBlocker = tides ? (astronomy ? null : props.astronomy) : props.tides;
+
+  // The National Weather Service forecast starts at the hour it was last issued, so hours earlier in the
+  // day have no wind or weather. Say so in the empty stretch instead of leaving it blank.
+  const firstHour = hours.length > 0 ? Date.parse(hours[0].time) : null;
+  const gapWidth = firstHour !== null && width > 0 ? x(Math.min(firstHour, range.end)) - gutter : 0;
   const tideMessage = props.tides.status !== "available" && props.tides.status !== "stale";
   const periodMessage = props.astronomy.status !== "available" && props.astronomy.status !== "stale";
   const weatherMessage = props.weather.status !== "available" && props.weather.status !== "stale";
+  const weatherGap = !weatherMessage && gapWidth >= 96;
 
   return (
     <div>
@@ -388,6 +394,20 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
               className="text-xs"
             />
           </LaneMessage>
+        )}
+        {weatherGap && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute flex items-center justify-center px-3 text-center text-xs leading-snug text-ink-muted"
+            style={{
+              left: gutter,
+              width: gapWidth,
+              top: LANES.wind.top,
+              height: LANES.weather.top + LANES.weather.height - LANES.wind.top,
+            }}
+          >
+            Earlier hours are not in the weather forecast
+          </div>
         )}
         {weatherMessage && (
           <LaneMessage
