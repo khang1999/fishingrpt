@@ -64,6 +64,9 @@ require_remote_state() {
 deploy_stage() {
     local stage="$1"
     local tfvars="$TF_DIR/${stage}.tfvars"
+    # Untracked settings for this machine (alert_email), if present; see prod.tfvars
+    local -a extra_vars=()
+    [ -f "$TF_DIR/${stage}.secrets.tfvars" ] && extra_vars=(-var-file="$TF_DIR/${stage}.secrets.tfvars")
 
     if ! aws configure list-profiles 2>/dev/null | grep -qx "$AWS_PROFILE"; then
         echo "❌ AWS profile '$AWS_PROFILE' not found"
@@ -88,7 +91,7 @@ deploy_stage() {
     echo "  Terraform: $stage"
     echo "================================================"
     tf_init "$stage"
-    terraform -chdir="$TF_DIR" plan -input=false -var-file="$tfvars" -out=tfplan
+    terraform -chdir="$TF_DIR" plan -input=false -var-file="$tfvars" "${extra_vars[@]}" -out=tfplan
     terraform -chdir="$TF_DIR" apply -input=false tfplan
     rm -f "$TF_DIR/tfplan"
 
