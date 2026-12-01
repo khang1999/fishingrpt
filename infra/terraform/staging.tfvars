@@ -10,10 +10,11 @@ aws_account_id = "991091355172"
 # Domains - leave empty to use CloudFront/API Gateway defaults
 # Update these after setting up DNS and ACM certificate
 api_domain  = ""
-site_domain = ""
+site_domain = "staging.fishingrpt.com"
 
 # SSL Certificate - create in ACM after DNS is configured
-# certificate_arn = "arn:aws:acm:us-east-1:ACCOUNT_ID:certificate/CERT_ID"
+# The prod certificate covers fishingrpt.com and *.fishingrpt.com
+certificate_arn = "arn:aws:acm:us-east-1:991091355172:certificate/2f21f52b-0823-46db-90d0-aa492982d77f"
 
 # Site deploys from GitHub Actions when the staging branch is pushed
 # (.github/workflows/staging-deploy.yml). The role trusts only that branch.
