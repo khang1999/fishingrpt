@@ -12,6 +12,8 @@ fishingrpt/
 │   └── backend/                # Python FastAPI backend (modular monolith)
 │       ├── src/fishingrpt/     # Application package
 │       └── scripts/            # Lambda packaging
+├── design/
+│   └── brand/                  # Logo files, brand colors and the script that builds them
 ├── data/
 │   └── catalog/                # Curated places, snapshots, overrides, coverage reports
 ├── sample-data/                # API documentation

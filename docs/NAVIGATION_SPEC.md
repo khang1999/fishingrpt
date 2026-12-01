@@ -72,7 +72,7 @@ Create a compact, professional header approximately 52–60px tall.
 
 Display the Fishing Report wordmark.
 
-The wordmark should be understated, typographic, and recognizable.
+The wordmark is the Fishing Report mark with the name beside it in live text. It should be understated and recognizable; see [DESIGN.md](DESIGN.md) for the brand rules.
 
 Clicking the wordmark should return users to the root homepage, which restores their last viewed forecast if available.
 

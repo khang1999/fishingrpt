@@ -243,9 +243,9 @@ Include:
 - Theme control.
 - Settings control.
 
-The wordmark should be typographic, restrained, and professional.
+The wordmark is the Fishing Report mark (a fish over three waves under a crescent) beside the name set in live text, stacked on two lines to stay compact. It should stay restrained and professional: the header is not a place for a larger or animated logo.
 
-Avoid a generic fish-shaped logo unless it is exceptionally subtle and distinctive.
+The logo is the supplied fish-and-waves design, not a generic fish clip-art mark. The files, colors, variants and minimum sizes are in [design/brand](../design/brand/README.md) and summarized in [DESIGN.md](DESIGN.md).
 
 The location search is the most important global interaction.
 
