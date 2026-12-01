@@ -9,6 +9,7 @@ to place-specific formats (timezone, distance labels) during assembly.
 """
 
 import asyncio
+import dataclasses
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -90,6 +91,7 @@ class SourceCache:
         ttl_seconds: int,
         fetch: Callable[[], Awaitable[T]],
         stale_ttl_seconds: int = 86400,  # Keep stale data for a day
+        decode: Callable[[Any], T] | None = None,
     ) -> CachedResult[T]:
         """Get data from cache or fetch from provider.
 
@@ -98,6 +100,9 @@ class SourceCache:
             ttl_seconds: How long the data is considered fresh
             fetch: Async function to call the provider
             stale_ttl_seconds: How long to keep data for stale fallback
+            decode: Rebuilds what `fetch` returns from its stored JSON. Needed whenever `fetch`
+                returns anything but a dict: the cache holds JSON, so without it a cache hit
+                would hand back plain dicts where a fresh fetch returned objects.
 
         Returns:
             CachedResult with the data and staleness information
@@ -106,7 +111,7 @@ class SourceCache:
         return await self.memo.get(
             str(source_key),
             ttl_seconds,
-            lambda: self._get_or_fetch(source_key, ttl_seconds, fetch, stale_ttl_seconds),
+            lambda: self._get_or_fetch(source_key, ttl_seconds, fetch, stale_ttl_seconds, decode),
         )
 
     async def _get_or_fetch(
@@ -115,9 +120,14 @@ class SourceCache:
         ttl_seconds: int,
         fetch: Callable[[], Awaitable[T]],
         stale_ttl_seconds: int,
+        decode: Callable[[Any], T] | None = None,
     ) -> CachedResult[T]:
         """Load from cache if fresh, otherwise fetch and cache."""
         now = self.clock()
+
+        def revive(data: Any) -> T:
+            return decode(data) if decode else cast(T, data)
+
         cache_key = self._cache_key(source_key)
         key_str = str(source_key)
 
@@ -126,8 +136,9 @@ class SourceCache:
         cached: SourceCacheEntry | None = None
         if entry:
             try:
+                # An entry the decoder cannot read (an older format) is a miss, not an error
                 cached = SourceCacheEntry(
-                    data=entry.data["data"],
+                    data=revive(entry.data["data"]),
                     fetched_at=datetime.fromisoformat(entry.data["fetched_at"]),
                     expires_at=datetime.fromisoformat(entry.data["expires_at"]),
                 )
@@ -182,6 +193,8 @@ def _serialize(obj: Any) -> Any:
     """Serialize Pydantic models and other objects to JSON-compatible dicts."""
     if hasattr(obj, "model_dump"):
         return obj.model_dump(mode="json", by_alias=True)
+    if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+        return {f.name: _serialize(getattr(obj, f.name)) for f in dataclasses.fields(obj)}
     if isinstance(obj, list):
         return [_serialize(item) for item in obj]
     if isinstance(obj, dict):

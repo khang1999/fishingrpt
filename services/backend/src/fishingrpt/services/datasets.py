@@ -16,6 +16,8 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, TypeVar
 from zoneinfo import ZoneInfo
 
+from pydantic import TypeAdapter
+
 from fishingrpt.cache import (
     Cache,
     CurrentsCacheKey,
@@ -30,6 +32,7 @@ from fishingrpt.locations import stations_for
 from fishingrpt.metrics import emit
 from fishingrpt.models import (
     AstronomyData,
+    CurrentEvent,
     DatasetAvailable,
     DatasetMeta,
     DatasetUnavailable,
@@ -95,6 +98,25 @@ def station_source(provider: str, station: Station, kind: MeasurementKind) -> Da
         distance_km=station.distance_km,
         confidence=station.confidence,
     )
+
+
+def _decode_observations(stored: list[dict[str, Any]]) -> list[BuoyObservation]:
+    """Buoy observations as the cache stores them (JSON), back to what the provider returns."""
+    return [
+        BuoyObservation(
+            time=datetime.fromisoformat(o["time"]),
+            wave_height_m=o["wave_height_m"],
+            dominant_period_s=o["dominant_period_s"],
+            wave_from_deg=o["wave_from_deg"],
+            water_temperature_c=o["water_temperature_c"],
+        )
+        for o in stored
+    ]
+
+
+_decode_temperatures = TypeAdapter(list[TemperatureReading]).validate_python
+_decode_currents = TypeAdapter(list[CurrentEvent]).validate_python
+_decode_tides = TypeAdapter(TideData).validate_python
 
 
 def hourly_readings(observations: list[BuoyObservation], now: datetime) -> list[TemperatureReading]:
@@ -163,6 +185,7 @@ class DatasetService:
                 source_key,
                 self.settings.ttl_tides,
                 lambda: self._valid_tides(station.id, window),
+                decode=_decode_tides,
             )
         except ProviderError as e:
             raise DatasetFailedError(str(e)) from e
@@ -334,6 +357,7 @@ class DatasetService:
                     ndbc_key,
                     self.settings.ttl_water,
                     lambda: self.ndbc.observations(station.id),
+                    decode=_decode_observations,
                 )
                 track_result(ndbc_result)
                 readings = hourly_readings(ndbc_result.data, now)
@@ -344,6 +368,7 @@ class DatasetService:
                     coops_key,
                     self.settings.ttl_water,
                     lambda: self.coops.water_temperature(station.id),
+                    decode=_decode_temperatures,
                 )
                 track_result(coops_result)
                 readings = [r for r in coops_result.data if now - r.time <= RECENT_TEMPERATURES]
@@ -376,6 +401,7 @@ class DatasetService:
                 source_key,
                 self.settings.ttl_tides,  # Same TTL as tides
                 lambda: self.coops.currents(station.id, station.bin, window.start, window.end),
+                decode=_decode_currents,
             )
             track_result(result)
             return TidalCurrents(
@@ -393,6 +419,7 @@ class DatasetService:
                 source_key,
                 self.settings.ttl_water,
                 lambda: self.ndbc.observations(station.id),
+                decode=_decode_observations,
             )
             track_result(result)
 

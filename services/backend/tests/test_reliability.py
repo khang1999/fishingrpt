@@ -11,8 +11,9 @@ import pytest
 from fishingrpt.cache import LocalCache
 from fishingrpt.config import get_settings
 from fishingrpt.locations import get_spot
-from fishingrpt.models import TideCurve, TideData, TideEvent
+from fishingrpt.models import CurrentEvent, TideCurve, TideData, TideEvent
 from fishingrpt.providers import ProviderError
+from fishingrpt.providers.ndbc import BuoyObservation
 from fishingrpt.services.datasets import DatasetFailedError, DatasetService
 
 NOW = datetime(2026, 11, 30, 15, 0, tzinfo=UTC)
@@ -156,3 +157,85 @@ def test_metric_lines_are_valid_emf(capsys: pytest.CaptureFixture[str]) -> None:
     assert spec["Dimensions"] == [[], ["Dataset"]]
     assert spec["Metrics"] == [{"Name": "DataAgeSeconds", "Unit": "Seconds"}]
     assert line["DataAgeSeconds"] == 12.5 and line["Dataset"] == "weather"
+
+
+class Buoy:
+    name = "NOAA NDBC"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def observations(self, station_id: str) -> list[BuoyObservation]:
+        self.calls += 1
+        return [
+            BuoyObservation(
+                time=NOW - timedelta(minutes=10 * i),
+                wave_height_m=0.8,
+                dominant_period_s=7.0,
+                wave_from_deg=90.0,
+                water_temperature_c=11.5,
+            )
+            for i in range(30)
+        ]
+
+
+class Currents(Coops):
+    async def currents(
+        self, station_id: str, bin_: int | None, start: datetime, end: datetime
+    ) -> list[CurrentEvent]:
+        self.calls += 1
+        return [
+            CurrentEvent(
+                time=start + timedelta(hours=2),
+                type="max-flood",
+                speed_ms=0.6,
+                direction_to_deg=45.0,
+            )
+        ]
+
+
+async def test_water_served_from_the_cache_matches_water_just_fetched(tmp_path: Path) -> None:
+    """A cache hit once returned plain dicts and strings for buoy observations (a 500 in
+    production). A second service with an empty in-process memo reads only from the cache."""
+    spot = get_spot("lynnhaven-inlet")  # buoy temperature and waves, CO-OPS currents
+    assert spot
+    clock = Clock()
+
+    def service(coops: Coops, buoy: Buoy) -> DatasetService:
+        s = DatasetService(
+            LocalCache(str(tmp_path)),
+            coops=coops,  # type: ignore[arg-type]
+            ndbc=buoy,  # type: ignore[arg-type]
+            clock=clock,
+        )
+        s.settings.ttl_water = 600
+        s.settings.ttl_tides = 600
+        return s
+
+    fetched = await service(Currents(), Buoy()).water(spot)
+    coops, buoy = Currents(), Buoy()
+    cached = await service(coops, buoy).water(spot)
+
+    assert (coops.calls, buoy.calls) == (0, 0), "the second service must not reach a provider"
+    assert fetched.status == cached.status == "available"
+    assert cached.data == fetched.data  # type: ignore[union-attr]
+    assert cached.data.temperature and cached.data.waves and cached.data.currents  # type: ignore[union-attr]
+
+
+async def test_a_cache_entry_written_in_the_old_format_is_refetched(tmp_path: Path) -> None:
+    """Buoy observations were once cached as strings. Those entries must not break the API."""
+    from fishingrpt.cache import CacheKey
+
+    cache = LocalCache(str(tmp_path))
+    stale = {
+        "data": ["BuoyObservation(time=datetime.datetime(2026, 11, 30), ...)"],
+        "fetched_at": NOW.isoformat(),
+        "expires_at": (NOW + timedelta(hours=1)).isoformat(),
+    }
+    await cache.set(CacheKey(namespace="ndbc", resource_id="observations/44087"), stale, 3600)
+    spot = get_spot("lynnhaven-inlet")
+    assert spot
+    buoy = Buoy()
+    service = DatasetService(cache, coops=Currents(), ndbc=buoy, clock=Clock())  # type: ignore[arg-type]
+    result = await service.water(spot)
+    assert result.status == "available" and buoy.calls == 1
