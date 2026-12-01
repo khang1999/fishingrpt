@@ -216,3 +216,17 @@ export function findSpotByPathname(pathname: string): Spot | undefined {
   const [country, state, citySlug, slug] = parts;
   return findSpotBySlugs(country, state, citySlug, slug);
 }
+
+/** Look up a catalog entry (city or spot) by ID. */
+export function getCatalogEntry(id: string): City | Spot | undefined {
+  return spotById.get(id) ?? cityById.get(id);
+}
+
+/** Convert state name to state code. */
+export function stateNameToCode(stateName: string): string | null {
+  const lower = stateName.toLowerCase();
+  for (const [code, data] of Object.entries(STATES)) {
+    if (data.stateName.toLowerCase() === lower) return code;
+  }
+  return null;
+}
