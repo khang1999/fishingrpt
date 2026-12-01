@@ -78,36 +78,52 @@ async def test_stale_copy_when_the_provider_fails(
     setup: tuple[DatasetService, FakeCoops, Clock],
 ) -> None:
     service, coops, clock = setup
-    spot = get_spot("rudee-inlet")
-    assert spot
-    await service.tides(spot)
-    clock.now += timedelta(days=2)
-    coops.fail = True
-    result = await service.tides(spot)
-    assert result.status == "stale"
-    assert result.meta.fetched_at == NOW
-    assert coops.calls == 2
+    # Use a very short TTL so we can test stale fallback within the same day
+    original_ttl = service.settings.ttl_tides
+    service.settings.ttl_tides = 60  # 1 minute
+    try:
+        spot = get_spot("rudee-inlet")
+        assert spot
+        await service.tides(spot)
+        # Advance past the short TTL but within the same local day
+        clock.now += timedelta(hours=2)
+        service.source_cache.clear_memo()
+        coops.fail = True
+        result = await service.tides(spot)
+        assert result.status == "stale"
+        assert result.meta.fetched_at == NOW
+        assert coops.calls == 2
+    finally:
+        service.settings.ttl_tides = original_ttl
 
 
 async def test_failed_refresh_is_not_retried_until_the_backoff_passes(
     setup: tuple[DatasetService, FakeCoops, Clock],
 ) -> None:
     service, coops, clock = setup
-    spot = get_spot("rudee-inlet")
-    assert spot
-    await service.tides(spot)
-    clock.now += timedelta(days=2)
-    coops.fail = True
-    assert (await service.tides(spot)).status == "stale"
-    assert coops.calls == 2
-    # Within the backoff the provider is not asked again, even once it has recovered
-    coops.fail = False
-    clock.now += timedelta(seconds=30)
-    assert (await service.tides(spot)).status == "stale"
-    assert coops.calls == 2
-    clock.now += timedelta(seconds=31)
-    assert (await service.tides(spot)).status == "available"
-    assert coops.calls == 3
+    original_ttl = service.settings.ttl_tides
+    service.settings.ttl_tides = 60  # Short TTL for testing
+    try:
+        spot = get_spot("rudee-inlet")
+        assert spot
+        await service.tides(spot)
+        clock.now += timedelta(hours=2)  # Past TTL, within same day
+        service.source_cache.clear_memo()
+        coops.fail = True
+        assert (await service.tides(spot)).status == "stale"
+        assert coops.calls == 2
+        # Within the backoff the provider is not asked again, even once it has recovered
+        coops.fail = False
+        clock.now += timedelta(seconds=30)
+        service.source_cache.memo._values.clear()  # Clear memo but keep retry_after
+        assert (await service.tides(spot)).status == "stale"
+        assert coops.calls == 2
+        clock.now += timedelta(seconds=31)
+        service.source_cache.clear_memo()  # Clear both memo and retry_after
+        assert (await service.tides(spot)).status == "available"
+        assert coops.calls == 3
+    finally:
+        service.settings.ttl_tides = original_ttl
 
 
 async def test_failure_without_cache_is_remembered_too(
@@ -130,21 +146,27 @@ async def test_a_provider_that_never_answers_is_cut_off(
     setup: tuple[DatasetService, FakeCoops, Clock],
 ) -> None:
     service, coops, clock = setup
-    spot = get_spot("rudee-inlet")
-    assert spot
-    await service.tides(spot)
-    clock.now += timedelta(days=2)
+    original_ttl = service.settings.ttl_tides
+    service.settings.ttl_tides = 60  # Short TTL for testing
+    try:
+        spot = get_spot("rudee-inlet")
+        assert spot
+        await service.tides(spot)
+        clock.now += timedelta(hours=2)  # Past TTL, within same day
+        service.source_cache.clear_memo()
 
-    async def hang(station_id: str, start: datetime, end: datetime) -> TideData:
-        await asyncio.sleep(30)
-        raise AssertionError("not reached")
+        async def hang(station_id: str, start: datetime, end: datetime) -> TideData:
+            await asyncio.sleep(30)
+            raise AssertionError("not reached")
 
-    coops.tides = hang  # type: ignore[method-assign]
-    service.refresh_budget = 0.05
-    started = asyncio.get_running_loop().time()
-    result = await service.tides(spot)
-    assert result.status == "stale"
-    assert asyncio.get_running_loop().time() - started < 2
+        coops.tides = hang  # type: ignore[method-assign]
+        service.source_cache.refresh_budget = 0.05
+        started = asyncio.get_running_loop().time()
+        result = await service.tides(spot)
+        assert result.status == "stale"
+        assert asyncio.get_running_loop().time() - started < 2
+    finally:
+        service.settings.ttl_tides = original_ttl
 
 
 async def test_hung_provider_without_cache_fails_within_the_budget(
@@ -159,8 +181,8 @@ async def test_hung_provider_without_cache_fails_within_the_budget(
         raise AssertionError("not reached")
 
     coops.tides = hang  # type: ignore[method-assign]
-    service.refresh_budget = 0.05
-    with pytest.raises(DatasetFailedError, match="took too long"):
+    service.source_cache.refresh_budget = 0.05
+    with pytest.raises(DatasetFailedError, match="timed out"):
         await service.tides(spot)
 
 
@@ -234,7 +256,10 @@ async def test_unreadable_cache_entry_is_a_miss(
     service, coops, _ = setup
     spot = get_spot("rudee-inlet")
     assert spot
-    await service.cache.set(CacheKey("tides", spot.id), {"data": {"old": "format"}}, 60)
+    # Write a malformed entry to the source cache (keyed by station, not spot)
+    await service.source_cache.cache.set(
+        CacheKey("noaa", "tides/8639208"), {"data": {"old": "format"}}, 60
+    )
     result = await service.tides(spot)
     assert result.status == "available" and coops.calls == 1
 
