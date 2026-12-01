@@ -87,7 +87,7 @@ function addLayers(map: MapLibreMap) {
     source: SOURCE,
     filter: ["has", "point_count"],
     layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": FONT, "text-size": 12 },
-    paint: { "text-color": "#ffffff" },
+    paint: { "text-color": c.surface },
   });
   map.addLayer({
     id: "spot-points",

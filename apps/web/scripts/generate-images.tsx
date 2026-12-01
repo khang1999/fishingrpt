@@ -14,13 +14,13 @@ import { fileURLToPath } from "node:url";
 import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 
-import { MARK_BASELINE, MARK_DOT, MARK_PATH } from "@/components/brand/Wordmark";
+import { LOGO_BOX, LOGO_COLORS, MARK_BOUNDS, MARK_LAYERS, TEXT_LAYERS, type LogoLayer } from "@/components/brand/logo-paths";
 import { SPOTS, SPOT_TYPE_LABELS } from "@/lib/catalog";
 import { OG_SIZE } from "@/lib/seo/og";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "generated");
+const BRAND = "#043155";
 const TIDE = "#2b6a93";
-const INK = "#191b1d";
 const INK_SECONDARY = "#4f5459";
 const SURFACE = "#ffffff";
 
@@ -42,12 +42,41 @@ async function render(file: string, element: ReactElement, width: number, height
   writeFileSync(path, Buffer.from(await response.arrayBuffer()));
 }
 
-function Mark({ size, color, background }: { size: number; color: string; background: string }) {
+const LAYERS = Object.keys(LOGO_COLORS) as LogoLayer[];
+
+/** Full logo, mark and lettering, drawn from the same shapes as the site header. */
+function Logo({ height }: { height: number }) {
+  const [x, y, w, h] = LOGO_BOX;
   return (
-    <svg viewBox="-4 -4 32 32" width={size} height={size} fill="none">
-      <path d={MARK_PATH} stroke={color} strokeWidth={2.4} strokeLinecap="round" />
-      <circle {...MARK_DOT} fill={background} stroke={color} strokeWidth={1.8} />
-      <path d={MARK_BASELINE} stroke={color} strokeOpacity={0.45} strokeWidth={1.6} strokeLinecap="round" />
+    <svg viewBox={`${x} ${y} ${w} ${h}`} width={(height * w) / h} height={height}>
+      {LAYERS.map((layer) => (
+        <path key={`m${layer}`} d={MARK_LAYERS[layer]} fill={LOGO_COLORS[layer]} />
+      ))}
+      {LAYERS.map((layer) => (TEXT_LAYERS[layer] ? <path key={`t${layer}`} d={TEXT_LAYERS[layer]} fill={LOGO_COLORS[layer]} /> : null))}
+    </svg>
+  );
+}
+
+// The icon crops to the fish and two waves (the crescent is dropped) and reverses the colors
+const ICON_COLORS = { navy: "#e6f2f2", teal: "#21b0b6", dteal: "#7ab7b5" } as const;
+const FISH_TOP = 215;
+
+/** App icon: the fish on a navy tile. `art` is the artwork's width as a share of the tile. */
+function Icon({ size, art = 0.8, rounded = false }: { size: number; art?: number; rounded?: boolean }) {
+  const [left, right, , bottom] = MARK_BOUNDS;
+  const width = right - left;
+  const height = bottom - FISH_TOP;
+  const scale = (100 * art) / width;
+  const tx = (100 - width * scale) / 2 - left * scale;
+  const ty = (100 - height * scale) / 2 - FISH_TOP * scale;
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size}>
+      <rect width={100} height={100} rx={rounded ? 22 : 0} fill={BRAND} />
+      <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
+        {(Object.keys(ICON_COLORS) as (keyof typeof ICON_COLORS)[]).map((layer) => (
+          <path key={layer} d={MARK_LAYERS[layer]} fill={ICON_COLORS[layer]} />
+        ))}
+      </g>
     </svg>
   );
 }
@@ -82,16 +111,15 @@ function SocialImage({ title, subtitle }: { title: string; subtitle: string }) {
         <path d={curve.area} fill={TIDE} fillOpacity={0.08} />
         <path d={curve.line} stroke={TIDE} strokeWidth={6} fill="none" strokeLinecap="round" />
       </svg>
-      <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "56px 72px 0" }}>
-        <Mark size={52} color={TIDE} background={SURFACE} />
-        <span style={{ fontSize: 30, fontWeight: 600, color: INK, letterSpacing: -0.5 }}>Fishing Report</span>
+      <div style={{ display: "flex", alignItems: "center", padding: "48px 72px 0" }}>
+        <Logo height={92} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", padding: "64px 72px 0" }}>
         <span
           style={{
             fontSize: title.length > 26 ? 64 : 76,
             fontWeight: 700,
-            color: INK,
+            color: BRAND,
             letterSpacing: -2,
             lineHeight: 1.05,
           }}
@@ -119,23 +147,13 @@ function SocialImage({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-await render(
-  "apple-touch-icon.png",
-  <div style={{ width: "100%", height: "100%", display: "flex", background: TIDE }}>
-    <Mark size={180} color="#ffffff" background={TIDE} />
-  </div>,
-  180,
-  180,
-);
-
-await render(
-  "logo.png",
-  <div style={{ width: "100%", height: "100%", display: "flex", background: TIDE }}>
-    <Mark size={512} color="#ffffff" background={TIDE} />
-  </div>,
-  512,
-  512,
-);
+// iOS and Android round or mask icons themselves, so these are full-bleed squares
+await render("apple-touch-icon.png", <Icon size={180} />, 180, 180);
+await render("logo.png", <Icon size={512} />, 512, 512);
+await render("icon-192.png", <Icon size={192} />, 192, 192);
+await render("icon-512.png", <Icon size={512} />, 512, 512);
+// Maskable: the artwork stays inside the central 80% circle that any mask keeps
+await render("icon-maskable-512.png", <Icon size={512} art={0.58} />, 512, 512);
 
 await render(
   "og/default.png",

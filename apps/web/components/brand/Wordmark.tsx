@@ -1,29 +1,36 @@
 import { cn } from "@/lib/utils";
 
-/**
- * The Fishing Report mark: one tide cycle with a high-water marker, drawn the way the
- * integrated forecast draws tides. Path data is shared with the favicon and social images.
- */
-export const MARK_PATH = "M2 11C4.4 11 5.6 5 8.5 5S12.6 17 15.5 17 19.6 11 22 11";
-export const MARK_DOT = { cx: 8.5, cy: 5, r: 2.1 };
-/** The datum line the tide is measured from. */
-export const MARK_BASELINE = "M2.5 21.5h19";
+import { LOGO_COLORS, MARK_BOX, MARK_LAYERS, type LogoLayer } from "./logo-paths";
 
+const LAYERS = Object.keys(LOGO_COLORS) as LogoLayer[];
+
+/**
+ * The Fishing Report mark: a fish over three waves under a crescent. Each layer takes its color
+ * from a --logo-* token, so the navy fish becomes light on the dark theme.
+ */
 export function BrandMark({ className }: { className?: string }) {
+  const [x, y, w, h] = MARK_BOX;
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden className={cn("size-5 text-tide", className)}>
-      <path d={MARK_PATH} stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" />
-      <circle {...MARK_DOT} fill="var(--surface)" stroke="currentColor" strokeWidth={1.8} />
-      <path d={MARK_BASELINE} stroke="currentColor" strokeOpacity={0.45} strokeWidth={1.6} strokeLinecap="round" />
+    <svg viewBox={`${x} ${y} ${w} ${h}`} aria-hidden className={cn("h-7 w-auto", className)}>
+      {LAYERS.map((layer) => (
+        <path key={layer} d={MARK_LAYERS[layer]} fill={`var(--logo-${layer})`} />
+      ))}
     </svg>
   );
 }
 
+/**
+ * Mark and lettering, stacked so the lockup stays compact in the 56 px header. The lettering is
+ * live text in a face close to the logo's, not an image.
+ */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <BrandMark />
-      <span className="text-[15px] font-semibold tracking-[-0.015em] text-ink">Fishing Report</span>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
+      <BrandMark className="h-8" />
+      <span className="flex flex-col font-brand text-[12.5px] uppercase leading-[1.1] tracking-[0.02em]">
+        <span className="font-bold text-brand">Fishing</span>
+        <span className="font-semibold text-accent">Report</span>
+      </span>
     </span>
   );
 }

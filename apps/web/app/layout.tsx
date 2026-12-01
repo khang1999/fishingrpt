@@ -21,6 +21,16 @@ const plexSans = localFont({
   display: "swap",
 });
 
+// Montserrat (SIL Open Font License), Latin subset, for the wordmark only
+const montserrat = localFont({
+  src: [
+    { path: "./fonts/Montserrat-latin-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/Montserrat-latin-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-montserrat",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: DEFAULT_TITLE, template: "%s — Fishing Report" },
@@ -43,7 +53,7 @@ const themeScript = `(function(){try{var r=document.documentElement;var a=localS
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={plexSans.variable} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={`${plexSans.variable} ${montserrat.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

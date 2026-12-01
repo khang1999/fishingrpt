@@ -11,8 +11,8 @@
 
   /* Surfaces */
   --surface: #ffffff;
-  --surface-muted: #f5f4f0;
-  --surface-sunken: #ebe9e3;
+  --surface-muted: #f3f6f6;
+  --surface-sunken: #e6ecec;
 
   /* Text */
   --ink: #191b1d;
@@ -20,13 +20,21 @@
   --ink-muted: #63686d;
 
   /* Separators */
-  --rule: #e3e0d8;
-  --rule-strong: #c9c5ba;
+  --rule: #dde5e5;
+  --rule-strong: #bfcbcb;
 
-  /* Interaction */
-  --accent: #1e5a4f;
-  --accent-soft: #e2ece8;
-  --focus: #1e5a4f;
+  /* Brand: the logo's navy and teals. --accent is the logo's teal deepened until small text
+     reaches 4.5:1 on every surface; the logo's own teal is not used for text. */
+  --brand: #043155;
+  --accent: #2f6d73;
+  --accent-soft: #e4f0f0;
+  --focus: #2f6d73;
+
+  /* Logo layers, recolored per theme so the navy fish stays visible on dark */
+  --logo-navy: #043155;
+  --logo-teal: #179ba1;
+  --logo-dteal: #3e7c82;
+  --logo-lteal: #7ab7b5;
 
   /* Data semantics */
   --tide: #2b6a93;
@@ -51,9 +59,15 @@
   --rule: #2a2f36;
   --rule-strong: #3d434c;
 
-  --accent: #7cc2b0;
-  --accent-soft: #1c2e2a;
-  --focus: #7cc2b0;
+  --brand: #e6f2f2;
+  --accent: #6fb9bd;
+  --accent-soft: #162b2d;
+  --focus: #6fb9bd;
+
+  --logo-navy: #e6f2f2;
+  --logo-teal: #179ba1;
+  --logo-dteal: #6fb9bd;
+  --logo-lteal: #7ab7b5;
 
   --tide: #6aa9d6;
   --tide-fill: rgb(106 169 214 / 0.16);
@@ -72,6 +86,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
+  --color-brand: var(--brand);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-tide: var(--tide);
@@ -82,6 +97,8 @@
   --color-warning: var(--warning);
 
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Wordmark only: a bold geometric sans close to the logo's lettering */
+  --font-brand: var(--font-montserrat), var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
 
   /* Restrained corners: separators and alignment carry the layout, not rounded containers */
   --radius-sm: 2px;
