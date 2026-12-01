@@ -268,12 +268,13 @@ async def test_spots_on_the_same_station_share_one_provider_call(
     setup: tuple[DatasetService, FakeCoops, Clock],
 ) -> None:
     service, coops, _ = setup
-    oceanfront, pier = (
+    # lynnhaven-inlet and virginia-beach-oceanfront both use station 8638888
+    lynnhaven, oceanfront = (
+        get_spot("lynnhaven-inlet"),
         get_spot("virginia-beach-oceanfront"),
-        get_spot("virginia-beach-fishing-pier"),
     )
-    assert oceanfront and pier
-    a, b = await service.tides(oceanfront), await service.tides(pier)
+    assert lynnhaven and oceanfront
+    a, b = await service.tides(lynnhaven), await service.tides(oceanfront)
     assert a.status == b.status == "available"
     assert a.meta.sources[0].station_id == b.meta.sources[0].station_id
     assert coops.calls == 1

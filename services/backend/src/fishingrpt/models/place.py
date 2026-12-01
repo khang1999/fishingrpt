@@ -58,30 +58,37 @@ class StationMatch(CamelModel):
     """The link between a place and a station for one dataset type."""
 
     dataset: DatasetType
-    station: StationInfo
+    station_id: str
+    station_name: str
+    provider: Provider | str  # Allow unknown providers from places.json
     distance_km: float
     confidence: Confidence
     reason: str  # Human-readable explanation, e.g. "Same body of water, 1.2 km"
+    # For current prediction stations
+    bin: int | None = None
 
 
 class PlaceStations(CamelModel):
-    """All station matches for a place, keyed by dataset type."""
+    """All station matches for a place as a list."""
 
-    tides: StationMatch | None = None
-    currents: StationMatch | None = None
-    water_temperature: StationMatch | None = None
-    waves: StationMatch | None = None
-    weather: StationMatch | None = None
+    matches: list[StationMatch] = []
+
+    def get(self, dataset: DatasetType) -> StationMatch | None:
+        """Get the match for a dataset, or None if not matched."""
+        for m in self.matches:
+            if m.dataset == dataset:
+                return m
+        return None
 
     def confidence_for(self, dataset: DatasetType) -> Confidence | None:
         """Get the confidence level for a dataset, or None if not matched."""
-        match = getattr(self, dataset, None)
+        match = self.get(dataset)
         return match.confidence if match else None
 
     def has_material_warning(self) -> bool:
         """True if any dataset has low confidence that affects usefulness."""
         for dataset in ["tides", "currents", "water_temperature"]:
-            match = getattr(self, dataset, None)
+            match = self.get(dataset)  # type: ignore[arg-type]
             if match and match.confidence == "low":
                 return True
         return False

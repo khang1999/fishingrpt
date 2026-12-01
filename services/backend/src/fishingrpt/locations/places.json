@@ -1,0 +1,780 @@
+{
+  "places": [
+    {
+      "id": "rudee-inlet",
+      "name": "Rudee Inlet",
+      "type": "inlet",
+      "coordinates": {
+        "lat": 36.8306,
+        "lon": -75.969
+      },
+      "timezone": "America/New_York",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8639208",
+          "name": "Rudee Inlet entrance",
+          "distanceKm": 0.1,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.1 km"
+        },
+        "currents": {
+          "id": "ACT4501",
+          "name": "2.2 miles southeast of Cape Henry Light",
+          "distanceKm": 7.6,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 7.6 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8639348",
+          "name": "Money Point",
+          "distanceKm": 30.2,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 30.2 km"
+        },
+        "waves": {
+          "id": "44072",
+          "name": "York Spit, VA   ",
+          "distanceKm": 48.9,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 48.9 km"
+        },
+        "weather": {
+          "id": "AKQ/102,52",
+          "name": "NWS AKQ grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "AKQ",
+          "gridX": 102,
+          "gridY": 52
+        }
+      }
+    },
+    {
+      "id": "lynnhaven-inlet",
+      "name": "Lynnhaven Inlet",
+      "type": "inlet",
+      "coordinates": {
+        "lat": 36.906,
+        "lon": -76.092
+      },
+      "timezone": "America/New_York",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8638888",
+          "name": "Lynnhaven Inlet, Virginia Pilots Dock",
+          "distanceKm": 0.2,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.2 km"
+        },
+        "currents": {
+          "id": "ACT4556",
+          "name": "Lynnhaven Inlet bridge",
+          "distanceKm": 0.1,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.1 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8638610",
+          "name": "Sewells Point",
+          "distanceKm": 21.4,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 21.4 km"
+        },
+        "waves": {
+          "id": "44099",
+          "name": "Cape Henry, VA",
+          "distanceKm": 32.9,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 32.9 km"
+        },
+        "weather": {
+          "id": "AKQ/97,55",
+          "name": "NWS AKQ grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "AKQ",
+          "gridX": 97,
+          "gridY": 55
+        }
+      }
+    },
+    {
+      "id": "virginia-beach-oceanfront",
+      "name": "Virginia Beach Oceanfront",
+      "type": "beach",
+      "coordinates": {
+        "lat": 36.853,
+        "lon": -75.976
+      },
+      "timezone": "America/New_York",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8638888",
+          "name": "Lynnhaven Inlet, Virginia Pilots Dock",
+          "distanceKm": 11.8,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 11.8 km"
+        },
+        "currents": {
+          "id": "ACT4501",
+          "name": "2.2 miles southeast of Cape Henry Light",
+          "distanceKm": 5.0,
+          "provider": "coops",
+          "confidence": "medium",
+          "reason": "Nearby, 5.0 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8639348",
+          "name": "Money Point",
+          "distanceKm": 30.2,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 30.2 km"
+        },
+        "waves": {
+          "id": "44072",
+          "name": "York Spit, VA   ",
+          "distanceKm": 46.5,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 46.5 km"
+        },
+        "weather": {
+          "id": "AKQ/101,53",
+          "name": "NWS AKQ grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "AKQ",
+          "gridX": 101,
+          "gridY": 53
+        }
+      }
+    },
+    {
+      "id": "virginia-beach-fishing-pier",
+      "name": "Virginia Beach Fishing Pier",
+      "type": "pier",
+      "coordinates": {
+        "lat": 36.8478,
+        "lon": -75.9718
+      },
+      "timezone": "America/New_York",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8638916",
+          "name": "Long Creek",
+          "distanceKm": 10.7,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 10.7 km"
+        },
+        "currents": {
+          "id": "ACT4501",
+          "name": "2.2 miles southeast of Cape Henry Light",
+          "distanceKm": 5.6,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 5.6 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8639348",
+          "name": "Money Point",
+          "distanceKm": 30.4,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 30.4 km"
+        },
+        "waves": {
+          "id": "44072",
+          "name": "York Spit, VA   ",
+          "distanceKm": 47.2,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 47.2 km"
+        },
+        "weather": {
+          "id": "AKQ/102,53",
+          "name": "NWS AKQ grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "AKQ",
+          "gridX": 102,
+          "gridY": 53
+        }
+      }
+    },
+    {
+      "id": "sandbridge-beach",
+      "name": "Sandbridge Beach",
+      "type": "beach",
+      "coordinates": {
+        "lat": 36.733,
+        "lon": -75.939
+      },
+      "timezone": "America/New_York",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8639214",
+          "name": "Rudee Heights, Lake Wesley",
+          "distanceKm": 10.7,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 10.7 km"
+        },
+        "water_temperature": {
+          "id": "8639348",
+          "name": "Money Point",
+          "distanceKm": 32.7,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 32.7 km"
+        },
+        "waves": {
+          "id": "44087",
+          "name": "Thimble Shoal, VA",
+          "distanceKm": 38.4,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 38.4 km"
+        },
+        "weather": {
+          "id": "AKQ/103,48",
+          "name": "NWS AKQ grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "AKQ",
+          "gridX": 103,
+          "gridY": 48
+        }
+      }
+    },
+    {
+      "id": "chesapeake-bay-bridge-tunnel",
+      "name": "Chesapeake Bay Bridge-Tunnel",
+      "type": "bridge",
+      "coordinates": {
+        "lat": 36.9667,
+        "lon": -76.1139
+      },
+      "timezone": "America/New_York",
+      "cityName": "Virginia Beach",
+      "stateName": "Virginia",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8638863",
+          "name": "Chesapeake Bay Bridge Tunnel",
+          "distanceKm": 0.1,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.1 km"
+        },
+        "currents": {
+          "id": "ACT4561",
+          "name": "1.5 miles north of Chesapeake Beach",
+          "distanceKm": 2.5,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 2.5 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8638610",
+          "name": "Sewells Point",
+          "distanceKm": 19.3,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 19.3 km"
+        },
+        "waves": {
+          "id": "44072",
+          "name": "York Spit, VA   ",
+          "distanceKm": 29.3,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 29.3 km"
+        },
+        "weather": {
+          "id": "AKQ/96,58",
+          "name": "NWS AKQ grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "AKQ",
+          "gridX": 96,
+          "gridY": 58
+        }
+      }
+    },
+    {
+      "id": "ocean-city-inlet",
+      "name": "Ocean City Inlet",
+      "type": "inlet",
+      "coordinates": {
+        "lat": 38.3243,
+        "lon": -75.086
+      },
+      "timezone": "America/New_York",
+      "cityName": "Ocean City",
+      "stateName": "Maryland",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8570280",
+          "name": "Ocean City (Fishing Pier)",
+          "distanceKm": 0.4,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.4 km"
+        },
+        "water_temperature": {
+          "id": "8570283",
+          "name": "Ocean City Inlet",
+          "distanceKm": 0.7,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.7 km"
+        },
+        "waves": {
+          "id": "44009",
+          "name": "DELAWARE BAY 26 NM Southeast of Cape May, NJ",
+          "distanceKm": 37.5,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 37.5 km"
+        },
+        "weather": {
+          "id": "AKQ/123,123",
+          "name": "NWS AKQ grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "AKQ",
+          "gridX": 123,
+          "gridY": 123
+        }
+      }
+    },
+    {
+      "id": "oregon-inlet",
+      "name": "Oregon Inlet",
+      "type": "inlet",
+      "coordinates": {
+        "lat": 35.77,
+        "lon": -75.53
+      },
+      "timezone": "America/New_York",
+      "cityName": "Outer Banks",
+      "stateName": "North Carolina",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8652678",
+          "name": "Oregon Inlet (USCG Station)",
+          "distanceKm": 0.4,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.4 km"
+        },
+        "currents": {
+          "id": "ACT6271",
+          "name": "Between Bodie Island-Pea Island",
+          "distanceKm": 0.9,
+          "provider": "coops",
+          "confidence": "medium",
+          "reason": "Nearby but different water body, 0.9 km",
+          "bin": 2
+        },
+        "water_temperature": {
+          "id": "8652587",
+          "name": "Oregon Inlet Marina",
+          "distanceKm": 3.3,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 3.3 km"
+        },
+        "waves": {
+          "id": "44095",
+          "name": "Oregon Inlet, NC",
+          "distanceKm": 18.2,
+          "provider": "ndbc",
+          "confidence": "high",
+          "reason": "Same body of water, 18.2 km"
+        },
+        "weather": {
+          "id": "MHX/95,111",
+          "name": "NWS MHX grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "MHX",
+          "gridX": 95,
+          "gridY": 111
+        }
+      }
+    },
+    {
+      "id": "hatteras-inlet",
+      "name": "Hatteras Inlet",
+      "type": "inlet",
+      "coordinates": {
+        "lat": 35.198,
+        "lon": -75.755
+      },
+      "timezone": "America/New_York",
+      "cityName": "Outer Banks",
+      "stateName": "North Carolina",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "TEC2791",
+          "name": "Hatteras Inlet",
+          "distanceKm": 2.0,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 2.0 km"
+        },
+        "currents": {
+          "id": "ACT6286",
+          "name": "Hatteras Inlet",
+          "distanceKm": 0.5,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.5 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8654467",
+          "name": "USCG Station Hatteras",
+          "distanceKm": 4.8,
+          "provider": "coops",
+          "confidence": "medium",
+          "reason": "Nearby but different water body, 4.8 km"
+        },
+        "waves": {
+          "id": "41025",
+          "name": "Diamond Shoals, NC",
+          "distanceKm": 39.1,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 39.1 km"
+        },
+        "weather": {
+          "id": "MHX/91,84",
+          "name": "NWS MHX grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "MHX",
+          "gridX": 91,
+          "gridY": 84
+        }
+      }
+    },
+    {
+      "id": "key-west-harbor",
+      "name": "Key West Harbor",
+      "type": "harbor",
+      "coordinates": {
+        "lat": 24.556,
+        "lon": -81.808
+      },
+      "timezone": "America/New_York",
+      "cityName": "Key West",
+      "stateName": "Florida",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8724485",
+          "name": "Boca Chica Key, Long Point",
+          "distanceKm": 12.3,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 12.3 km"
+        },
+        "currents": {
+          "id": "FLK1306",
+          "name": "Key West Harbor Range channel",
+          "distanceKm": 0.8,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.8 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8724580",
+          "name": "Key West",
+          "distanceKm": 0.0,
+          "provider": "coops",
+          "confidence": "medium",
+          "reason": "Nearby but different water body, 0.0 km"
+        },
+        "waves": {
+          "id": "42095",
+          "name": "Satan Shoal, FL",
+          "distanceKm": 23.2,
+          "provider": "ndbc",
+          "confidence": "medium",
+          "reason": "Nearby, 23.2 km"
+        },
+        "weather": {
+          "id": "KEY/61,48",
+          "name": "NWS KEY grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "KEY",
+          "gridX": 61,
+          "gridY": 48
+        }
+      }
+    },
+    {
+      "id": "san-luis-pass",
+      "name": "San Luis Pass",
+      "type": "inlet",
+      "coordinates": {
+        "lat": 29.083,
+        "lon": -95.119
+      },
+      "timezone": "America/Chicago",
+      "cityName": "Galveston",
+      "stateName": "Texas",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8771972",
+          "name": "San Luis Pass",
+          "distanceKm": 1.4,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 1.4 km"
+        },
+        "water_temperature": {
+          "id": "8771972",
+          "name": "San Luis Pass",
+          "distanceKm": 1.4,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 1.4 km"
+        },
+        "weather": {
+          "id": "HGX/72,65",
+          "name": "NWS HGX grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "HGX",
+          "gridX": 72,
+          "gridY": 65
+        }
+      }
+    },
+    {
+      "id": "montauk-harbor",
+      "name": "Montauk Harbor",
+      "type": "harbor",
+      "coordinates": {
+        "lat": 41.077,
+        "lon": -71.937
+      },
+      "timezone": "America/New_York",
+      "cityName": "Montauk",
+      "stateName": "New York",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "8510502",
+          "name": "Montauk Harbor entrance",
+          "distanceKm": 0.2,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.2 km"
+        },
+        "currents": {
+          "id": "ACT2426",
+          "name": "Between Shagwong Reef & Cerberus Shoal",
+          "distanceKm": 6.2,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 6.2 km",
+          "bin": 1
+        },
+        "water_temperature": {
+          "id": "8461490",
+          "name": "New London",
+          "distanceKm": 35.3,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 35.3 km"
+        },
+        "weather": {
+          "id": "OKX/101,70",
+          "name": "NWS OKX grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "OKX",
+          "gridX": 101,
+          "gridY": 70
+        }
+      }
+    },
+    {
+      "id": "mission-bay",
+      "name": "Mission Bay",
+      "type": "bay",
+      "coordinates": {
+        "lat": 32.768,
+        "lon": -117.228
+      },
+      "timezone": "America/Los_Angeles",
+      "cityName": "San Diego",
+      "stateName": "California",
+      "stateCode": null,
+      "curated": true,
+      "indexable": true,
+      "stations": {
+        "tides": {
+          "id": "TWC0413",
+          "name": "Quivira Basin, Mission Bay",
+          "distanceKm": 0.5,
+          "provider": "coops",
+          "confidence": "high",
+          "reason": "Same body of water, 0.5 km"
+        },
+        "currents": {
+          "id": "PCT0056",
+          "name": "North Island",
+          "distanceKm": 6.3,
+          "provider": "coops",
+          "confidence": "low",
+          "reason": "Distant station, 6.3 km",
+          "bin": 2
+        },
+        "water_temperature": {
+          "id": "9410170",
+          "name": "San Diego",
+          "distanceKm": 7.6,
+          "provider": "coops",
+          "confidence": "medium",
+          "reason": "Nearby, 7.6 km"
+        },
+        "waves": {
+          "id": "46232",
+          "name": "Point Loma South, CA",
+          "distanceKm": 33.5,
+          "provider": "ndbc",
+          "confidence": "low",
+          "reason": "Distant station, 33.5 km"
+        },
+        "weather": {
+          "id": "SGX/55,17",
+          "name": "NWS SGX grid",
+          "distanceKm": 0.0,
+          "provider": "nws",
+          "confidence": "high",
+          "reason": "NWS forecast grid point"
+        },
+        "nws": {
+          "office": "SGX",
+          "gridX": 55,
+          "gridY": 17
+        }
+      }
+    }
+  ]
+}
