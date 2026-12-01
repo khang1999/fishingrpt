@@ -3,9 +3,9 @@
 import { ArrowUp, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { ACTIVITY_FILL_PERCENT } from "@/components/activity/palette";
+import { FISH_PATH, fishCluster } from "@/components/activity/fish";
 import { SectionMessage } from "@/components/status/SectionMessage";
-import { buildActivityModel, type ActivityLevel, type ActivityModel } from "@/lib/activity/engine";
+import { buildActivityModel, FAVORABLE_LEVEL, type ActivityLevel, type ActivityModel } from "@/lib/activity/engine";
 import { levelText, unavailableText } from "@/lib/activity/describe";
 import { compassPoint } from "@/lib/format/direction";
 import { formatHourTick, formatTime } from "@/lib/format/time";
@@ -48,7 +48,7 @@ import {
   plotWidth,
   timeToX,
 } from "./chart-layout";
-import { mixOver, nightShade, readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
+import { nightShade, readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
 import { conditionsAt, forecastTooltip, type TooltipInput } from "./forecast-tooltip";
 import { WeatherIcon } from "./WeatherIcon";
 
@@ -802,10 +802,11 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     });
   }
 
-  // Hourly fishing activity: one cell per clock hour, four steps of the accent. Hours that cannot be rated are outlined only.
+  // Hourly fishing activity: a cluster of fish per clock hour, one fish per level, on a faint tint where the
+  // hour is High or Peak. Hours that cannot be rated are outlined only.
   if (i.activity) {
     const hours = i.activity.hours(range);
-    const cellWidth = plotWidth(i.width) / ((range.end - range.start) / HOUR_MS);
+    const slotWidth = plotWidth(i.width) / ((range.end - range.start) / HOUR_MS);
     series.push({
       id: "activity",
       type: "custom",
@@ -830,28 +831,19 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
             style: { fill: "none", stroke: c.ruleStrong, lineWidth: 1, lineDash: [3, 3] },
           };
         }
-        const alpha = ACTIVITY_FILL_PERCENT[level] / 100;
-        const children: AnyOption[] = [
-          {
+        const children: AnyOption[] = [];
+        if (level >= FAVORABLE_LEVEL) {
+          children.push({
             type: "rect",
             shape: { x: x0, y: top, width: w, height, r: 2 },
-            style: { fill: withAlpha(c.accent, alpha) },
-          },
-        ];
-        // The number backs up the shade where a cell is wide enough to hold it
-        if (cellWidth >= 22) {
+            style: { fill: withAlpha(c.accent, level === 4 ? 0.2 : 0.12) },
+          });
+        }
+        for (const box of fishCluster(level, slotWidth, height)) {
           children.push({
-            type: "text",
-            style: {
-              text: String(level),
-              x: x0 + w / 2,
-              y: top + height / 2,
-              align: "center",
-              verticalAlign: "middle",
-              fill: readableOn(mixOver(c.accent, c.surface, alpha), c.ink, c.surface),
-              fontSize: 11,
-              fontWeight: 600,
-            },
+            type: "path",
+            shape: { pathData: FISH_PATH, x: x0 + box.x, y: top + box.y, width: box.w, height: box.h },
+            style: { fill: c.accent },
           });
         }
         return { type: "group", children };

@@ -82,23 +82,3 @@ export function withAlpha(hex: string, alpha: number): string {
   const n = parseInt(full, 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
-
-/** Opaque color for `fg` at `alpha` over `bg`, for choosing readable text on translucent fills. */
-export function mixOver(fg: string, bg: string, alpha: number): string {
-  const rgb = (hex: string) => {
-    const h = hex.replace("#", "");
-    const full =
-      h.length === 3
-        ? h
-            .split("")
-            .map((c) => c + c)
-            .join("")
-        : h;
-    const n = parseInt(full, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-  const a = rgb(fg);
-  const b = rgb(bg);
-  const out = a.map((v, i) => Math.round(v * alpha + b[i] * (1 - alpha)));
-  return `#${out.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-}

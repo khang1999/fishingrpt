@@ -21,7 +21,7 @@ import {
 } from "@/lib/format/units";
 import type { LocalDate, TideData, TideEvent, WeatherCondition, WeatherData } from "@/lib/types";
 
-import { eventsInRange, hourAt, type TimeRange } from "./day";
+import { eventsInRange, hourAt, nextTideEvent, tideHeightAt, tideTrendAt, type TimeRange } from "./day";
 
 export interface SummaryContext {
   timeZone: string;
@@ -48,6 +48,10 @@ export interface SummaryCell {
   title?: string;
   /** A longer value, such as two tide times, set a size smaller so it fits. */
   compact?: boolean;
+  /** A second line of context under the detail. */
+  note?: string | null;
+  /** Direction of the tide, for the tide-now cell. */
+  trend?: "rising" | "falling";
 }
 
 function dayEventsCell(
@@ -69,33 +73,89 @@ export function tideCells(data: TideData, ctx: SummaryContext): SummaryCell[] {
   return [dayEventsCell("high", "High tides", "high", data, ctx), dayEventsCell("low", "Low tides", "low", data, ctx)];
 }
 
-/** The fish rating: right now on today, the whole day otherwise. */
-export function activityCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
-  const day = model.day(ctx.range);
-  if (!ctx.isToday) {
+/** Today's tide-now figure; other days show the day's range instead. */
+function tideNowCell(data: TideData, ctx: SummaryContext): SummaryCell {
+  if (ctx.isToday) {
+    const height = tideHeightAt(data.curve, ctx.now);
+    const trend = tideTrendAt(data.events, ctx.now);
+    if (height === null) return { id: "tide-now", label: "Predicted tide now", value: "—", detail: null };
     return {
-      id: "activity",
-      label: "Fishing activity",
-      value: day.level === null ? "Unavailable" : ACTIVITY_LABELS[day.level],
-      detail: day.level === null ? unavailableText(day.missing) : `${day.level}/4 for the day`,
-      rating: { level: day.level, missing: day.missing },
+      id: "tide-now",
+      label: "Predicted tide now",
+      value: formatHeight(height, ctx.heightUnit),
+      detail: trend === "rising" ? "Rising" : trend === "falling" ? "Falling" : null,
+      ...(trend ? { trend } : {}),
     };
   }
-  const current = hourContaining(day.hours, ctx.now);
-  const reading = current?.reading;
-  const level = reading?.available ? reading.level : null;
-  const missing = reading && !reading.available ? reading.missing : [];
+  const heights = eventsInRange(data.events, ctx.range).map((e) => e.heightM);
+  if (heights.length === 0) return { id: "tide-now", label: "Tidal range", value: "—", detail: null };
+  const low = Math.min(...heights);
+  const high = Math.max(...heights);
   return {
-    id: "activity",
-    label: "Fishing activity now",
-    value: level === null ? "Unavailable" : ACTIVITY_LABELS[level],
-    detail:
-      level === null
-        ? unavailableText(missing)
-        : day.level === null
-          ? null
-          : `Today overall: ${levelText(day.level)}`,
-    rating: { level, missing },
+    id: "tide-now",
+    label: "Tidal range",
+    value: formatHeight(high - low, ctx.heightUnit),
+    detail: `${formatHeight(low, ctx.heightUnit)} to ${formatHeight(high, ctx.heightUnit)}`,
+  };
+}
+
+/** The next high or low on today, with "tomorrow" when it falls after midnight. */
+function nextTideCell(type: TideEvent["type"], data: TideData, ctx: SummaryContext): SummaryCell {
+  const id = `next-${type}`;
+  const label = `Next ${type}`;
+  const event = nextTideEvent(data.events, ctx.now, type);
+  if (!event) return { id, label, value: "—", detail: "No later tide predicted" };
+  const time = Date.parse(event.time);
+  const later = time >= ctx.range.end;
+  return {
+    id,
+    label,
+    value: formatTime(time, ctx.timeZone, ctx.timeFormat),
+    detail: [formatHeight(event.heightM, ctx.heightUnit), later ? "tomorrow" : null].filter(Boolean).join(" · "),
+  };
+}
+
+/**
+ * The tide figures that open the overview. Today: the height right now and the next high and low.
+ * Other days: the day's range and every high and low.
+ */
+export function tideOverviewCells(data: TideData, ctx: SummaryContext): SummaryCell[] {
+  if (!ctx.isToday) return [tideNowCell(data, ctx), ...tideCells(data, ctx)];
+  return [tideNowCell(data, ctx), nextTideCell("high", data, ctx), nextTideCell("low", data, ctx)];
+}
+
+/**
+ * The day's fishing outlook as a fish count, with the best time beneath it. On today the line under
+ * that says how the rating stands this hour.
+ */
+export function outlookCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
+  const day = model.day(ctx.range);
+  const best = bestTimesCell(model, ctx);
+  const label = ctx.isToday ? "Today's outlook" : "Day's outlook";
+  if (day.level === null) {
+    return {
+      id: "outlook",
+      label,
+      value: "Unavailable",
+      detail: unavailableText(day.missing),
+      rating: { level: null, missing: day.missing },
+    };
+  }
+  const detail =
+    best.value === "None"
+      ? "No High or Peak window"
+      : best.value === "None left today"
+        ? "No High or Peak window left"
+        : `Best ${best.value}`;
+  const current = ctx.isToday ? hourContaining(day.hours, ctx.now)?.reading : undefined;
+  return {
+    id: "outlook",
+    label,
+    value: `${ACTIVITY_LABELS[day.level]} activity`,
+    detail,
+    note: current?.available ? `Now: ${levelText(current.level)}` : null,
+    title: [`${levelText(day.level)} for the day`, best.title ?? detail].join(" · "),
+    rating: { level: day.level, missing: [] },
   };
 }
 

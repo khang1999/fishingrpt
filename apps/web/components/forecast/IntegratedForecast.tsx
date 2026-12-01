@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 
-import { activityFillCss } from "@/components/activity/palette";
+import { FishIcon } from "@/components/activity/FishActivityRating";
 import { ForecastMetaRow } from "@/components/status/ForecastMetaRow";
 import { useLocationScope } from "@/lib/analytics/location-scope";
 import { locationProperties } from "@/lib/analytics/properties";
@@ -89,13 +89,13 @@ function Legend({
         Minor period
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="flex gap-px">
-          {ACTIVITY_LEVELS.map((level) => (
-            <Swatch key={level} style={{ background: activityFillCss(level) }} />
-          ))}
+        <span aria-hidden className="flex gap-0.5 rounded-[2px] bg-accent/15 px-1 py-0.5">
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
         </span>
         <span title={ACTIVITY_LEVELS.map((l) => `${l}/4 ${ACTIVITY_LABELS[l]}`).join(", ")}>
-          Fishing activity, Low to Peak
+          Fishing activity: 1 to 4 fish an hour, shaded when High or Peak
         </span>
       </li>
       <li>
