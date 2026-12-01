@@ -48,6 +48,18 @@ variable "site_domain" {
   default     = ""
 }
 
+variable "github_owner_id" {
+  description = "Numeric GitHub ID of the repository owner (needed with github_repository)"
+  type        = string
+  default     = ""
+}
+
+variable "github_repo_id" {
+  description = "Numeric GitHub ID of the repository (needed with github_repository)"
+  type        = string
+  default     = ""
+}
+
 variable "github_repository" {
   description = "GitHub repository (owner/name) allowed to run the daily site rebuild; empty to skip the role. Needs the account baseline's OIDC provider."
   type        = string

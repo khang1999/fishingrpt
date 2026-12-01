@@ -79,6 +79,8 @@ module "site_deploy_role" {
 
   environment       = var.environment
   github_repository = var.github_repository
+  github_owner_id   = var.github_owner_id
+  github_repo_id    = var.github_repo_id
   bucket_name       = module.frontend.bucket_name
   distribution_id   = module.frontend.distribution_id
 }

@@ -16,6 +16,8 @@ certificate_arn = "arn:aws:acm:us-east-1:991091355172:certificate/2f21f52b-0823-
 
 # Daily site rebuild from GitHub Actions (.github/workflows/site-rebuild.yml)
 github_repository = "khang1999/fishingrpt"
+github_owner_id   = "38816851"
+github_repo_id    = "1477426372"
 
 # Lambda configuration
 lambda_memory  = 512
