@@ -403,10 +403,10 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
               left: gutter,
               width: gapWidth,
               top: LANES.wind.top,
-              height: LANES.weather.top + LANES.weather.height - LANES.wind.top,
+              height: LANES.wind.height,
             }}
           >
-            Earlier hours are not in the weather forecast
+            Earlier hours are not forecast
           </div>
         )}
         {weatherMessage && (
