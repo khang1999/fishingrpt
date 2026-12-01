@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/shell/AppShell";
@@ -9,9 +9,14 @@ import { SITE_NAME, SITE_URL, isIndexableBuild } from "@/lib/site";
 
 import "./globals.css";
 
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+// IBM Plex Sans, Latin subset, served from this app (app/fonts) so the build needs no network
+// access to Google Fonts. Same file Google serves for weights 400-600.
+const plexSans = localFont({
+  src: [
+    { path: "./fonts/IBMPlexSans-latin.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/IBMPlexSans-latin.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/IBMPlexSans-latin.woff2", weight: "600", style: "normal" },
+  ],
   variable: "--font-plex-sans",
   display: "swap",
 });
