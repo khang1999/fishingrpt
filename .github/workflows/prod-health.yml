@@ -1,0 +1,31 @@
+# Checks production every 30 minutes: valid, current forecasts and correct indexing signals,
+# not just HTTP 200 (scripts/health-check.mjs). A failure fails the run, and GitHub notifies
+# the repository's watchers by email, so an outage at a data provider is noticed within the
+# hour even if no one is looking at CloudWatch.
+#
+# Runs against SITE_URL when the repository variable is set, otherwise https://fishingrpt.com.
+
+name: Production health
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod-health
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/health-check.mjs "${{ vars.SITE_URL || 'https://fishingrpt.com' }}"

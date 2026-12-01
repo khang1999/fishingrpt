@@ -2,6 +2,7 @@
 
 import { WeatherIcon } from "@/components/forecast/WeatherIcon";
 import { DataSourceLine } from "@/components/status/DataSourceLine";
+import { useMeaningfulView } from "@/components/analytics/useMeaningfulView";
 import { SectionMessage } from "@/components/status/SectionMessage";
 import { coverageNote, isRemainingDay } from "@/lib/forecast/coverage";
 import { astronomyFor, hourlyInRange, isDaylight } from "@/lib/forecast/day";
@@ -45,6 +46,7 @@ export function WeatherSection() {
   const pu = pressureUnitFor(tu);
 
   const hours = weather && range ? hourlyInRange(weather.hourly, range) : [];
+  const viewRef = useMeaningfulView(Boolean(weather && range), "weather_forecast_viewed", "weather");
   const day = astronomy && date ? astronomyFor(astronomy.days, date) : null;
   const daily = weather && date ? (weather.daily.find((d) => d.date === date) ?? null) : null;
   const current: HourlyWeather | null =
@@ -55,7 +57,7 @@ export function WeatherSection() {
   const optional = (v: number | null, f: (v: number) => string) => (v === null ? "—" : f(v));
 
   return (
-    <ReportSection id="weather" title="Weather" footer={<DataSourceLine items={[{ label: "Weather", state }]} />}>
+    <ReportSection id="weather" sectionRef={viewRef} title="Weather" footer={<DataSourceLine items={[{ label: "Weather", state }]} />}>
       {!weather || !range ? (
         <div className="flex h-[300px] items-center justify-center rounded-sm bg-surface-sunken/60">
           <SectionMessage state={state} loadingText="Loading weather forecast…" />

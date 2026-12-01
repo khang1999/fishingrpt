@@ -4,6 +4,7 @@ import type { DataSource, Spot } from "@/lib/types";
 
 import { buildAstronomy } from "./astronomy";
 import { BASE_DATE, PADDED_DAYS, SPOT_FIXTURES } from "./config";
+import { deriveConfig } from "./derive";
 import { createRng } from "./rng";
 import { buildTides } from "./tide";
 import { buildWater, stationSource } from "./water";
@@ -28,8 +29,8 @@ const ASTRONOMY_SOURCE: DataSource = {
 };
 
 export function buildFixture(spot: Spot): SpotFixture {
-  const config = SPOT_FIXTURES[spot.id];
-  if (!config) throw new Error(`No fixture config for ${spot.id}`);
+  // Hand-tuned for the original places; derived for every other place in the catalog
+  const config = SPOT_FIXTURES[spot.id] ?? deriveConfig(spot);
 
   const startDate = addDays(BASE_DATE, -1);
   const [rangeStart] = localDayRange(startDate, spot.timezone);

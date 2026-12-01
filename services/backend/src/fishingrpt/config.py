@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     s3_bucket: str = ""
     s3_prefix: str = "cache"
 
+    # Publish operational metrics (CloudWatch EMF lines); on in Lambda, off locally
+    emit_metrics: bool = False
+
     # Provider timeout (seconds) for one request
     provider_timeout: float = 8.0
     # Longest a dataset refresh may take in all (seconds), however many provider requests it
@@ -46,6 +49,8 @@ class Settings(BaseSettings):
     ttl_astronomy: int = 86400
     ttl_weather: int = 3600
     ttl_water: int = 1800
+    # Which NWS grid covers a place; a fact about geography, not a forecast
+    ttl_nws_point: int = 30 * 86400
 
 
 @lru_cache

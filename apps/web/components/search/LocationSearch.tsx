@@ -4,9 +4,13 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { SPOT_TYPE_LABELS, featuredCities, getCity, getSpot, spotPath, spotsInCity } from "@/lib/catalog";
+import { SPOT_TYPE_LABELS, featuredCities, getCity, getSpot, spotContext, spotPath, spotsInCity } from "@/lib/catalog";
 import { locationCount } from "@/lib/catalog/hierarchy";
 import { searchCatalog } from "@/lib/catalog/search";
+import { usePlaceSearch } from "@/lib/catalog/use-place-search";
+import { locationProperties } from "@/lib/analytics/properties";
+import { commitSettledSearch, SEARCH_SETTLE_MS, selectionSource, type SearchSession } from "@/lib/analytics/search";
+import { track } from "@/lib/analytics/track";
 import { formatDistance } from "@/lib/format/units";
 import { distanceKm } from "@/lib/geo";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
@@ -71,6 +75,12 @@ export function LocationSearch({
   const [active, setActive] = useState(0);
   const [expandedCity, setExpandedCity] = useState<string | null>(null);
   const [shortcutHint, setShortcutHint] = useState<string | null>(null);
+  // Places beyond the curated catalog; the index loads on the first keystroke
+  const morePlaces = usePlaceSearch(expandedCity ? "" : query, coords);
+  // Read at the moment a search settles or a result is chosen, so dynamic-only matches count as results
+  const morePlacesCount = useRef(0);
+  morePlacesCount.current = morePlaces.length;
+  const searchSession = useRef<SearchSession>({ started: false, reportedQuery: "" });
 
   useEffect(() => {
     if (!ownsShortcut) return;
@@ -95,6 +105,17 @@ export function LocationSearch({
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open, inline]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) {
+      searchSession.current = { started: false, reportedQuery: "" };
+      return;
+    }
+    if (expandedCity) return;
+    const timer = window.setTimeout(() => commitSettledSearch(searchSession.current, q, searchCatalog(q).length + morePlacesCount.current), SEARCH_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [query, expandedCity]);
 
   const groups = useMemo<Group[]>(() => {
     const distance = (entry: CatalogEntry) => (coords ? distanceKm(coords, entry.coordinates) : null);
@@ -145,15 +166,18 @@ export function LocationSearch({
       {
         id: "results",
         label: null,
-        options: searchCatalog(query, { near: coords }).map((r) => ({
-          key: `result:${r.entry.id}`,
-          kind: r.entry.kind,
-          entry: r.entry,
-          distanceKm: r.distanceKm,
-        })),
+        options: [
+          ...searchCatalog(query, { near: coords }).map((r) => ({
+            key: `result:${r.entry.id}`,
+            kind: r.entry.kind,
+            entry: r.entry,
+            distanceKm: r.distanceKm,
+          })),
+          ...morePlaces.map((m) => spotOption(m.spot, "result")),
+        ],
       },
     ];
-  }, [query, expandedCity, recents, favorites, coords]);
+  }, [query, expandedCity, recents, favorites, coords, morePlaces]);
 
   const options = groups.flatMap((g) => g.options);
   const activeOption = open ? options[Math.min(active, options.length - 1)] : undefined;
@@ -171,6 +195,13 @@ export function LocationSearch({
       return;
     }
     const spot = option.entry as Spot;
+    const q = query.trim();
+    if (q) commitSettledSearch(searchSession.current, q, searchCatalog(q).length + morePlacesCount.current);
+    track("location_selected", {
+      ...locationProperties(spot),
+      search_source: selectionSource(option.key, q, expandedCity !== null),
+      ...(q ? { search_result_count: searchCatalog(q).length + morePlacesCount.current } : {}),
+    });
     const href = spotPath(spot);
     setOpen(false);
     setQuery("");
@@ -338,7 +369,7 @@ function OptionBody({ option, unit }: { option: Option; unit: "mi" | "km" }) {
   }
   const context =
     entry.kind === "spot"
-      ? `${entry.cityName}, ${entry.stateName} · ${SPOT_TYPE_LABELS[entry.type]}`
+      ? `${spotContext(entry)} · ${SPOT_TYPE_LABELS[entry.type]}`
       : `City · ${locationCount(spotsInCity(entry.id).length)}`;
   return (
     <>

@@ -11,6 +11,7 @@ Structure:
       water-temp/{station}
     nws/
       forecast/{office}/{gridX}/{gridY}
+      point/{lat},{lon}
     ndbc/
       observations/{station}
 """
@@ -75,6 +76,17 @@ class NWSForecastCacheKey:
 
 
 @dataclass(frozen=True)
+class NWSPointCacheKey:
+    """Which NWS gridpoint covers a coordinate. Grids change rarely, so this is cached for weeks."""
+
+    lat: float
+    lon: float
+
+    def __str__(self) -> str:
+        return f"{CACHE_VERSION}/nws/point/{self.lat:.4f},{self.lon:.4f}"
+
+
+@dataclass(frozen=True)
 class NDBCObservationsCacheKey:
     """NDBC buoy observations."""
 
@@ -91,6 +103,7 @@ SourceCacheKey = (
     | CurrentsCacheKey
     | WaterTempCacheKey
     | NWSForecastCacheKey
+    | NWSPointCacheKey
     | NDBCObservationsCacheKey
 )
 

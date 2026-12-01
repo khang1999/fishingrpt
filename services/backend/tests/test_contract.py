@@ -31,11 +31,23 @@ def test_fixtures_found() -> None:
     assert len(FILES) >= 13
 
 
-def test_frontend_station_copy_matches() -> None:
-    backend = (
-        Path(__file__).resolve().parents[1] / "src" / "fishingrpt" / "locations" / "stations.json"
+def test_web_catalog_agrees_with_the_backend_index() -> None:
+    """Both read data/catalog; a curated spot the site lists must be one the API serves."""
+    from fishingrpt.locations import curated_ids, get_spot
+
+    web = json.loads(
+        (
+            Path(__file__).resolve().parents[3]
+            / "apps"
+            / "web"
+            / "lib"
+            / "catalog"
+            / "generated"
+            / "curated.json"
+        ).read_text()
     )
-    frontend = (
-        Path(__file__).resolve().parents[3] / "apps" / "web" / "lib" / "catalog" / "stations.json"
-    )
-    assert frontend.read_text() == backend.read_text(), "run scripts/resolve_stations.py"
+    assert sorted(s["id"] for s in web["spots"]) == sorted(curated_ids())
+    for s in web["spots"]:
+        spot = get_spot(s["id"])
+        assert spot is not None
+        assert (spot.coordinates.lat, spot.coordinates.lon) == (s["lat"], s["lon"])

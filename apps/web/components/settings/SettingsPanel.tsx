@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { useAnalyticsConsent } from "@/components/analytics/AnalyticsProvider";
 import { WIND_UNIT_LABELS, type HeightUnit, type TemperatureUnit, type WindUnit } from "@/lib/format/units";
 import type { TimeFormat } from "@/lib/format/time";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
@@ -126,10 +127,34 @@ export function SettingsPanel({ unitsOnly = false, className }: { unitsOnly?: bo
               </select>
             </div>
             <Segmented label="Appearance" value={appearance} options={APPEARANCE} onChange={setAppearance} />
+            <AnalyticsChoice />
           </div>
         )}
       </div>
       <p className="mt-2 text-xs text-ink-muted">Saved in this browser. No account needed.</p>
     </div>
+  );
+}
+
+function AnalyticsChoice() {
+  const { choice, browserOptOut, configured, allow, deny } = useAnalyticsConsent();
+  if (!configured) return null;
+  if (browserOptOut) {
+    return (
+      <p className="py-1.5 text-xs text-ink-muted">
+        Analytics stay off because this browser sends a privacy opt-out signal.
+      </p>
+    );
+  }
+  return (
+    <Segmented
+      label="Analytics"
+      value={choice === "granted" ? "on" : "off"}
+      options={[
+        { value: "off", label: "Off" },
+        { value: "on", label: "On" },
+      ]}
+      onChange={(value) => (value === "on" ? allow() : deny())}
+    />
   );
 }

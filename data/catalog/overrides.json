@@ -1,0 +1,3 @@
+{
+  "_comment": "Reviewed exceptions to the automatic station matching, keyed by place id then dataset. {\"station\": \"coops:8639208\", \"confidence\": \"medium\", \"reason\": \"...\"} forces a station; {\"unavailable\": true, \"reason\": \"...\"} withholds the dataset. Every entry needs a reason. See docs/CATALOG.md."
+}

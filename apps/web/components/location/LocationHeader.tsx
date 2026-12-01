@@ -33,7 +33,7 @@ export function LocationHeader({ location }: { location: Spot }) {
             {location.name}
           </h1>
           <FavoriteLocationButton spotId={location.id} name={location.name} />
-          <ShareLocationButton name={location.name} />
+          <ShareLocationButton location={location} />
         </div>
         <p className="mt-1 text-[13px] text-ink-secondary">
           {SPOT_TYPE_LABELS[location.type]} ·{" "}

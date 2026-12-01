@@ -9,8 +9,9 @@ from zoneinfo import ZoneInfo
 
 from fishingrpt.models import DailyWeather, DayCoverage, HourlyWeather
 from fishingrpt.models.weather import WeatherCondition
-from fishingrpt.providers.base import Provider
+from fishingrpt.providers.base import Provider, ProviderError
 
+POINT = "https://api.weather.gov/points/{lat:.4f},{lon:.4f}"
 GRIDPOINT = "https://api.weather.gov/gridpoints/{office}/{x},{y}"
 HOUR = timedelta(hours=1)
 INHG_TO_HPA = 33.8639
@@ -225,3 +226,16 @@ class NwsProvider(Provider):
         )
         props: dict[str, Any] = response.json()["properties"]
         return props
+
+    async def point(self, lat: float, lon: float) -> dict[str, Any] | None:
+        """The forecast grid covering a coordinate, or None where the NWS has no coverage."""
+        try:
+            response = await self._get(
+                POINT.format(lat=lat, lon=lon), headers={"Accept": "application/geo+json"}
+            )
+        except ProviderError as e:
+            if "HTTP 404" in e.message:
+                return None
+            raise
+        props: dict[str, Any] = response.json()["properties"]
+        return {"office": props["gridId"], "x": props["gridX"], "y": props["gridY"]}

@@ -69,6 +69,8 @@ export interface IntegratedForecastChartProps {
   appearance: string;
   showWindows: boolean;
   showNight: boolean;
+  /** Fires when the visitor pins an hour. Hovering the curve does not call this. */
+  onPin?: () => void;
 }
 
 /** Pins snap to the hour, the resolution of the wind and weather forecast. */
@@ -88,6 +90,8 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
   // The click handler is bound once, so it reads the current range and width from here
   const geometry = useRef({ range, width: 0 });
   geometry.current = { range, width };
+  const onPinRef = useRef(props.onPin);
+  onPinRef.current = props.onPin;
 
   const tides = usableData(props.tides);
   const astronomy = usableData(props.astronomy);
@@ -110,7 +114,13 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
       const left = gutterLeft(w);
       if (event.offsetX < left || event.offsetX > left + plotWidth(w) || event.offsetY > LANES_BOTTOM) return;
       const t = snapToHour(r.start + ((event.offsetX - left) / plotWidth(w)) * (r.end - r.start), r);
-      setPinned((current) => (current === t ? null : t));
+      let pinned = false;
+      setPinned((current) => {
+        const next = current === t ? null : t;
+        pinned = next !== null;
+        return next;
+      });
+      if (pinned) onPinRef.current?.();
     });
     const observer = new ResizeObserver(() => {
       setWidth(el.clientWidth);

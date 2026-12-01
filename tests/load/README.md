@@ -22,6 +22,8 @@ profile for `cold` and `stampede` (CloudFront invalidation, S3 and CloudWatch).
 | 10, 50, 100, 500 concurrent visitors | `VUS=10 run.sh capacity` (then 50, 100, 500) | Capacity. Each visitor opens report pages: four parallel dataset requests, then a 1 to 3 second pause. |
 | Same location repeatedly | `run.sh same-location` | Edge cache effectiveness: hit rate and cached latency. |
 | Different locations | `run.sh different-locations` | Backend scalability when the edge cannot help. |
+| Places from the whole index | `run.sh full-index` | Searchable places that were never requested (dynamic `/place/` pages): first visit reaches Lambda and does the one-off NWS grid lookup. Ids come from `apps/web/public/places-search.json`. |
+| Invalid ids | `run.sh invalid-ids` | Unknown, malformed and upper-case ids answer a quick 4xx with no provider call. Run it against the site and, with `API_URL`, against the API directly (the edge filter hides most of them). |
 | Expired cache under concurrent load | `run.sh stampede` | One burst for one URL after `cold`. Compares Lambda invocations with the number of requests. |
 | NOAA or NWS unavailable | `run.sh outage` (`HANG=1` for a provider that never answers) | Stale data served from cache, and clean 502s when nothing is cached. Runs a local backend. |
 | Search engine crawling | `RATE=20 run.sh crawler` | Every sitemap page at a steady rate with a crawler user agent. |

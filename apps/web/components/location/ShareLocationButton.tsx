@@ -3,7 +3,10 @@
 import { Check, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { locationProperties } from "@/lib/analytics/properties";
+import { track } from "@/lib/analytics/track";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { Spot } from "@/lib/types";
 
 /** The address to share: the current report, keeping the selected date but not developer parameters. */
 function shareUrl(): string {
@@ -14,8 +17,9 @@ function shareUrl(): string {
 }
 
 /** Opens the system share sheet where there is one, otherwise copies the link. */
-export function ShareLocationButton({ name }: { name: string }) {
+export function ShareLocationButton({ location }: { location: Spot }) {
   const [copied, setCopied] = useState(false);
+  const name = location.name;
 
   useEffect(() => {
     if (!copied) return;
@@ -29,6 +33,7 @@ export function ShareLocationButton({ name }: { name: string }) {
     if (typeof navigator.share === "function" && navigator.canShare?.(data) !== false) {
       try {
         await navigator.share(data);
+        track("forecast_shared", { ...locationProperties(location), share_method: "system" });
         return;
       } catch (error) {
         // Closing the share sheet is not a failure
@@ -38,8 +43,11 @@ export function ShareLocationButton({ name }: { name: string }) {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      track("forecast_shared", { ...locationProperties(location), share_method: "clipboard" });
     } catch {
-      window.prompt("Copy this link", url);
+      if (window.prompt("Copy this link", url) !== null) {
+        track("forecast_shared", { ...locationProperties(location), share_method: "prompt" });
+      }
     }
   }
 

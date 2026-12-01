@@ -71,6 +71,19 @@ module "api" {
   throttle_burst              = var.api_throttle_burst
 }
 
+# Alarms, alert topic and budget
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  environment          = var.environment
+  alert_email          = var.alert_email
+  monthly_budget_usd   = var.monthly_budget_usd
+  lambda_function_name = module.api.lambda_function_name
+  lambda_timeout       = var.lambda_timeout
+  api_id               = module.api.api_id
+  distribution_id      = module.frontend.distribution_id
+}
+
 # Role for the scheduled site rebuild in GitHub Actions; created only where
 # github_repository is set (prod), since the OIDC provider is one per account
 module "site_deploy_role" {
@@ -114,6 +127,11 @@ output "site_api_url" {
 output "site_deploy_role_arn" {
   description = "Role ARN for the daily site rebuild workflow (empty when not created)"
   value       = try(module.site_deploy_role[0].role_arn, "")
+}
+
+output "alerts_topic_arn" {
+  description = "SNS topic every alarm publishes to"
+  value       = module.monitoring.alerts_topic_arn
 }
 
 output "lambda_function_name" {

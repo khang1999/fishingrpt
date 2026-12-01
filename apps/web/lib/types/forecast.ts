@@ -23,6 +23,8 @@ export interface DataSource {
   /** True when the station is not at the selected fishing location. */
   isNearbyStation: boolean;
   distanceKm: number | null;
+  /** How well the station is likely to represent the place; absent for calculated and grid data. */
+  confidence?: "high" | "medium";
 }
 
 export interface DatasetMeta {

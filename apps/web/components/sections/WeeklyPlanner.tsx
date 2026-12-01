@@ -4,6 +4,7 @@ import { ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { MiniTideCurve } from "@/components/forecast/MiniTideCurve";
+import { useMeaningfulView } from "@/components/analytics/useMeaningfulView";
 import { WeatherIcon } from "@/components/forecast/WeatherIcon";
 import { DataSourceLine } from "@/components/status/DataSourceLine";
 import { SectionMessage } from "@/components/status/SectionMessage";
@@ -72,6 +73,7 @@ export function WeeklyPlanner() {
 
   const windows = tides ? tidalWindows(tides.events, hours) : [];
   const days = plannerDays(week, timeZone, { tides, astronomy, weather, windows });
+  const viewRef = useMeaningfulView(Boolean(tides || astronomy || weather), "weekly_forecast_viewed", "weekly_planner");
   const heights = days.flatMap((d) => d.curve.map(([, h]) => h));
   const yMin = heights.length ? Math.min(...heights) : 0;
   const yMax = heights.length ? Math.max(...heights) : 1;
@@ -105,6 +107,7 @@ export function WeeklyPlanner() {
   return (
     <ReportSection
       id="weekly-planner"
+      sectionRef={viewRef}
       title="Weekly planner"
       aside={
         <span className="flex items-center text-xs text-ink-muted">

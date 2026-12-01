@@ -95,3 +95,15 @@ variable "api_throttle_burst" {
   type        = number
   default     = 100
 }
+
+variable "alert_email" {
+  description = "Where CloudWatch alarms and budget alerts are sent. Empty creates the alarms with no subscriber."
+  type        = string
+  default     = ""
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly cost budget for this project's tagged resources, with alerts at 50% (forecast), 80% and 100%; 0 disables it"
+  type        = number
+  default     = 0
+}

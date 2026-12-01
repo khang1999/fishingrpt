@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
+      - name: Generate demonstration fixtures
+        working-directory: apps/web
+        run: bun scripts/generate-fixtures.ts
       - name: Type check
         working-directory: apps/web
         run: npx tsc --noEmit
@@ -32,6 +35,8 @@ jobs:
         run: npx vitest run
       - name: CloudFront Function tests
         run: node --test infra/terraform/modules/frontend/*.test.mjs
+      - name: Health check tests
+        run: node --test scripts/*.test.mjs
       - name: Static build
         run: bun run build
 
@@ -47,9 +52,18 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: services/backend/pyproject.toml
-      - run: pip install -e ".[dev,aws]"
+      - run: pip install -e ".[dev,aws,catalog]"
       - run: ruff check .
       - run: ruff format --check .
+      - run: mypy src
+      - name: Generated catalog files are current
+        run: python -m fishingrpt.catalog build --check
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.21
+      - name: Fixtures for the contract test
+        working-directory: apps/web
+        run: bun scripts/generate-fixtures.ts
       - run: pytest -q
 
   terraform:

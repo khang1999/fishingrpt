@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
+import { track } from "@/lib/analytics/track";
 import type { Coordinates } from "@/lib/types";
 
 export type UserLocationState =
@@ -27,7 +28,9 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
   const request = useCallback(
     () =>
       new Promise<Coordinates | null>((resolve) => {
+        track("geolocation_requested", { feature_name: "geolocation" });
         if (!("geolocation" in navigator)) {
+          track("geolocation_result", { feature_name: "geolocation", error_type: "unsupported" });
           setState({ status: "unavailable", message: "This browser cannot share its location." });
           resolve(null);
           return;
@@ -36,10 +39,18 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
         navigator.geolocation.getCurrentPosition(
           (position) => {
             const coords = { lat: position.coords.latitude, lon: position.coords.longitude };
+            track("geolocation_result", { feature_name: "geolocation", error_type: "success" });
             setState({ status: "located", coords });
             resolve(coords);
           },
           (error) => {
+            const errorType =
+              error.code === error.PERMISSION_DENIED
+                ? "denied"
+                : error.code === error.TIMEOUT
+                  ? "timeout"
+                  : "unavailable";
+            track("geolocation_result", { feature_name: "geolocation", error_type: errorType });
             setState(
               error.code === error.PERMISSION_DENIED
                 ? { status: "denied" }

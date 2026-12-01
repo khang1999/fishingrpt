@@ -11,7 +11,9 @@ export const BASE_URL = strip(__ENV.BASE_URL);
 export const API = strip(__ENV.API_URL) || (BASE_URL ? `${BASE_URL}/api` : "");
 if (!API) throw new Error("Set BASE_URL to the site (https://...) or API_URL to an API");
 
-const catalog = JSON.parse(open("../../services/backend/src/fishingrpt/locations/catalog.json"));
+// The curated pages come from the one authoritative catalog. Every searchable place (curated or
+// not) is in the search index the site ships; see full-index.js.
+const catalog = JSON.parse(open("../../data/catalog/curated.json"));
 export const SPOTS = catalog.spots.map((s) => s.id);
 export const DATASETS = ["tides", "astronomy", "weather", "water"];
 /** The few locations most visitors ask for; the cache-hit target applies to these. */

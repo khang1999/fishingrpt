@@ -17,7 +17,7 @@ describe("catalog hierarchy", () => {
     const states = statesInCountry("us");
     expect(states.map((s) => s.stateName)).toEqual([...states.map((s) => s.stateName)].sort());
     expect(states.flatMap((s) => s.cities)).toHaveLength(CITIES.length);
-    expect(findState("us", "virginia")?.cities.map((c) => c.id)).toEqual(["virginia-beach"]);
+    expect(findState("us", "virginia")?.cities.map((c) => c.id)).toContain("virginia-beach");
     expect(findState("us", "atlantis")).toBeUndefined();
   });
 

@@ -2,15 +2,13 @@
 
 from fishingrpt.models.astronomy import AstronomyData, DailyAstronomy, SolunarPeriod
 from fishingrpt.models.common import DatasetAvailable, DatasetMeta, DatasetUnavailable, DataSource
-from fishingrpt.models.location import Coordinates, NWSGridpoint, Spot, SpotStations, Station
-from fishingrpt.models.place import (
+from fishingrpt.models.location import (
     Confidence,
-    DatasetType,
-    Place,
-    PlaceStations,
-    Provider,
-    StationInfo,
-    StationMatch,
+    Coordinates,
+    NWSGridpoint,
+    Spot,
+    SpotStations,
+    Station,
 )
 from fishingrpt.models.tides import TideCurve, TideData, TideEvent
 from fishingrpt.models.water import (
@@ -31,7 +29,6 @@ __all__ = [
     "CurrentEvent",
     "DailyAstronomy",
     "DailyWeather",
-    "DatasetType",
     "DayCoverage",
     "DataSource",
     "DatasetAvailable",
@@ -40,15 +37,10 @@ __all__ = [
     "HourlyWeather",
     "Measured",
     "NWSGridpoint",
-    "Place",
-    "PlaceStations",
-    "Provider",
     "SolunarPeriod",
     "Spot",
     "SpotStations",
     "Station",
-    "StationInfo",
-    "StationMatch",
     "TemperatureReading",
     "TidalCurrents",
     "TideCurve",

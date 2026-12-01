@@ -49,7 +49,8 @@ describe("catalog search", () => {
   });
 
   it("finds spots by type and local aliases", () => {
-    expect(names("pier")[0]).toBe("Virginia Beach Fishing Pier");
+    expect(names("pier")).toContain("Virginia Beach Fishing Pier");
+    expect(searchCatalog("pier").every((r) => r.entry.kind === "spot" && r.entry.type === "pier")).toBe(true);
     expect(names("obx")[0]).toBe("Outer Banks");
     expect(names("cbbt")[0]).toBe("Chesapeake Bay Bridge-Tunnel");
   });

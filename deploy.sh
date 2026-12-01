@@ -132,7 +132,7 @@ warm_api() {
     local site_url="$1"
     echo ""
     echo "Warming the API cache"
-    python3 - "$ROOT/services/backend/src/fishingrpt/locations/catalog.json" <<'PY' |
+    python3 - "$ROOT/data/catalog/curated.json" <<'PY' |
 import json, sys
 for spot in json.load(open(sys.argv[1]))["spots"]:
     for dataset in ("tides", "astronomy", "weather", "water"):
@@ -154,10 +154,39 @@ deploy_site() {
     echo "================================================"
     echo "  Building $site_env site against $api_url"
     echo "================================================"
-    # Only production builds are indexable; staging is served with noindex and a disallow-all robots.txt
+    # Only production builds are indexable, and only they enable analytics.
+    # Staging is served with noindex and a disallow-all robots.txt.
     # Visitors call ${api_url}; the build reads the same API through the CloudFront address
-    # (PRERENDER_API_URL), which works before the site's domain points at it
-    (cd "$ROOT/apps/web" && NEXT_PUBLIC_SITE_ENV="$site_env" NEXT_PUBLIC_FORECAST_API_URL="${api_url%/}" PRERENDER_API_URL="${site_url%/}/api" bun run build)
+    # (PRERENDER_API_URL), which works before the site's domain points at it.
+    local app_version
+    app_version="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)"
+    local -a analytics_env=()
+    if [ "$site_env" = "production" ]; then
+        analytics_env=(
+            NEXT_PUBLIC_ANALYTICS_ENABLED=true
+            NEXT_PUBLIC_GA_MEASUREMENT_ID=G-VSZQ9B99TT
+            NEXT_PUBLIC_POSTHOG_KEY=phc_q3NayU9VziX3dL9S2GMxn869EUc2hA8W2KciR4X6g8kb
+            NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
+        )
+    fi
+    (
+        cd "$ROOT/apps/web"
+        env \
+            NEXT_PUBLIC_SITE_ENV="$site_env" \
+            NEXT_PUBLIC_FORECAST_API_URL="${api_url%/}" \
+            NEXT_PUBLIC_APP_VERSION="$app_version" \
+            PRERENDER_API_URL="${site_url%/}/api" \
+            "${analytics_env[@]}" \
+            bun run build
+    )
+
+    # Nothing below runs unless the build is fit to replace the live site: every page built,
+    # indexing signals correct, and (production) at least FORECAST_GATE_MIN of the indexable
+    # pages carry a current dated tide table. A provider outage during the daily rebuild then
+    # leaves yesterday's site in place instead of publishing pages without tides.
+    echo ""
+    echo "Validating the build"
+    (cd "$ROOT/apps/web" && NEXT_PUBLIC_SITE_ENV="$site_env" bun run validate-build)
 
     echo ""
     echo "================================================"
@@ -188,6 +217,11 @@ deploy_site() {
     if [ "$dataset" != "200" ] || [ "$junk" != "404" ]; then
         echo "❌ Expected /api/v1/locations/rudee-inlet/tides to return 200 and /api/not-an-endpoint 404; got $dataset and $junk"
         exit 1
+    fi
+    # Production only: forecasts valid and current, indexing signals correct, as a visitor and
+    # a crawler see them. Same check the 30-minute monitor runs.
+    if [ "$site_env" = "production" ]; then
+        node "$ROOT/scripts/health-check.mjs" "$site_url"
     fi
     local redirect missing
     redirect="$(curl -sS -o /dev/null -w "%{http_code}" "$site_url/about")"

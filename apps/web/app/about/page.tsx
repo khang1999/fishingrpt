@@ -33,7 +33,12 @@ export default function AboutPage() {
       <h2>Your data</h2>
       <p>
         Fishing Report does not have accounts. Favorites, recently viewed locations and settings are saved in your
-        browser only. Your location is requested only when you choose Use my location, and it is not stored.
+        browser only. Your location is requested only when you choose Use my location, and it is not stored. Anonymous
+        analytics, if you allow them, are described in the{" "}
+        <Link href="/privacy/" className="text-accent underline underline-offset-2">
+          privacy policy
+        </Link>
+        .
       </p>
     </ProsePage>
   );

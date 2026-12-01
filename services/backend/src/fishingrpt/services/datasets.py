@@ -13,7 +13,7 @@ cached the request fails and the report offers a retry.
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import TypeVar
+from typing import Any, TypeVar
 from zoneinfo import ZoneInfo
 
 from fishingrpt.cache import (
@@ -21,11 +21,13 @@ from fishingrpt.cache import (
     CurrentsCacheKey,
     NDBCObservationsCacheKey,
     NWSForecastCacheKey,
+    NWSPointCacheKey,
     TidesCacheKey,
     WaterTempCacheKey,
 )
 from fishingrpt.config import get_settings
 from fishingrpt.locations import stations_for
+from fishingrpt.metrics import emit
 from fishingrpt.models import (
     AstronomyData,
     DatasetAvailable,
@@ -33,6 +35,7 @@ from fishingrpt.models import (
     DatasetUnavailable,
     DataSource,
     Measured,
+    NWSGridpoint,
     Spot,
     Station,
     TemperatureReading,
@@ -90,6 +93,7 @@ def station_source(provider: str, station: Station, kind: MeasurementKind) -> Da
         kind=kind,
         is_nearby_station=station.distance_km > AT_SPOT_KM,
         distance_km=station.distance_km,
+        confidence=station.confidence,
     )
 
 
@@ -144,7 +148,7 @@ class DatasetService:
         station = stations_for(spot.id).tides
         if station is None:
             return DatasetUnavailable(
-                reason="No tide prediction station is close enough to this location."
+                reason="No tide prediction station reliably represents this location."
             )
 
         window = window_for(spot, self.clock())
@@ -158,7 +162,7 @@ class DatasetService:
             result = await self.source_cache.get(
                 source_key,
                 self.settings.ttl_tides,
-                lambda: self.coops.tides(station.id, window.start, window.end),
+                lambda: self._valid_tides(station.id, window),
             )
         except ProviderError as e:
             raise DatasetFailedError(str(e)) from e
@@ -206,8 +210,44 @@ class DatasetService:
             data=data,
         )
 
+    async def _valid_tides(self, station_id: str, window: Window) -> TideData:
+        """A provider answering 200 with no predictions is an outage; it must not replace
+        good cached data, so it fails the refresh and the cached copy is served as stale."""
+        data = await self.coops.tides(station_id, window.start, window.end)
+        if not data.events or not data.curve.heights_m:
+            emit("DatasetInvalid", dataset="tides")
+            raise ProviderError("NOAA CO-OPS", "returned no tide predictions")
+        return data
+
+    async def _valid_grid(self, grid: NWSGridpoint, window: Window) -> dict[str, Any]:
+        props = await self.nws.gridpoint(grid.office, grid.grid_x, grid.grid_y)
+        if not hourly_from_grid(props, window.start, window.end):
+            emit("DatasetInvalid", dataset="weather")
+            raise ProviderError("National Weather Service", "returned no hourly values")
+        return props
+
+    async def grid_for(self, spot: Spot) -> NWSGridpoint | None:
+        """The forecast grid for a place: listed in the catalog, or looked up once and cached."""
+        listed = stations_for(spot.id).nws
+        if listed is not None:
+            return listed
+        lat, lon = spot.coordinates.lat, spot.coordinates.lon
+        result = await self.source_cache.get(
+            NWSPointCacheKey(lat, lon),
+            self.settings.ttl_nws_point,
+            lambda: self.nws.point(lat, lon),
+            stale_ttl_seconds=self.settings.ttl_nws_point * 3,
+        )
+        found = result.data
+        if not found:
+            return None
+        return NWSGridpoint(office=found["office"], grid_x=found["x"], grid_y=found["y"])
+
     async def weather(self, spot: Spot) -> DatasetAvailable[WeatherData] | DatasetUnavailable:
-        grid = stations_for(spot.id).nws
+        try:
+            grid = await self.grid_for(spot)
+        except ProviderError as e:
+            raise DatasetFailedError(str(e)) from e
         if grid is None:
             return DatasetUnavailable(
                 reason="The National Weather Service has no forecast for this location."
@@ -224,7 +264,7 @@ class DatasetService:
             result = await self.source_cache.get(
                 source_key,
                 self.settings.ttl_weather,
-                lambda: self.nws.gridpoint(grid.office, grid.grid_x, grid.grid_y),
+                lambda: self._valid_grid(grid, window),
             )
         except ProviderError as e:
             raise DatasetFailedError(str(e)) from e
@@ -257,7 +297,7 @@ class DatasetService:
         stations = stations_for(spot.id)
         if not (stations.water_temperature or stations.currents or stations.waves):
             return DatasetUnavailable(
-                reason="No water monitoring station is close enough to this location."
+                reason="No water monitoring station reliably represents this location."
             )
 
         now = self.clock()

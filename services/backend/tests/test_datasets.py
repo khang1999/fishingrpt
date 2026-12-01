@@ -268,16 +268,29 @@ async def test_spots_on_the_same_station_share_one_provider_call(
     setup: tuple[DatasetService, FakeCoops, Clock],
 ) -> None:
     service, coops, _ = setup
-    # lynnhaven-inlet and virginia-beach-oceanfront both use station 8638888
-    lynnhaven, oceanfront = (
-        get_spot("lynnhaven-inlet"),
+    # The fishing pier and the oceanfront are both on the ocean side, so both use 8639168
+    pier, oceanfront = (
+        get_spot("virginia-beach-fishing-pier"),
         get_spot("virginia-beach-oceanfront"),
     )
-    assert lynnhaven and oceanfront
-    a, b = await service.tides(lynnhaven), await service.tides(oceanfront)
+    assert pier and oceanfront
+    a, b = await service.tides(pier), await service.tides(oceanfront)
     assert a.status == b.status == "available"
-    assert a.meta.sources[0].station_id == b.meta.sources[0].station_id
+    assert a.meta.sources[0].station_id == b.meta.sources[0].station_id == "8639168"
     assert coops.calls == 1
+
+
+async def test_a_bay_spot_does_not_share_the_oceanfront_station(
+    setup: tuple[DatasetService, FakeCoops, Clock],
+) -> None:
+    """Regression: a bay-side gauge 10 km away once replaced the ocean-side one."""
+    service, coops, _ = setup
+    bay, oceanfront = get_spot("lynnhaven-inlet"), get_spot("virginia-beach-oceanfront")
+    assert bay and oceanfront
+    a, b = await service.tides(bay), await service.tides(oceanfront)
+    assert a.meta.sources[0].station_id == "8638888"
+    assert b.meta.sources[0].station_id == "8639168"
+    assert coops.calls == 2
 
 
 async def test_concurrent_requests_build_once(

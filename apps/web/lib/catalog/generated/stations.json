@@ -1,0 +1,1476 @@
+{
+  "rudee-inlet": {
+    "tides": {
+      "id": "8639208",
+      "name": "Rudee Inlet entrance",
+      "distanceKm": 0.1,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: 2.2 miles southeast of Cape Henry Light (7.6 km)"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 23.9,
+      "provider": "ndbc",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 23.9,
+      "provider": "ndbc",
+      "confidence": "high"
+    }
+  },
+  "lynnhaven-inlet": {
+    "tides": {
+      "id": "8638888",
+      "name": "Lynnhaven Inlet, Virginia Pilots Dock",
+      "distanceKm": 0.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4556",
+      "name": "Lynnhaven Inlet bridge",
+      "distanceKm": 0.1,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 15.6,
+      "provider": "ndbc",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 15.6,
+      "provider": "ndbc",
+      "confidence": "high"
+    }
+  },
+  "virginia-beach-oceanfront": {
+    "tides": {
+      "id": "8639168",
+      "name": "Virginia Beach",
+      "distanceKm": 1.1,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4501",
+      "name": "2.2 miles southeast of Cape Henry Light",
+      "distanceKm": 5.0,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 23.6,
+      "provider": "ndbc",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 23.6,
+      "provider": "ndbc",
+      "confidence": "high"
+    }
+  },
+  "virginia-beach-fishing-pier": {
+    "tides": {
+      "id": "8639168",
+      "name": "Virginia Beach",
+      "distanceKm": 0.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4501",
+      "name": "2.2 miles southeast of Cape Henry Light",
+      "distanceKm": 5.6,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 23.4,
+      "provider": "ndbc",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 23.4,
+      "provider": "ndbc",
+      "confidence": "high"
+    }
+  },
+  "sandbridge-beach": {
+    "tides": {
+      "id": "8639428",
+      "name": "Sandbridge",
+      "distanceKm": 4.9,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 28.0,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44099",
+      "name": "Cape Henry, VA (147)",
+      "distanceKm": 28.0,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "chesapeake-bay-bridge-tunnel": {
+    "tides": {
+      "id": "8638863",
+      "name": "Chesapeake Bay Bridge Tunnel",
+      "distanceKm": 0.1,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "CHB9902",
+      "name": "0.75nm west, Thimble Shoal Channel",
+      "distanceKm": 1.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 8.6,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 8.6,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "ocean-city-inlet": {
+    "tides": {
+      "id": "8570280",
+      "name": "Ocean City (Fishing Pier)",
+      "distanceKm": 0.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "8570283",
+      "name": "Ocean City Inlet",
+      "distanceKm": 0.7,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 23.9,
+      "provider": "ndbc",
+      "confidence": "high"
+    }
+  },
+  "oregon-inlet": {
+    "tides": {
+      "id": "8652678",
+      "name": "Oregon Inlet (USCG Station)",
+      "distanceKm": 0.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT6271",
+      "name": "Between Bodie Island-Pea Island",
+      "distanceKm": 0.9,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8652587",
+      "name": "Oregon Inlet Marina",
+      "distanceKm": 3.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44095",
+      "name": "Oregon Inlet, NC (192)",
+      "distanceKm": 18.2,
+      "provider": "ndbc",
+      "confidence": "high"
+    }
+  },
+  "hatteras-inlet": {
+    "tides": {
+      "id": "TEC2791",
+      "name": "Hatteras Inlet",
+      "distanceKm": 2.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT6286",
+      "name": "Hatteras Inlet",
+      "distanceKm": 0.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8654467",
+      "name": "USCG Station Hatteras",
+      "distanceKm": 4.8,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "41025",
+      "name": "Diamond Shoals, NC",
+      "distanceKm": 39.1,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "key-west-harbor": {
+    "tides": {
+      "id": "8724580",
+      "name": "Key West",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT8261",
+      "name": "0.6 mile N of Ft. Taylor",
+      "distanceKm": 0.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8724580",
+      "name": "Key West",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "42095",
+      "name": "Satan Shoal, FL (244)",
+      "distanceKm": 23.2,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "san-luis-pass": {
+    "tides": {
+      "id": "8771972",
+      "name": "San Luis Pass",
+      "distanceKm": 1.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "8771972",
+      "name": "San Luis Pass",
+      "distanceKm": 1.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "montauk-harbor": {
+    "tides": {
+      "id": "8510502",
+      "name": "Montauk Harbor entrance",
+      "distanceKm": 0.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: Between Shagwong Reef & Cerberus Shoal (6.2 km)"
+    },
+    "waterTemperature": {
+      "id": "8510560",
+      "name": "Montauk",
+      "distanceKm": 3.7,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "mission-bay": {
+    "tides": {
+      "id": "TWC0413",
+      "name": "Quivira Basin, Mission Bay",
+      "distanceKm": 0.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: North Island (6.3 km; 4.0 km of land between)"
+    },
+    "waterTemperature": {
+      "id": "9410170",
+      "name": "San Diego",
+      "distanceKm": 7.6,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "46254",
+      "name": "SCRIPPS Nearshore, CA (201)",
+      "distanceKm": 11.7,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "rehoboth-beach": {
+    "tides": {
+      "id": "8557863",
+      "name": "Rehoboth Beach",
+      "distanceKm": 0.7,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: Delaware Bay Entrance Channel (7.7 km; station is on sheltered water, place on ocean water)"
+    },
+    "waterTemperature": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 20.2,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 20.2,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "indian-river-inlet": {
+    "tides": {
+      "id": "8558690",
+      "name": "Indian River Inlet (Coast Guard Station)",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 8.4,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 8.4,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "lewes-harbor": {
+    "tides": {
+      "id": "8557380",
+      "name": "Lewes (Breakwater Harbor)",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4101",
+      "name": "Breakwater Harbor",
+      "distanceKm": 1.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8557380",
+      "name": "Lewes",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Bethany Beach, DE (263) (28.1 km; 13.0 km of land between)"
+    }
+  },
+  "roosevelt-inlet": {
+    "tides": {
+      "id": "8557380",
+      "name": "Lewes (Breakwater Harbor)",
+      "distanceKm": 3.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4101",
+      "name": "Breakwater Harbor",
+      "distanceKm": 4.3,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8557380",
+      "name": "Lewes",
+      "distanceKm": 3.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Bethany Beach, DE (263) (30.1 km; 14.8 km of land between)"
+    }
+  },
+  "harbor-of-refuge": {
+    "tides": {
+      "id": "8557380",
+      "name": "Lewes (Breakwater Harbor)",
+      "distanceKm": 4.7,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4101",
+      "name": "Breakwater Harbor",
+      "distanceKm": 3.4,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8557380",
+      "name": "Lewes",
+      "distanceKm": 4.7,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Bethany Beach, DE (263) (32.4 km; 18.8 km of land between)"
+    }
+  },
+  "bowers-beach": {
+    "tides": {
+      "id": "8555388",
+      "name": "Murderkill River entrance",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4191",
+      "name": "1 mile east of St. Jones River ent.",
+      "distanceKm": 1.5,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Ship John Shoal (27.5 km)"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "ocean-city-fishing-pier": {
+    "tides": {
+      "id": "8570280",
+      "name": "Ocean City (Fishing Pier)",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "8570283",
+      "name": "Ocean City Inlet",
+      "distanceKm": 0.8,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 23.6,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "chesapeake-beach": {
+    "tides": {
+      "id": "8576363",
+      "name": "Chesapeake Beach",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: 2.0 n.mi east of Holland Point (6.5 km)"
+    },
+    "waterTemperature": {
+      "id": "44062",
+      "name": "Gooses Reef, MD",
+      "distanceKm": 19.0,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44062",
+      "name": "Gooses Reef, MD",
+      "distanceKm": 19.0,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "dogwood-harbor": {
+    "tides": {
+      "id": "8571901",
+      "name": "Avalon, Dogwood Harbor",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT6041",
+      "name": "Bald Eagle Pt., east of, Harris Creek",
+      "distanceKm": 3.4,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "44062",
+      "name": "Gooses Reef, MD",
+      "distanceKm": 18.5,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44062",
+      "name": "Gooses Reef, MD",
+      "distanceKm": 18.5,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "tolchester-beach": {
+    "tides": {
+      "id": "8573364",
+      "name": "Tolchester Beach",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT5076",
+      "name": "0.33 n.mi. west of Tolchester Beach",
+      "distanceKm": 0.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8573364",
+      "name": "Tolchester Beach",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44080",
+      "name": "Baltimore",
+      "distanceKm": 24.4,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "cornfield-harbor": {
+    "tides": {
+      "id": "8577940",
+      "name": "Cornfield Harbor, Md.",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT5776",
+      "name": "Cornfield Point, midchannel",
+      "distanceKm": 4.7,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "44042",
+      "name": "Potomac, MD",
+      "distanceKm": 3.8,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44042",
+      "name": "Potomac, MD",
+      "distanceKm": 3.8,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "cape-may-harbor": {
+    "tides": {
+      "id": "8535901",
+      "name": "Cape May Harbor",
+      "distanceKm": 0.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4046",
+      "name": "Cape May Canal, east end",
+      "distanceKm": 0.6,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8536110",
+      "name": "Cape May",
+      "distanceKm": 6.2,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 47.8,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "cape-may-inlet": {
+    "tides": {
+      "id": "8535901",
+      "name": "Cape May Harbor",
+      "distanceKm": 2.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "CAM0001",
+      "name": "Cape May Harbor entrance",
+      "distanceKm": 1.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Cape May (8.5 km; 6.2 km of land between)"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 47.2,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "higbee-beach": {
+    "tides": {
+      "id": "8536021",
+      "name": "Cape May Point, Sunset Beach",
+      "distanceKm": 1.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "DEB2104",
+      "name": "Cape May Canal, West End",
+      "distanceKm": 1.2,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8536110",
+      "name": "Cape May",
+      "distanceKm": 1.1,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 47.4,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "sunset-beach": {
+    "tides": {
+      "id": "8536021",
+      "name": "Cape May Point, Sunset Beach",
+      "distanceKm": 0.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4061",
+      "name": "1.4 n.mi. SSW of Cape May Point",
+      "distanceKm": 4.9,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8536110",
+      "name": "Cape May",
+      "distanceKm": 2.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44084",
+      "name": "Bethany Beach, DE (263)",
+      "distanceKm": 46.3,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "absecon-inlet": {
+    "tides": {
+      "id": "8534638",
+      "name": "Absecon Channel, State Route 87 bridge",
+      "distanceKm": 1.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4011",
+      "name": "Absecon Inlet",
+      "distanceKm": 0.1,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8534720",
+      "name": "Atlantic City",
+      "distanceKm": 2.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "ventnor-city-fishing-pier": {
+    "tides": {
+      "id": "8534770",
+      "name": "Ventnor City, ocean pier",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: Absecon Inlet (7.1 km; 5.1 km of land between)"
+    },
+    "waterTemperature": {
+      "id": "8534720",
+      "name": "Atlantic City",
+      "distanceKm": 5.6,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "great-egg-harbor-inlet": {
+    "tides": {
+      "id": "8534836",
+      "name": "Longport (inside), Great Egg Harbor Inlet",
+      "distanceKm": 1.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "8534720",
+      "name": "Atlantic City",
+      "distanceKm": 12.6,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "corson-inlet": {
+    "tides": {
+      "id": "8535163",
+      "name": "Strathmere, Strathmere Bay",
+      "distanceKm": 0.9,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "COR0301",
+      "name": "Corson's Inlet Entrance",
+      "distanceKm": 0.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Atlantic City (26.0 km)"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "townsends-inlet": {
+    "tides": {
+      "id": "8535375",
+      "name": "Ocean Drive bridge",
+      "distanceKm": 0.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Cape May (27.0 km; 24.9 km of land between)"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "hereford-inlet": {
+    "tides": {
+      "id": "8535581",
+      "name": "Stone Harbor, Great Channel",
+      "distanceKm": 5.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Cape May (15.9 km; 13.8 km of land between)"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Bethany Beach, DE (263) (57.7 km)"
+    }
+  },
+  "wildwood-crest-ocean-pier": {
+    "tides": {
+      "id": "8535835",
+      "name": "Wildwood Crest, ocean pier",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: Cape May Harbor entrance (5.3 km; 3.2 km of land between)"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Cape May (11.8 km; 9.8 km of land between)"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Bethany Beach, DE (263) (52.3 km)"
+    }
+  },
+  "stone-harbor": {
+    "tides": {
+      "id": "8535581",
+      "name": "Stone Harbor, Great Channel",
+      "distanceKm": 0.6,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Cape May (19.1 km; 17.1 km of land between)"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "barnegat-inlet": {
+    "tides": {
+      "id": "8533615",
+      "name": "Barnegat Inlet, USCG Station",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4001",
+      "name": "Barnegat Inlet",
+      "distanceKm": 0.7,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 29.3,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 29.3,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "loveladies-harbor": {
+    "tides": {
+      "id": "8533738",
+      "name": "Loveladies Harbor",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4001",
+      "name": "Barnegat Inlet",
+      "distanceKm": 4.9,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 31.9,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 31.9,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "little-egg-inlet": {
+    "tides": {
+      "id": "8534319",
+      "name": "Tuckerton, Shooting Thorofare, Little Egg Inlet",
+      "distanceKm": 1.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Atlantic City (18.0 km; 9.9 km of land between)"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Barnegat, NJ (209) (56.0 km)"
+    }
+  },
+  "beach-haven-inlet": {
+    "tides": {
+      "id": "8534208",
+      "name": "Beach Haven Coast Guard Station",
+      "distanceKm": 4.5,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "8534720",
+      "name": "Atlantic City",
+      "distanceKm": 22.2,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Barnegat, NJ (209) (50.5 km)"
+    }
+  },
+  "island-beach": {
+    "tides": {
+      "id": "8533345",
+      "name": "Island Beach",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: Barnegat Inlet (9.8 km)"
+    },
+    "waterTemperature": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 28.7,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 28.7,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "barnegat-pier": {
+    "tides": {
+      "id": "8533141",
+      "name": "Barnegat Pier",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 33.3,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44091",
+      "name": "Barnegat, NJ (209)",
+      "distanceKm": 33.3,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "manasquan-inlet": {
+    "tides": {
+      "id": "8532591",
+      "name": "Manasquan Inlet, USCG Station",
+      "distanceKm": 0.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT3986",
+      "name": "Manasquan Inlet",
+      "distanceKm": 0.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "44065",
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "distanceKm": 40.9,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44065",
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "distanceKm": 40.9,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "shark-river-inlet": {
+    "tides": {
+      "id": "8532337",
+      "name": "Belmar, Atlantic Ocean",
+      "distanceKm": 0.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "SHR9901",
+      "name": "Shark River Entrance",
+      "distanceKm": 0.4,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "44065",
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "distanceKm": 32.9,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44065",
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "distanceKm": 32.9,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "long-branch-fishing-pier": {
+    "tides": {
+      "id": "8531991",
+      "name": "Long Branch (fishing pier)",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: Seabright Bridge, Shrewsbury River (6.9 km; 4.9 km of land between)"
+    },
+    "waterTemperature": {
+      "id": "44065",
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "distanceKm": 24.5,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44065",
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "distanceKm": 24.5,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "atlantic-highlands-harbor": {
+    "tides": {
+      "id": "8531662",
+      "name": "Atlantic Highlands",
+      "distanceKm": 0.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "nearest candidate rejected: Highlands Bridge, Shrewsbury River (5.1 km; 3.1 km of land between)"
+    },
+    "waterTemperature": {
+      "id": "8531680",
+      "name": "Sandy Hook",
+      "distanceKm": 5.9,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44065",
+      "name": "New York Harbor Entrance - 15 NM SE of Breezy Point , NY",
+      "distanceKm": 28.7,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "pier-11": {
+    "tides": {
+      "id": "8545530",
+      "name": "Philadelphia, Municipal Pier 11, Pa.",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "db0301",
+      "name": "Philadelphia, Penns Landing",
+      "distanceKm": 0.8,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8545240",
+      "name": "Philadelphia",
+      "distanceKm": 2.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "metompkin-inlet": {
+    "tides": {
+      "id": "8630901",
+      "name": "Metompkin Inlet",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "8631044",
+      "name": "Wachapreague",
+      "distanceKm": 10.7,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Stingray Point, VA (59.5 km; 21.8 km of land between)"
+    }
+  },
+  "chincoteague-inlet": {
+    "tides": {
+      "id": "8630315",
+      "name": "Southern Chincoteague Island",
+      "distanceKm": 2.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Wachapreague (39.1 km)"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "cape-charles-harbor": {
+    "tides": {
+      "id": "8632366",
+      "name": "Cape Charles Harbor",
+      "distanceKm": 0.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4646",
+      "name": "0.5 mi. W of Old Plantation Flats Lt.",
+      "distanceKm": 5.5,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8632200",
+      "name": "Kiptopeke",
+      "distanceKm": 11.5,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44072",
+      "name": "York Spit, VA",
+      "distanceKm": 22.8,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "kiptopeke-beach": {
+    "tides": {
+      "id": "8632200",
+      "name": "Kiptopeke Beach",
+      "distanceKm": 0.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT4636",
+      "name": "2.1 n.mi. WSW of Butler Bluff",
+      "distanceKm": 3.8,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8632200",
+      "name": "Kiptopeke",
+      "distanceKm": 0.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 18.7,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "sand-shoal-inlet": {
+    "tides": {
+      "id": "8631542",
+      "name": "Sand Shoal Inlet (Coast Guard Station)",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 42.3,
+      "provider": "ndbc",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 42.3,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "great-machipongo-inlet": {
+    "tides": {
+      "id": "8631411",
+      "name": "Great Machipongo Inlet (inside)",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "id": "8631044",
+      "name": "Wachapreague",
+      "distanceKm": 24.0,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Stingray Point, VA (51.7 km)"
+    }
+  },
+  "assawoman-inlet": {
+    "tides": {
+      "id": "8630440",
+      "name": "Wallops Island",
+      "distanceKm": 3.2,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "unavailable": "no station within range"
+    },
+    "waterTemperature": {
+      "unavailable": "nearest candidate rejected: Wachapreague (28.6 km; 24.0 km of land between)"
+    },
+    "waves": {
+      "unavailable": "no station within range"
+    }
+  },
+  "willoughby-beach": {
+    "tides": {
+      "id": "8638288",
+      "name": "Old Point Comfort",
+      "distanceKm": 5.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT5186",
+      "name": "0.8 mile northwest of Willoughby Spit",
+      "distanceKm": 2.7,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8638610",
+      "name": "Sewells Point",
+      "distanceKm": 5.4,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "id": "44087",
+      "name": "Thimble Shoal, VA (240)",
+      "distanceKm": 15.5,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "yorktown-beach": {
+    "tides": {
+      "id": "8637624",
+      "name": "Gloucester Point",
+      "distanceKm": 1.1,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT5446",
+      "name": "0.4 mile southwest of Gloucester Point",
+      "distanceKm": 0.3,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waterTemperature": {
+      "id": "8637689",
+      "name": "Yorktown USCG Training Center",
+      "distanceKm": 2.9,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "waves": {
+      "id": "44072",
+      "name": "York Spit, VA",
+      "distanceKm": 21.8,
+      "provider": "ndbc",
+      "confidence": "medium"
+    }
+  },
+  "colonial-beach": {
+    "tides": {
+      "id": "8635150",
+      "name": "Colonial Beach, Va.",
+      "distanceKm": 0.0,
+      "provider": "coops",
+      "confidence": "high"
+    },
+    "currents": {
+      "id": "ACT5846",
+      "name": "Swan Point",
+      "distanceKm": 2.7,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waterTemperature": {
+      "id": "8635027",
+      "name": "Dahlgren",
+      "distanceKm": 10.1,
+      "provider": "coops",
+      "confidence": "medium"
+    },
+    "waves": {
+      "unavailable": "nearest candidate rejected: Gooses Reef, MD (58.3 km; 36.8 km of land between)"
+    }
+  }
+}

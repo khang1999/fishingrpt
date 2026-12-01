@@ -1,0 +1,927 @@
+{
+  "_comment": "Hand-maintained source of truth for curated cities and spots. Everything else (places.json, the search index, the static pages' catalog) is generated from this plus provider snapshots: python -m fishingrpt.catalog build. Ids and slugs are permanent: they are the URLs.",
+  "cities": [
+    {
+      "id": "virginia-beach",
+      "name": "Virginia Beach",
+      "state": "VA",
+      "lat": 36.8529,
+      "lon": -75.978,
+      "zipCodes": [
+        "23451",
+        "23452",
+        "23454",
+        "23455",
+        "23456",
+        "23462"
+      ],
+      "featured": true,
+      "aliases": []
+    },
+    {
+      "id": "outer-banks",
+      "name": "Outer Banks",
+      "state": "NC",
+      "lat": 35.5585,
+      "lon": -75.4665,
+      "zipCodes": [
+        "27943",
+        "27948",
+        "27949",
+        "27954",
+        "27959",
+        "27968"
+      ],
+      "featured": true,
+      "aliases": [
+        "OBX"
+      ]
+    },
+    {
+      "id": "key-west",
+      "name": "Key West",
+      "state": "FL",
+      "lat": 24.5551,
+      "lon": -81.78,
+      "zipCodes": [
+        "33040",
+        "33041"
+      ],
+      "featured": true,
+      "aliases": []
+    },
+    {
+      "id": "galveston",
+      "name": "Galveston",
+      "state": "TX",
+      "lat": 29.3013,
+      "lon": -94.7977,
+      "zipCodes": [
+        "77550",
+        "77551",
+        "77554"
+      ],
+      "featured": true,
+      "aliases": []
+    },
+    {
+      "id": "montauk",
+      "name": "Montauk",
+      "state": "NY",
+      "lat": 41.0359,
+      "lon": -71.9545,
+      "zipCodes": [
+        "11954"
+      ],
+      "featured": true,
+      "aliases": []
+    },
+    {
+      "id": "san-diego",
+      "name": "San Diego",
+      "state": "CA",
+      "lat": 32.7157,
+      "lon": -117.1611,
+      "zipCodes": [
+        "92101",
+        "92106",
+        "92107",
+        "92109"
+      ],
+      "featured": true,
+      "aliases": []
+    },
+    {
+      "id": "ocean-city",
+      "name": "Ocean City",
+      "state": "MD",
+      "lat": 38.3365,
+      "lon": -75.0849,
+      "zipCodes": [
+        "21842"
+      ],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "delaware-shore",
+      "name": "Delaware Shore",
+      "state": "DE",
+      "lat": 38.7975,
+      "lon": -75.1546,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "maryland-chesapeake-bay",
+      "name": "Maryland Chesapeake Bay",
+      "state": "MD",
+      "lat": 38.6709,
+      "lon": -76.3687,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "cape-may",
+      "name": "Cape May",
+      "state": "NJ",
+      "lat": 38.9494,
+      "lon": -74.9238,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "south-jersey-shore",
+      "name": "South Jersey Shore",
+      "state": "NJ",
+      "lat": 39.172,
+      "lon": -74.6468,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "long-beach-island",
+      "name": "Long Beach Island",
+      "state": "NJ",
+      "lat": 39.6234,
+      "lon": -74.2039,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "barnegat-bay",
+      "name": "Barnegat Bay",
+      "state": "NJ",
+      "lat": 39.885,
+      "lon": -74.0992,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "monmouth-shore",
+      "name": "Monmouth Shore",
+      "state": "NJ",
+      "lat": 40.2524,
+      "lon": -74.0129,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "philadelphia",
+      "name": "Philadelphia",
+      "state": "PA",
+      "lat": 39.9533,
+      "lon": -75.1383,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "virginia-eastern-shore",
+      "name": "Virginia Eastern Shore",
+      "state": "VA",
+      "lat": 37.5004,
+      "lon": -75.7154,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    },
+    {
+      "id": "virginia-chesapeake-bay",
+      "name": "Virginia Chesapeake Bay",
+      "state": "VA",
+      "lat": 37.4868,
+      "lon": -76.582,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": []
+    }
+  ],
+  "spots": [
+    {
+      "id": "rudee-inlet",
+      "name": "Rudee Inlet",
+      "type": "inlet",
+      "city": "virginia-beach",
+      "lat": 36.8306,
+      "lon": -75.969,
+      "zipCodes": [
+        "23451"
+      ],
+      "featured": true,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "lynnhaven-inlet",
+      "name": "Lynnhaven Inlet",
+      "type": "inlet",
+      "city": "virginia-beach",
+      "lat": 36.906,
+      "lon": -76.092,
+      "zipCodes": [
+        "23455"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "virginia-beach-oceanfront",
+      "name": "Virginia Beach Oceanfront",
+      "type": "beach",
+      "city": "virginia-beach",
+      "lat": 36.853,
+      "lon": -75.976,
+      "zipCodes": [
+        "23451"
+      ],
+      "featured": false,
+      "aliases": [
+        "Boardwalk"
+      ],
+      "indexable": true,
+      "exposure": "ocean"
+    },
+    {
+      "id": "virginia-beach-fishing-pier",
+      "name": "Virginia Beach Fishing Pier",
+      "type": "pier",
+      "city": "virginia-beach",
+      "lat": 36.8478,
+      "lon": -75.9718,
+      "zipCodes": [
+        "23451"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true,
+      "exposure": "ocean"
+    },
+    {
+      "id": "sandbridge-beach",
+      "name": "Sandbridge Beach",
+      "type": "beach",
+      "city": "virginia-beach",
+      "lat": 36.733,
+      "lon": -75.939,
+      "zipCodes": [
+        "23456"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true,
+      "exposure": "ocean"
+    },
+    {
+      "id": "chesapeake-bay-bridge-tunnel",
+      "name": "Chesapeake Bay Bridge-Tunnel",
+      "type": "bridge",
+      "city": "virginia-beach",
+      "lat": 36.9667,
+      "lon": -76.1139,
+      "zipCodes": [
+        "23455"
+      ],
+      "featured": false,
+      "aliases": [
+        "CBBT",
+        "Bridge Tunnel"
+      ],
+      "indexable": true
+    },
+    {
+      "id": "ocean-city-inlet",
+      "name": "Ocean City Inlet",
+      "type": "inlet",
+      "city": "ocean-city",
+      "lat": 38.3243,
+      "lon": -75.086,
+      "zipCodes": [
+        "21842"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "oregon-inlet",
+      "name": "Oregon Inlet",
+      "type": "inlet",
+      "city": "outer-banks",
+      "lat": 35.77,
+      "lon": -75.53,
+      "zipCodes": [
+        "27959"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "hatteras-inlet",
+      "name": "Hatteras Inlet",
+      "type": "inlet",
+      "city": "outer-banks",
+      "lat": 35.198,
+      "lon": -75.755,
+      "zipCodes": [
+        "27943"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "key-west-harbor",
+      "name": "Key West Harbor",
+      "type": "harbor",
+      "city": "key-west",
+      "lat": 24.556,
+      "lon": -81.808,
+      "zipCodes": [
+        "33040"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "san-luis-pass",
+      "name": "San Luis Pass",
+      "type": "inlet",
+      "city": "galveston",
+      "lat": 29.083,
+      "lon": -95.119,
+      "zipCodes": [
+        "77554"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "montauk-harbor",
+      "name": "Montauk Harbor",
+      "type": "harbor",
+      "city": "montauk",
+      "lat": 41.077,
+      "lon": -71.937,
+      "zipCodes": [
+        "11954"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "mission-bay",
+      "name": "Mission Bay",
+      "type": "bay",
+      "city": "san-diego",
+      "lat": 32.768,
+      "lon": -117.228,
+      "zipCodes": [
+        "92109"
+      ],
+      "featured": false,
+      "aliases": [],
+      "indexable": true
+    },
+    {
+      "id": "rehoboth-beach",
+      "name": "Rehoboth Beach",
+      "type": "beach",
+      "city": "delaware-shore",
+      "lat": 38.7168,
+      "lon": -75.076,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-217011"
+    },
+    {
+      "id": "indian-river-inlet",
+      "name": "Indian River Inlet",
+      "type": "inlet",
+      "city": "delaware-shore",
+      "lat": 38.61,
+      "lon": -75.07,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8558690"
+    },
+    {
+      "id": "lewes-harbor",
+      "name": "Lewes Harbor",
+      "type": "harbor",
+      "city": "delaware-shore",
+      "lat": 38.7828,
+      "lon": -75.1193,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8557380"
+    },
+    {
+      "id": "roosevelt-inlet",
+      "name": "Roosevelt Inlet",
+      "type": "inlet",
+      "city": "delaware-shore",
+      "lat": 38.7929,
+      "lon": -75.158,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-214559"
+    },
+    {
+      "id": "harbor-of-refuge",
+      "name": "Harbor of Refuge",
+      "type": "harbor",
+      "city": "delaware-shore",
+      "lat": 38.8237,
+      "lon": -75.1077,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-214055"
+    },
+    {
+      "id": "bowers-beach",
+      "name": "Bowers Beach",
+      "type": "beach",
+      "city": "delaware-shore",
+      "lat": 39.0585,
+      "lon": -75.3969,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-216777"
+    },
+    {
+      "id": "ocean-city-fishing-pier",
+      "name": "Ocean City Fishing Pier",
+      "type": "pier",
+      "city": "ocean-city",
+      "lat": 38.3267,
+      "lon": -75.0833,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8570280"
+    },
+    {
+      "id": "chesapeake-beach",
+      "name": "Chesapeake Beach",
+      "type": "beach",
+      "city": "maryland-chesapeake-bay",
+      "lat": 38.7,
+      "lon": -76.5333,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8576363"
+    },
+    {
+      "id": "dogwood-harbor",
+      "name": "Dogwood Harbor",
+      "type": "harbor",
+      "city": "maryland-chesapeake-bay",
+      "lat": 38.71,
+      "lon": -76.335,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8571901"
+    },
+    {
+      "id": "tolchester-beach",
+      "name": "Tolchester Beach",
+      "type": "beach",
+      "city": "maryland-chesapeake-bay",
+      "lat": 39.2134,
+      "lon": -76.2446,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8573364"
+    },
+    {
+      "id": "cornfield-harbor",
+      "name": "Cornfield Harbor",
+      "type": "harbor",
+      "city": "maryland-chesapeake-bay",
+      "lat": 38.06,
+      "lon": -76.3617,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8577940"
+    },
+    {
+      "id": "cape-may-harbor",
+      "name": "Cape May Harbor",
+      "type": "harbor",
+      "city": "cape-may",
+      "lat": 38.9501,
+      "lon": -74.8927,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-875192"
+    },
+    {
+      "id": "cape-may-inlet",
+      "name": "Cape May Inlet",
+      "type": "inlet",
+      "city": "cape-may",
+      "lat": 38.939,
+      "lon": -74.8691,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-875193"
+    },
+    {
+      "id": "higbee-beach",
+      "name": "Higbee Beach",
+      "type": "beach",
+      "city": "cape-may",
+      "lat": 38.959,
+      "lon": -74.9649,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-877089"
+    },
+    {
+      "id": "sunset-beach",
+      "name": "Sunset Beach",
+      "type": "beach",
+      "city": "cape-may",
+      "lat": 38.9496,
+      "lon": -74.9685,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-881008"
+    },
+    {
+      "id": "absecon-inlet",
+      "name": "Absecon Inlet",
+      "type": "inlet",
+      "city": "south-jersey-shore",
+      "lat": 39.376,
+      "lon": -74.4129,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-874248"
+    },
+    {
+      "id": "ventnor-city-fishing-pier",
+      "name": "Ventnor City Fishing Pier",
+      "type": "pier",
+      "city": "south-jersey-shore",
+      "lat": 39.335,
+      "lon": -74.4767,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8534770"
+    },
+    {
+      "id": "great-egg-harbor-inlet",
+      "name": "Great Egg Harbor Inlet",
+      "type": "inlet",
+      "city": "south-jersey-shore",
+      "lat": 39.2998,
+      "lon": -74.5454,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-876746"
+    },
+    {
+      "id": "corson-inlet",
+      "name": "Corson Inlet",
+      "type": "inlet",
+      "city": "south-jersey-shore",
+      "lat": 39.2057,
+      "lon": -74.6491,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-884400"
+    },
+    {
+      "id": "townsends-inlet",
+      "name": "Townsends Inlet",
+      "type": "inlet",
+      "city": "south-jersey-shore",
+      "lat": 39.1179,
+      "lon": -74.7143,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-881228"
+    },
+    {
+      "id": "hereford-inlet",
+      "name": "Hereford Inlet",
+      "type": "inlet",
+      "city": "south-jersey-shore",
+      "lat": 39.0154,
+      "lon": -74.7868,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-877055"
+    },
+    {
+      "id": "wildwood-crest-ocean-pier",
+      "name": "Wildwood Crest Ocean Pier",
+      "type": "pier",
+      "city": "south-jersey-shore",
+      "lat": 38.975,
+      "lon": -74.8233,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8535835"
+    },
+    {
+      "id": "stone-harbor",
+      "name": "Stone Harbor",
+      "type": "harbor",
+      "city": "south-jersey-shore",
+      "lat": 39.051,
+      "lon": -74.766,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-880920"
+    },
+    {
+      "id": "barnegat-inlet",
+      "name": "Barnegat Inlet",
+      "type": "inlet",
+      "city": "long-beach-island",
+      "lat": 39.7617,
+      "lon": -74.1117,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8533615"
+    },
+    {
+      "id": "loveladies-harbor",
+      "name": "Loveladies Harbor",
+      "type": "harbor",
+      "city": "long-beach-island",
+      "lat": 39.725,
+      "lon": -74.1367,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8533738"
+    },
+    {
+      "id": "little-egg-inlet",
+      "name": "Little Egg Inlet",
+      "type": "inlet",
+      "city": "long-beach-island",
+      "lat": 39.4982,
+      "lon": -74.3174,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-877834"
+    },
+    {
+      "id": "beach-haven-inlet",
+      "name": "Beach Haven Inlet",
+      "type": "inlet",
+      "city": "long-beach-island",
+      "lat": 39.5085,
+      "lon": -74.2496,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-882774"
+    },
+    {
+      "id": "island-beach",
+      "name": "Island Beach",
+      "type": "beach",
+      "city": "barnegat-bay",
+      "lat": 39.8517,
+      "lon": -74.0883,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8533345"
+    },
+    {
+      "id": "barnegat-pier",
+      "name": "Barnegat Pier",
+      "type": "pier",
+      "city": "barnegat-bay",
+      "lat": 39.9183,
+      "lon": -74.11,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8533141"
+    },
+    {
+      "id": "manasquan-inlet",
+      "name": "Manasquan Inlet",
+      "type": "inlet",
+      "city": "monmouth-shore",
+      "lat": 40.1021,
+      "lon": -74.0332,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-878066"
+    },
+    {
+      "id": "shark-river-inlet",
+      "name": "Shark River Inlet",
+      "type": "inlet",
+      "city": "monmouth-shore",
+      "lat": 40.1871,
+      "lon": -74.0082,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-880504"
+    },
+    {
+      "id": "long-branch-fishing-pier",
+      "name": "Long Branch Fishing Pier",
+      "type": "pier",
+      "city": "monmouth-shore",
+      "lat": 40.3033,
+      "lon": -73.9767,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8531991"
+    },
+    {
+      "id": "atlantic-highlands-harbor",
+      "name": "Atlantic Highlands Harbor",
+      "type": "harbor",
+      "city": "monmouth-shore",
+      "lat": 40.4173,
+      "lon": -74.0337,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-882426"
+    },
+    {
+      "id": "pier-11",
+      "name": "Pier 11",
+      "type": "pier",
+      "city": "philadelphia",
+      "lat": 39.9533,
+      "lon": -75.1383,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8545530"
+    },
+    {
+      "id": "metompkin-inlet",
+      "name": "Metompkin Inlet",
+      "type": "inlet",
+      "city": "virginia-eastern-shore",
+      "lat": 37.6717,
+      "lon": -75.595,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8630901"
+    },
+    {
+      "id": "chincoteague-inlet",
+      "name": "Chincoteague Inlet",
+      "type": "inlet",
+      "city": "virginia-eastern-shore",
+      "lat": 37.8846,
+      "lon": -75.4119,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-1480088"
+    },
+    {
+      "id": "cape-charles-harbor",
+      "name": "Cape Charles Harbor",
+      "type": "harbor",
+      "city": "virginia-eastern-shore",
+      "lat": 37.2654,
+      "lon": -76.0213,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-1464429"
+    },
+    {
+      "id": "kiptopeke-beach",
+      "name": "Kiptopeke Beach",
+      "type": "beach",
+      "city": "virginia-eastern-shore",
+      "lat": 37.166,
+      "lon": -75.9852,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-1469034"
+    },
+    {
+      "id": "sand-shoal-inlet",
+      "name": "Sand Shoal Inlet",
+      "type": "inlet",
+      "city": "virginia-eastern-shore",
+      "lat": 37.3017,
+      "lon": -75.7783,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8631542"
+    },
+    {
+      "id": "great-machipongo-inlet",
+      "name": "Great Machipongo Inlet",
+      "type": "inlet",
+      "city": "virginia-eastern-shore",
+      "lat": 37.3933,
+      "lon": -75.7133,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8631411"
+    },
+    {
+      "id": "assawoman-inlet",
+      "name": "Assawoman Inlet",
+      "type": "inlet",
+      "city": "virginia-eastern-shore",
+      "lat": 37.8199,
+      "lon": -75.5027,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-1462606"
+    },
+    {
+      "id": "willoughby-beach",
+      "name": "Willoughby Beach",
+      "type": "beach",
+      "city": "virginia-chesapeake-bay",
+      "lat": 36.9696,
+      "lon": -76.278,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-1480057"
+    },
+    {
+      "id": "yorktown-beach",
+      "name": "Yorktown Beach",
+      "type": "beach",
+      "city": "virginia-chesapeake-bay",
+      "lat": 37.239,
+      "lon": -76.508,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "gnis-1779469"
+    },
+    {
+      "id": "colonial-beach",
+      "name": "Colonial Beach",
+      "type": "beach",
+      "city": "virginia-chesapeake-bay",
+      "lat": 38.2517,
+      "lon": -76.96,
+      "zipCodes": [],
+      "featured": false,
+      "aliases": [],
+      "source": "noaa-8635150"
+    }
+  ]
+}

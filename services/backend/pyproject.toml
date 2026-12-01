@@ -26,6 +26,12 @@ dev = [
 aws = [
     "boto3>=1.35,<2",
 ]
+# Build-time catalog pipeline (python -m fishingrpt.catalog); not needed by the API
+catalog = [
+    "shapely>=2.0,<3",
+    "pyshp>=2.3,<4",
+    "timezonefinder>=6.5,<10",
+]
 
 [project.scripts]
 fishingrpt = "fishingrpt.cli:main"
@@ -45,6 +51,7 @@ line-length = 100
 select = ["E", "F", "I", "N", "W", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
+"src/fishingrpt/catalog/report.py" = ["E501"]  # markdown prose
 # Provider payloads are kept verbatim
 "tests/*" = ["E501"]
 
@@ -53,7 +60,7 @@ python_version = "3.12"
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["astronomy", "boto3"]
+module = ["astronomy", "boto3", "shapely", "shapely.*", "shapefile", "timezonefinder"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

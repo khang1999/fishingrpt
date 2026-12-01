@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 
+import { ForecastAnalytics } from "@/components/analytics/ForecastAnalytics";
 import { IntegratedForecast } from "@/components/forecast/IntegratedForecast";
 import { LocationHeader } from "@/components/location/LocationHeader";
 import { AstronomySection } from "@/components/sections/AstronomySection";
@@ -12,6 +13,7 @@ import { WeatherSection } from "@/components/sections/WeatherSection";
 import { WeeklyPlanner } from "@/components/sections/WeeklyPlanner";
 import { WindSection } from "@/components/sections/WindSection";
 import { ConditionsSummary } from "@/components/summary/ConditionsSummary";
+import { LocationScope } from "@/lib/analytics/location-scope";
 import { ReportDateProvider } from "@/lib/forecast/report-date";
 import { ForecastProvider } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
@@ -27,31 +29,34 @@ export function LocationReport({ location, children }: { location: Spot; childre
   }, [hydrated, location.id, recordVisit]);
 
   return (
-    <ForecastProvider spotId={location.id}>
-      <ReportDateProvider timeZone={location.timezone}>
-        <article className="mx-auto w-full max-w-[1480px] px-5 pb-24 pt-6 md:px-8 xl:px-12">
-          <section
-            id="overview"
-            data-report-section
-            tabIndex={-1}
-            aria-labelledby="location-name"
-            className="focus:outline-none"
-          >
-            <LocationHeader location={location} />
-            <ConditionsSummary timeZone={location.timezone} />
-            <IntegratedForecast timeZone={location.timezone} />
-          </section>
+    <LocationScope location={location}>
+      <ForecastProvider spotId={location.id}>
+        <ReportDateProvider timeZone={location.timezone}>
+          <ForecastAnalytics location={location} />
+          <article className="mx-auto w-full max-w-[1480px] px-5 pb-24 pt-6 md:px-8 xl:px-12">
+            <section
+              id="overview"
+              data-report-section
+              tabIndex={-1}
+              aria-labelledby="location-name"
+              className="focus:outline-none"
+            >
+              <LocationHeader location={location} />
+              <ConditionsSummary timeZone={location.timezone} />
+              <IntegratedForecast timeZone={location.timezone} />
+            </section>
 
-          <TideEventTable />
-          <FishingPeriodsTable />
-          <WindSection />
-          <WeatherSection />
-          <WeeklyPlanner />
-          <WaterConditions />
-          <AstronomySection />
-          {children}
-        </article>
-      </ReportDateProvider>
-    </ForecastProvider>
+            <TideEventTable />
+            <FishingPeriodsTable />
+            <WindSection />
+            <WeatherSection />
+            <WeeklyPlanner />
+            <WaterConditions />
+            <AstronomySection />
+            {children}
+          </article>
+        </ReportDateProvider>
+      </ForecastProvider>
+    </LocationScope>
   );
 }

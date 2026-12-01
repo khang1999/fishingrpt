@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 
 from fishingrpt.config import get_settings
+from fishingrpt.metrics import emit
 
 
 class ProviderError(Exception):
@@ -16,6 +17,7 @@ class ProviderError(Exception):
         self.provider = provider
         self.message = message
         super().__init__(f"{provider}: {message}")
+        emit("ProviderError", provider=provider)
 
 
 class Provider:

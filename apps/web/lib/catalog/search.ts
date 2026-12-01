@@ -86,6 +86,9 @@ function scoreEntry(item: IndexedEntry, query: string, queryTokens: string[]): n
   if (item.name.startsWith(query)) return 92;
   if (item.name.includes(` ${query}`)) return 85;
 
+  // Typing a city's name lists the spots in that city ahead of places that merely share a word with it
+  if (item.entry.kind === "spot" && normalize(item.entry.cityName) === query) return 78;
+
   let total = 0;
   let nameHits = 0;
   for (const qt of queryTokens) {

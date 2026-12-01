@@ -48,15 +48,22 @@ function station(source: DataSource | undefined): string {
   return `${name}${id}${nearby}`;
 }
 
-type ResolvedStation = { id: string; name: string; distanceKm: number; provider: "coops" | "ndbc" };
-type SpotStations = Record<"tides" | "waterTemperature" | "currents" | "waves", ResolvedStation | null>;
+type ResolvedStation = {
+  id: string;
+  name: string;
+  distanceKm: number;
+  provider: "coops" | "ndbc";
+  confidence: "high" | "medium";
+};
+type Unavailable = { unavailable: string };
+type SpotStations = Record<"tides" | "waterTemperature" | "currents" | "waves", ResolvedStation | Unavailable>;
 
 /** Matches the backend: a station within 2 km counts as at the spot. */
 const AT_SPOT_KM = 2;
 
-function resolved(entry: ResolvedStation | null): string {
-  if (!entry) return "Not reported";
-  return station({
+function resolved(entry: ResolvedStation | Unavailable | undefined): string {
+  if (!entry || "unavailable" in entry) return "Not reported";
+  const text = station({
     provider: entry.provider === "coops" ? "NOAA CO-OPS" : "NOAA NDBC",
     stationId: entry.id,
     stationName: entry.name,
@@ -64,19 +71,20 @@ function resolved(entry: ResolvedStation | null): string {
     isNearbyStation: entry.distanceKm > AT_SPOT_KM,
     distanceKm: entry.distanceKm,
   });
+  return entry.confidence === "medium" ? `${text}, approximate` : text;
 }
 
 async function stationRows() {
   if (!isDemonstrationData()) {
-    const stations = (await import("@/lib/catalog/stations.json")).default as Record<string, SpotStations>;
+    const stations = (await import("@/lib/catalog/generated/stations.json")).default as Record<string, SpotStations>;
     return SPOTS.map((spot) => {
       const s = stations[spot.id];
       return {
         spot,
-        tides: resolved(s?.tides ?? null),
-        temperature: resolved(s?.waterTemperature ?? null),
-        waves: resolved(s?.waves ?? null),
-        currents: resolved(s?.currents ?? null),
+        tides: resolved(s?.tides),
+        temperature: resolved(s?.waterTemperature),
+        waves: resolved(s?.waves),
+        currents: resolved(s?.currents),
       };
     });
   }
@@ -130,7 +138,10 @@ export default async function DataSourcesPage() {
       <h2>Stations by location</h2>
       <p>
         Measurements are not always taken at the fishing location itself. When a value comes from a station elsewhere,
-        the report says so and gives the distance.
+        the report says so and gives the distance. Each station is chosen for one kind of data at a time and only when
+        it is likely to describe the same water: a gauge on the far side of a barrier island is not used, and
+        &ldquo;approximate&rdquo; marks a station that is plausible but not certain. Where no station qualifies, the
+        report says the data is not available rather than substituting a distant one.
       </p>
       <div className="relative overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-[13px]">

@@ -1,6 +1,8 @@
 """Dataset envelope shared by every forecast endpoint (frontend lib/types/forecast.ts)."""
 
-from typing import Literal
+from typing import Annotated, Literal
+
+from pydantic import Field
 
 from fishingrpt.models.base import CamelModel, Instant
 
@@ -14,6 +16,10 @@ class DataSource(CamelModel):
     kind: MeasurementKind
     is_nearby_station: bool
     distance_km: float | None
+    # How well the station represents the place; None for calculated and grid-point data
+    confidence: Annotated[
+        Literal["high", "medium"] | None, Field(exclude_if=lambda v: v is None)
+    ] = None
 
 
 class DatasetMeta(CamelModel):

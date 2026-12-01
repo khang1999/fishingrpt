@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Compass, Database, Info, Settings, type LucideIcon } from "lucide-react";
+import { BookOpen, Compass, Database, Info, Settings, Shield, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -115,6 +115,9 @@ export function SidebarContent({ settings = "popover" }: { settings?: "popover" 
       </SidebarLink>
       <SidebarLink href="/about/" icon={Info} active={samePath(pathname, "/about/")}>
         About Fishing Report
+      </SidebarLink>
+      <SidebarLink href="/privacy/" icon={Shield} active={samePath(pathname, "/privacy/")}>
+        Privacy
       </SidebarLink>
     </nav>
   );

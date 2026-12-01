@@ -13,14 +13,16 @@ fishingrpt/
 │       ├── src/fishingrpt/     # Application package
 │       └── scripts/            # Lambda packaging
 ├── data/
-│   └── locations/              # Location catalog
+│   └── catalog/                # Curated places, snapshots, overrides, coverage reports
 ├── sample-data/                # API documentation
 ├── infra/
 │   └── terraform/              # AWS infrastructure
 ├── deploy.sh                   # Build and deploy the backend to AWS
 └── docs/
     ├── PRODUCT_SPEC.md         # Product and forecast report source of truth
-    └── NAVIGATION_SPEC.md      # Homepage, navigation and app shell source of truth
+    ├── NAVIGATION_SPEC.md      # Homepage, navigation and app shell source of truth
+    ├── CATALOG.md              # Location tiers, station matching, adding places
+    └── ANALYTICS.md            # GA4, PostHog, consent, and dashboards
 ```
 
 The two specs are the source of truth for product and frontend decisions. [docs/NAVIGATION_SPEC.md](docs/NAVIGATION_SPEC.md) governs the app shell, homepage, search, map and URLs. [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) governs everything else. Where anything else in the repository disagrees with them, the specs win.

@@ -1,9 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { ForecastMetaRow } from "@/components/status/ForecastMetaRow";
+import { useLocationScope } from "@/lib/analytics/location-scope";
+import { locationProperties } from "@/lib/analytics/properties";
+import { shouldEmit, track } from "@/lib/analytics/track";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { formatLocalDateLabel } from "@/lib/format/time";
 import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
@@ -111,8 +114,16 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
   const tides = useTides();
   const astronomy = useAstronomy();
   const weather = useWeather();
+  const location = useLocationScope();
   const [showWindows, setShowWindows] = useState(true);
   const [showNight, setShowNight] = useState(true);
+  const pinnedOnce = useRef(false);
+  const onPin = useCallback(() => {
+    if (!location || pinnedOnce.current) return;
+    pinnedOnce.current = true;
+    if (!shouldEmit(`tide_chart_interacted:${location.id}`)) return;
+    track("tide_chart_interacted", { ...locationProperties(location), feature_name: "tide_chart" });
+  }, [location]);
 
   return (
     <section aria-labelledby="integrated-forecast-heading" className="mt-8">
@@ -152,6 +163,7 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
             appearance={appearance}
             showWindows={showWindows}
             showNight={showNight}
+            onPin={onPin}
           />
         ) : (
           <ChartSkeleton />

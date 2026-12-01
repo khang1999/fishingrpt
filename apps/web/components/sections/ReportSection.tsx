@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ export function ReportSection({
   footer,
   children,
   className,
+  sectionRef,
 }: {
   id: string;
   title: string;
@@ -17,9 +18,11 @@ export function ReportSection({
   footer?: ReactNode;
   children: ReactNode;
   className?: string;
+  sectionRef?: Ref<HTMLElement>;
 }) {
   return (
     <section
+      ref={sectionRef}
       id={id}
       data-report-section
       tabIndex={-1}

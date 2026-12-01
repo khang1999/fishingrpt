@@ -3,7 +3,7 @@ export interface Coordinates {
   lon: number;
 }
 
-export type SpotType = "inlet" | "beach" | "pier" | "bay" | "harbor" | "bridge" | "waterway";
+export type SpotType = "inlet" | "beach" | "pier" | "bay" | "harbor" | "bridge" | "waterway" | "point";
 
 interface Place {
   id: string;
@@ -43,6 +43,11 @@ export interface Spot extends Place {
    * useful forecast data should be; others still have a page and appear in search.
    */
   indexable: boolean;
+  /**
+   * A searchable place with no page of its own: it is shown at /place/?id= from the search
+   * index, never in the sitemap. Curated spots are not dynamic.
+   */
+  dynamic?: boolean;
 }
 
 export type CatalogEntry = City | Spot;

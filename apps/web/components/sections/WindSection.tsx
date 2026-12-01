@@ -4,6 +4,7 @@ import { ArrowUp } from "lucide-react";
 import dynamic from "next/dynamic";
 
 import { DataSourceLine } from "@/components/status/DataSourceLine";
+import { useMeaningfulView } from "@/components/analytics/useMeaningfulView";
 import { SectionMessage } from "@/components/status/SectionMessage";
 import { coverageNote, isRemainingDay } from "@/lib/forecast/coverage";
 import { hourlyInRange } from "@/lib/forecast/day";
@@ -45,12 +46,14 @@ export function WindSection() {
   const { windUnit: unit, timeFormat } = preferences;
 
   const hours = weather && range ? hourlyInRange(weather.hourly, range) : [];
+  const viewRef = useMeaningfulView(Boolean(weather && range), "wind_forecast_viewed", "wind");
   const focus = representativeHour(hours, isToday ? now : null);
   const daily = weather ? week.map((d) => weather.daily.find((w) => w.date === d) ?? null) : [];
 
   return (
     <ReportSection
       id="wind"
+      sectionRef={viewRef}
       title="Wind"
       aside={<span className="text-xs text-ink-muted">Arrows point the way the wind blows</span>}
       footer={<DataSourceLine items={[{ label: "Wind", state }]} />}

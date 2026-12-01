@@ -1,0 +1,403 @@
+{
+ "_comment": "Pinned, reviewed expectations for station matching. A case is a judgement about coastal geography, written down with its reason; if a matcher change breaks one, review it, do not just update it.",
+ "cases": [
+  {
+   "name": "Virginia Beach oceanfront is not matched to Lynnhaven Bay",
+   "why": "Ocean beach; the bay-side Lynnhaven pilots dock is 12 km away across Cape Henry.",
+   "place": {
+    "type": "beach",
+    "lat": 36.853,
+    "lon": -75.976,
+    "exposure": "ocean"
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8639168",
+     "confidence": "high",
+     "not": [
+      "8638888"
+     ]
+    },
+    "waves": {
+     "station": "ndbc:44099"
+    }
+   }
+  },
+  {
+   "name": "Lynnhaven Bay is not matched to the ocean pier",
+   "why": "Bay shore; Long Creek is on the same water, the ocean-side Virginia Beach gauge is across land.",
+   "place": {
+    "type": "bay",
+    "lat": 36.9,
+    "lon": -76.07
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8638916",
+     "not": [
+      "8639168"
+     ]
+    }
+   }
+  },
+  {
+   "name": "Sandbridge Beach tides are not high confidence",
+   "why": "The nearest gauge named Sandbridge has land between it and the beach; nothing on the ocean side is close enough.",
+   "place": {
+    "type": "beach",
+    "lat": 36.733,
+    "lon": -75.939,
+    "exposure": "ocean"
+   },
+   "expect": {
+    "tides": {
+     "maxConfidence": "medium"
+    }
+   }
+  },
+  {
+   "name": "Nags Head pier has no tide gauge on its side of the island",
+   "why": "The only gauges in range are on Roanoke Sound, behind Bodie Island; ocean-side Duck and Hatteras are too far.",
+   "place": {
+    "type": "pier",
+    "lat": 35.9607,
+    "lon": -75.6168
+   },
+   "expect": {
+    "tides": {
+     "unavailable": true
+    }
+   }
+  },
+  {
+   "name": "Manteo (Roanoke Sound) uses a sound-side gauge, never an ocean pier",
+   "why": "Sheltered sound water.",
+   "place": {
+    "type": "waterway",
+    "lat": 35.9082,
+    "lon": -75.6755
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8652247",
+     "maxConfidence": "medium",
+     "not": [
+      "8651370"
+     ]
+    }
+   }
+  },
+  {
+   "name": "Galveston Gulf pier uses the Gulf-side Pleasure Pier gauge",
+   "why": "Gulf-facing pier; Pier 21 is on the bay side of the island.",
+   "place": {
+    "type": "pier",
+    "lat": 29.2724,
+    "lon": -94.8268
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8771510",
+     "not": [
+      "8771450"
+     ]
+    }
+   }
+  },
+  {
+   "name": "Galveston Pier 21 uses the bay-side gauge",
+   "why": "Galveston Channel.",
+   "place": {
+    "type": "harbor",
+    "lat": 29.31,
+    "lon": -94.7933
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8771450",
+     "confidence": "high"
+    },
+    "currents": {
+     "station": "g11010"
+    }
+   }
+  },
+  {
+   "name": "Cape May Harbor uses the harbor gauge",
+   "why": "Cape Island Creek, 0.5 km.",
+   "place": {
+    "type": "harbor",
+    "lat": 38.9426,
+    "lon": -74.9139
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8535902"
+    }
+   }
+  },
+  {
+   "name": "Assateague beach tides are not high confidence",
+   "why": "Nearest gauges are in Chincoteague Bay, behind the island.",
+   "place": {
+    "type": "beach",
+    "lat": 38.05,
+    "lon": -75.246,
+    "exposure": "ocean"
+   },
+   "expect": {
+    "tides": {
+     "maxConfidence": "medium"
+    }
+   }
+  },
+  {
+   "name": "Chincoteague Channel",
+   "why": "Gauge at the channel itself.",
+   "place": {
+    "type": "waterway",
+    "lat": 37.9376,
+    "lon": -75.3544
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8630225",
+     "confidence": "high"
+    }
+   }
+  },
+  {
+   "name": "Pacifica Pier has no reliable tide gauge",
+   "why": "Ocean-side pier south of the Golden Gate; the SF Bay gauges are across land and over 15 km.",
+   "place": {
+    "type": "pier",
+    "lat": 37.6327,
+    "lon": -122.4941
+   },
+   "expect": {
+    "tides": {
+     "unavailable": true
+    }
+   }
+  },
+  {
+   "name": "Fort Baker pier uses the Sausalito gauge",
+   "why": "Inside the Golden Gate.",
+   "place": {
+    "type": "pier",
+    "lat": 37.8328,
+    "lon": -122.4799
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:9414806"
+    },
+    "waves": {
+     "maxConfidence": "medium"
+    }
+   }
+  },
+  {
+   "name": "Folly Beach pier uses the Folly Island gauge, not Charleston Harbor",
+   "why": "Ocean-side barrier island; the Charleston gauge is in the harbor.",
+   "place": {
+    "type": "pier",
+    "lat": 32.6534,
+    "lon": -79.9398
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:TEC3127",
+     "not": [
+      "8665530"
+     ]
+    }
+   }
+  },
+  {
+   "name": "Charleston Harbor uses the Customhouse gauge",
+   "why": "Harbor.",
+   "place": {
+    "type": "harbor",
+    "lat": 32.7765,
+    "lon": -79.9311
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8665530"
+    },
+    "waves": {
+     "maxConfidence": "medium"
+    }
+   }
+  },
+  {
+   "name": "Montauk Point has no tide gauge on its side",
+   "why": "The Montauk and Montauk Harbor gauges sit on other water, with land between.",
+   "place": {
+    "type": "point",
+    "lat": 41.071,
+    "lon": -71.8564
+   },
+   "expect": {
+    "tides": {
+     "unavailable": true
+    }
+   }
+  },
+  {
+   "name": "Government Cut",
+   "why": "Gauge at the cut; South Jetty current station 0.2 km.",
+   "place": {
+    "type": "inlet",
+    "lat": 25.7617,
+    "lon": -80.1252
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8723178",
+     "confidence": "high"
+    },
+    "currents": {
+     "station": "MIH0802"
+    }
+   }
+  },
+  {
+   "name": "Duck, NC",
+   "why": "Duck Pier gauge at the pier.",
+   "place": {
+    "type": "pier",
+    "lat": 36.1833,
+    "lon": -75.7467
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8651370",
+     "confidence": "high"
+    }
+   }
+  },
+  {
+   "name": "Wrightsville Beach",
+   "why": "Ocean-side gauge at the beach; no current station nearby.",
+   "place": {
+    "type": "beach",
+    "lat": 34.2104,
+    "lon": -77.7964,
+    "exposure": "ocean"
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8658163"
+    },
+    "currents": {
+     "unavailable": true
+    }
+   }
+  },
+  {
+   "name": "Barnegat Inlet",
+   "why": "USCG station at the inlet.",
+   "place": {
+    "type": "inlet",
+    "lat": 39.7604,
+    "lon": -74.1057
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8533615",
+     "confidence": "high"
+    },
+    "currents": {
+     "station": "ACT4001"
+    }
+   }
+  },
+  {
+   "name": "Sewells Point",
+   "why": "Hampton Roads gauge at the point.",
+   "place": {
+    "type": "point",
+    "lat": 36.9467,
+    "lon": -76.33
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8638610",
+     "confidence": "high"
+    }
+   }
+  },
+  {
+   "name": "Smathers Beach (Key West ocean side)",
+   "why": "South-side gauge, not the harbor gauge on the north side.",
+   "place": {
+    "type": "beach",
+    "lat": 24.5476,
+    "lon": -81.7621,
+    "exposure": "ocean"
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8724557"
+    }
+   }
+  },
+  {
+   "name": "Key West Harbor",
+   "why": "Harbor gauge at the harbor.",
+   "place": {
+    "type": "harbor",
+    "lat": 24.556,
+    "lon": -81.808
+   },
+   "expect": {
+    "tides": {
+     "station": "coops:8724580",
+     "confidence": "high"
+    }
+   }
+  },
+  {
+   "name": "Rudee Inlet currents are withheld",
+   "why": "The only current station in range is an offshore point 7.6 km away at Cape Henry.",
+   "placeId": "rudee-inlet",
+   "expect": {
+    "currents": {
+     "unavailable": true
+    },
+    "tides": {
+     "station": "coops:8639208",
+     "confidence": "high"
+    }
+   }
+  },
+  {
+   "name": "Mission Bay currents are withheld",
+   "why": "The nearest current station is North Island, 6 km away with land between.",
+   "placeId": "mission-bay",
+   "expect": {
+    "currents": {
+     "unavailable": true
+    },
+    "tides": {
+     "station": "coops:TWC0413"
+    }
+   }
+  },
+  {
+   "name": "Hatteras Inlet",
+   "why": "Gauge and current station at the inlet.",
+   "placeId": "hatteras-inlet",
+   "expect": {
+    "tides": {
+     "station": "coops:TEC2791"
+    },
+    "currents": {
+     "station": "ACT6286"
+    }
+   }
+  }
+ ]
+}

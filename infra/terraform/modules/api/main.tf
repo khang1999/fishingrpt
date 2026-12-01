@@ -48,6 +48,59 @@ resource "aws_s3_bucket_public_access_block" "data" {
   restrict_public_buckets = true
 }
 
+# Provider responses are cached under cache/<provider>/..., one object per station per day for
+# tides, so without expiry the object count only grows. The API serves stale data for at most a
+# day past expiry, so nothing older than three days is ever read. The NWS grid lookup is kept
+# for weeks on purpose (a place's grid does not change) and expires much later.
+resource "aws_s3_bucket_lifecycle_configuration" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  dynamic "rule" {
+    for_each = {
+      "noaa"         = { prefix = "cache/noaa/", days = 3 }
+      "ndbc"         = { prefix = "cache/ndbc/", days = 3 }
+      "nws-forecast" = { prefix = "cache/nws/forecast/", days = 3 }
+      "nws-point"    = { prefix = "cache/nws/point/", days = 120 }
+    }
+    content {
+      id     = "expire-${rule.key}"
+      status = "Enabled"
+      filter {
+        prefix = rule.value.prefix
+      }
+      expiration {
+        days = rule.value.days
+      }
+    }
+  }
+
+  rule {
+    id     = "abort-incomplete-uploads"
+    status = "Enabled"
+    filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+}
+
+# Every deploy uploads a new zip into a versioned bucket; keep the last few for rollback
+resource "aws_s3_bucket_lifecycle_configuration" "lambda_code" {
+  bucket = aws_s3_bucket.lambda_code.id
+
+  rule {
+    id     = "expire-old-versions"
+    status = "Enabled"
+    filter {}
+    noncurrent_version_expiration {
+      noncurrent_days           = 30
+      newer_noncurrent_versions = 5
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.lambda_code]
+}
+
 # =====================================================
 # IAM ROLE FOR LAMBDA
 # =====================================================
@@ -133,6 +186,7 @@ resource "aws_lambda_function" "api" {
       FISHINGRPT_CACHE_BACKEND = "s3"
       FISHINGRPT_S3_BUCKET     = aws_s3_bucket.data.id
       FISHINGRPT_S3_PREFIX     = "cache"
+      FISHINGRPT_EMIT_METRICS  = "true"
     }
   }
 

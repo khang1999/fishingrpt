@@ -3,7 +3,7 @@
 #
 #   BASE_URL=https://d2q2lgy7z7kqaa.cloudfront.net ./run.sh warm               # prime every dataset
 #   BASE_URL=... ./run.sh cold [edge]                                          # empty the edge and S3 caches (edge: only the edge)
-#   BASE_URL=... VUS=100 ./run.sh capacity|same-location|different-locations|crawler
+#   BASE_URL=... VUS=100 ./run.sh capacity|same-location|different-locations|full-index|invalid-ids|crawler
 #   BASE_URL=... ./run.sh stampede                                             # cold burst; counts Lambda calls
 #   ./run.sh outage                                                            # local backend, providers down
 #
@@ -114,7 +114,7 @@ case "${1:-}" in
         echo "Warmed every dataset for every location." ;;
     cold) cold "${2:-}" ;;
     capacity) k6_run capacity "capacity-${VUS:-10}vu$([ "${WARM:-}" = 1 ] && echo -warm || echo -cold)" ;;
-    same-location | different-locations | crawler) k6_run "$1" ;;
+    same-location | different-locations | full-index | invalid-ids | crawler) k6_run "$1" ;;
     stampede)
         cold
         start="$(date -u +%Y-%m-%dT%H:%M:%SZ)"

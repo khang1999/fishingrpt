@@ -4,7 +4,10 @@ from typing import Literal
 
 from fishingrpt.models.base import CamelModel
 
-SpotType = Literal["inlet", "beach", "pier", "bay", "harbor", "bridge", "waterway"]
+SpotType = Literal["inlet", "beach", "pier", "bay", "harbor", "bridge", "waterway", "point"]
+
+# How well a station is likely to represent a place: matching.py in fishingrpt.catalog
+Confidence = Literal["high", "medium"]
 
 
 class Coordinates(CamelModel):
@@ -13,13 +16,13 @@ class Coordinates(CamelModel):
 
 
 class Spot(CamelModel):
-    """Exported from the frontend catalog (apps/web/lib/catalog), its source of truth."""
+    """A place from the generated catalog (data/catalog); curated or searchable-only."""
 
     id: str
     name: str
     type: SpotType
-    city_name: str
-    state_name: str
+    city_name: str | None = None
+    state_name: str | None = None
     coordinates: Coordinates
     timezone: str
 
@@ -29,6 +32,7 @@ class Station(CamelModel):
     name: str
     distance_km: float
     provider: Literal["coops", "ndbc"] = "coops"
+    confidence: Confidence = "high"
     # Current prediction stations are addressed by station and depth bin
     bin: int | None = None
 

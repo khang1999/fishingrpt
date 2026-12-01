@@ -73,17 +73,21 @@ cached copy the response is served with `status: "stale"`.
 
 ## Locations and stations
 
-The frontend catalog in `apps/web/lib/catalog` is the source of truth for locations. After
-changing it, regenerate the backend copy and the station lookup:
+`data/catalog/curated.json` is the only hand-edited list of locations. A build pipeline turns it,
+NOAA station metadata, USGS GNIS and Census data into `src/fishingrpt/locations/places.json`
+(about 11,500 places, each with matched tide, current, water temperature and wave stations and an NWS
+grid) and the files the site reads:
 
 ```bash
-cd apps/web && bun scripts/export-catalog.ts       # writes src/fishingrpt/locations/catalog.json
-cd services/backend && .venv/bin/python scripts/resolve_stations.py
+cd services/backend && pip install -e ".[catalog]"
+python -m fishingrpt.catalog build            # offline and deterministic, from committed snapshots
+python -m fishingrpt.catalog build --check    # fails if committed outputs are stale (CI)
+python -m fishingrpt.catalog fetch            # refresh the snapshots (network)
 ```
 
-`resolve_stations.py` picks the nearest NOAA tide, water temperature and current stations, NDBC
-buoy and NWS forecast gridpoint for each location and writes `src/fishingrpt/locations/stations.json`
-plus the copy the Data sources page reads. Tests fail if either generated file drifts.
+The API serves every place in `places.json`. Places outside the curated list are served dynamically
+by the site at `/place/?id=...`. See [docs/CATALOG.md](../../docs/CATALOG.md) for tiers, how stations are
+matched and how to add curated places. Tests fail if a generated file drifts.
 
 ## Project Structure
 
@@ -93,7 +97,8 @@ src/fishingrpt/
 ├── providers/        # NOAA CO-OPS, NDBC, NWS clients and astronomy calculation
 ├── models/           # Pydantic models mirroring the frontend contract
 ├── services/         # Dataset assembly, caching and stale fallback
-├── locations/        # Generated catalog and station lookup
+├── catalog/          # Catalog build pipeline (python -m fishingrpt.catalog)
+├── locations/        # Generated places and station lookup (places.json)
 ├── cache/            # Caching (local/S3)
 ├── handlers/         # Lambda entry point
 └── config.py         # Settings (FISHINGRPT_* environment variables)

@@ -2,11 +2,12 @@
   "name": "fishingrpt-web",
   "private": true,
   "scripts": {
-    "dev": "bun scripts/copy-vendor.ts && bun scripts/generate-images.tsx && next dev",
-    "build": "bun scripts/copy-vendor.ts && bun scripts/generate-images.tsx && next build",
+    "dev": "bun scripts/generate-fixtures.ts && bun scripts/copy-vendor.ts && bun scripts/generate-images.tsx && next dev",
+    "build": "bun scripts/generate-fixtures.ts && bun scripts/copy-vendor.ts && bun scripts/generate-images.tsx && next build",
     "start": "npx serve out",
-    "test": "vitest run",
-    "fixtures": "bun scripts/generate-fixtures.ts"
+    "test": "bun scripts/generate-fixtures.ts && vitest run",
+    "fixtures": "bun scripts/generate-fixtures.ts",
+    "validate-build": "bun scripts/validate-build.ts"
   },
   "dependencies": {
     "@radix-ui/react-popover": "1.3.1",
@@ -16,6 +17,7 @@
     "lucide-react": "1.84.0",
     "maplibre-gl": "6.20.0",
     "next": "^15.5.0",
+    "posthog-js": "1.456.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwind-merge": "3.7.1"
