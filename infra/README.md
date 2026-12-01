@@ -104,6 +104,21 @@ limited to `fishingrpt-*` resources is a better daily credential than administra
 | staging | CloudFront URL | CloudFront URL + `/api` |
 | prod | fishingrpt.com | fishingrpt.com/api |
 
+Changes move feature branch > `staging` > `main`:
+
+- Pushing `staging` runs `.github/workflows/staging-deploy.yml`, which builds and uploads the
+  site to staging. Its IAM role (`fishingrpt-staging-site-deploy`) trusts only the `staging`
+  branch and can touch only the staging bucket and distribution. API changes still go out with
+  `./deploy.sh staging`.
+- `main` is protected. A pull request into it must come from `staging` (the CI job
+  `promotion-guard`) and pass CI. Merging does not deploy by itself; production updates in the
+  daily rebuild (`site-rebuild.yml`, whose role trusts only `main`) or on demand:
+  Actions > Daily site rebuild > Run workflow, or `./deploy.sh prod`.
+- The repository variables `STAGING_SITE_DEPLOY_ROLE_ARN`, `STAGING_SITE_BUCKET`,
+  `STAGING_DISTRIBUTION_ID`, `STAGING_API_URL` and `STAGING_SITE_URL` come from the staging
+  Terraform outputs (`site_deploy_role_arn`, `site_bucket`, `cloudfront_distribution_id`,
+  `site_api_url`, `site_url`).
+
 ## Custom domains
 
 Before enabling custom domains:

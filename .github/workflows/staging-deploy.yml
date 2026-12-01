@@ -1,0 +1,56 @@
+# Deploys the static site to staging whenever the staging branch is pushed.
+#
+# Flow: feature branch > staging (this workflow) > main (production, rebuilt daily by
+# site-rebuild.yml). The IAM role this assumes trusts only the staging branch and can only
+# touch the staging bucket and distribution, so nothing here can change production.
+#
+# This ships the site only. API changes go out with `./deploy.sh staging` from your machine.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables), from
+# `terraform output` in infra/terraform with staging.tfvars:
+#   STAGING_SITE_DEPLOY_ROLE_ARN  site_deploy_role_arn
+#   STAGING_SITE_BUCKET           site_bucket
+#   STAGING_DISTRIBUTION_ID       cloudfront_distribution_id
+#   STAGING_API_URL               site_api_url
+#   STAGING_SITE_URL              site_url
+
+name: Deploy staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: site-deploy-staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: vars.STAGING_SITE_DEPLOY_ROLE_ARN != '' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FISHINGRPT_AWS_PROFILE: ""
+      SITE_BUCKET: ${{ vars.STAGING_SITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.STAGING_DISTRIBUTION_ID }}
+      API_URL: ${{ vars.STAGING_API_URL }}
+      SITE_URL: ${{ vars.STAGING_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.STAGING_SITE_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: ./deploy.sh site staging

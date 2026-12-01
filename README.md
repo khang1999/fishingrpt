@@ -87,6 +87,27 @@ docker compose up --build
 | Website | http://localhost:3000 |
 | API | http://localhost:8000 |
 
+## Environments and workflow
+
+| Environment | Where | How it updates |
+|-------------|-------|----------------|
+| Dev | Your machine: `bun dev`, or `docker compose up` | Edit and refresh |
+| Staging | CloudFront URL (unlisted, `noindex`) | Push to the `staging` branch; the site deploys automatically |
+| Prod | fishingrpt.com | Pull request from `staging` into `main`; rebuilt from `main` every morning |
+
+```bash
+git switch -c my-feature              # develop and check locally
+git push -u origin my-feature
+git switch staging && git merge my-feature && git push   # deploys staging
+# review staging, then open a pull request: staging -> main
+gh pr create --base main --head staging
+```
+
+`main` is protected: no direct pushes, no force pushes, and a pull request must come from
+`staging` with CI passing. Only `main` reaches production, so unfinished work on a feature
+branch or on `staging` never does. The staging deploy ships the site only; run
+`./deploy.sh staging` to deploy API changes there. Details in [infra/README.md](infra/README.md#environments).
+
 ## Build and deploy the backend
 
 The backend ships to AWS Lambda as a zip file, the same approach as macropuzzles.

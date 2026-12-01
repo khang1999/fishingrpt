@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request:
 
 permissions:
@@ -74,3 +74,16 @@ jobs:
       - run: terraform fmt -recursive -check infra/terraform
       - run: terraform -chdir=infra/terraform init -backend=false -input=false
       - run: terraform -chdir=infra/terraform validate
+
+  # Production only takes what has been through staging: a pull request into main must
+  # come from the staging branch. Required by main's branch protection.
+  promotion-guard:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull request into main must come from staging
+        run: |
+          if [ "${{ github.head_ref }}" != "staging" ] || [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+            echo "::error::Changes reach main only through staging. Merge this branch into staging first, then open the pull request from staging."
+            exit 1
+          fi

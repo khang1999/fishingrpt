@@ -66,6 +66,12 @@ variable "github_repository" {
   default     = ""
 }
 
+variable "github_deploy_branch" {
+  description = "Branch whose GitHub Actions workflows may assume the site deploy role (main for prod, staging for staging)"
+  type        = string
+  default     = "main"
+}
+
 variable "lambda_memory" {
   description = "Lambda function memory in MB"
   type        = number

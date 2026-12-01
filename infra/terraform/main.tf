@@ -84,8 +84,9 @@ module "monitoring" {
   distribution_id      = module.frontend.distribution_id
 }
 
-# Role for the scheduled site rebuild in GitHub Actions; created only where
-# github_repository is set (prod), since the OIDC provider is one per account
+# Role for site deploys from GitHub Actions: the daily rebuild from main (prod) and the
+# deploy from the staging branch (staging). Created only where github_repository is set;
+# each stage's role trusts only its own branch (github_deploy_branch).
 module "site_deploy_role" {
   source = "./modules/site-deploy-role"
   count  = var.github_repository == "" ? 0 : 1
@@ -94,6 +95,7 @@ module "site_deploy_role" {
   github_repository = var.github_repository
   github_owner_id   = var.github_owner_id
   github_repo_id    = var.github_repo_id
+  branch            = var.github_deploy_branch
   bucket_name       = module.frontend.bucket_name
   distribution_id   = module.frontend.distribution_id
 }
@@ -125,7 +127,7 @@ output "site_api_url" {
 }
 
 output "site_deploy_role_arn" {
-  description = "Role ARN for the daily site rebuild workflow (empty when not created)"
+  description = "Role ARN for the GitHub Actions site deploy workflow (empty when not created)"
   value       = try(module.site_deploy_role[0].role_arn, "")
 }
 

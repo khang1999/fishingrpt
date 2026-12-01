@@ -1,4 +1,4 @@
-# Rebuilds the production site every morning so the prerendered 7-day tide tables
+# Rebuilds the production site (the main branch) every morning so the prerendered 7-day tide tables
 # and the "today" in each page's HTML stay current. Weather and water conditions load
 # in the browser and do not depend on this.
 #

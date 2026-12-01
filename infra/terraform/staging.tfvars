@@ -15,6 +15,13 @@ site_domain = ""
 # SSL Certificate - create in ACM after DNS is configured
 # certificate_arn = "arn:aws:acm:us-east-1:ACCOUNT_ID:certificate/CERT_ID"
 
+# Site deploys from GitHub Actions when the staging branch is pushed
+# (.github/workflows/staging-deploy.yml). The role trusts only that branch.
+github_repository    = "khang1999/fishingrpt"
+github_owner_id      = "38816851"
+github_repo_id       = "1477426372"
+github_deploy_branch = "staging"
+
 # Lambda configuration
 lambda_memory  = 512
 lambda_timeout = 30
