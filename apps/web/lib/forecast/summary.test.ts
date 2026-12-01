@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { localDayRange } from "@/lib/format/time";
-import type { AstronomyData, TideData, WeatherData } from "@/lib/types";
+import type { TideData, WeatherData } from "@/lib/types";
 
-import { periodCell, tideCells, weatherCells, type SummaryContext } from "./summary";
+import { scenario } from "@/lib/activity/test-support";
+
+import { activityCell, bestTimesCell, tideCells, weatherCells, type SummaryContext } from "./summary";
 
 const TZ = "America/New_York";
 const [start, end] = localDayRange("2026-11-30", TZ);
@@ -34,55 +36,106 @@ const tides: TideData = {
 };
 
 describe("tide cells", () => {
-  it("shows the next events relative to now on today", () => {
-    const [high, low, trend] = tideCells(tides, ctx);
-    expect(high).toMatchObject({ label: "Next high tide", value: "2:44 PM", detail: "3.3 ft · in 4 h 44 min" });
-    expect(low).toMatchObject({ value: "9:07 PM" });
-    expect(trend).toMatchObject({ label: "Tide now", value: "Rising" });
-  });
-
-  it("prefixes the weekday when the next event is tomorrow", () => {
-    const [high] = tideCells(tides, { ...ctx, now: Date.parse(at(22)) });
-    expect(high.value).toBe("Tue 3:00 AM");
-  });
-
-  it("summarizes the whole day for other dates", () => {
-    const [high, low, range] = tideCells(tides, { ...ctx, isToday: false });
+  it("lists the day's high and low tides with heights", () => {
+    const [high, low] = tideCells(tides, ctx);
     expect(high).toMatchObject({ label: "High tides", value: "2:20 AM, 2:44 PM", detail: "3.1 ft, 3.3 ft" });
-    expect(low.value).toBe("8:27 AM, 9:07 PM");
-    expect(range).toMatchObject({ label: "Tidal range", value: "3.3 ft", detail: "0.0 ft to 3.3 ft" });
+    expect(low).toMatchObject({ label: "Low tides", value: "8:27 AM, 9:07 PM" });
+  });
+
+  it("is the same on other dates, and no longer carries tidal range or tide now", () => {
+    const cells = tideCells(tides, { ...ctx, isToday: false });
+    expect(cells.map((c) => c.id)).toEqual(["high", "low"]);
+    expect(cells[0].value).toBe("2:20 AM, 2:44 PM");
+  });
+
+  it("says when a tide does not occur that day", () => {
+    const [high] = tideCells({ ...tides, events: tides.events.filter((e) => e.type === "low") }, ctx);
+    expect(high).toMatchObject({ value: "—", detail: "No high tide this day" });
   });
 });
 
-describe("period cell", () => {
-  const astronomy: AstronomyData = {
-    days: [],
-    solunar: [
-      { type: "major", start: at(4, 26), end: at(6, 26), event: "moon-transit", eventTime: at(5, 26) },
-      { type: "minor", start: at(11, 39), end: at(12, 39), event: "moonset", eventTime: at(12, 9) },
-      { type: "major", start: at(16, 50), end: at(18, 50), event: "moon-opposite-transit", eventTime: at(17, 50) },
-    ],
+describe("fishing activity cells", () => {
+  // A local June day: dawn 4:30 to 6:30, a tide moving 4 to 8 and a major period 4:30 to 6:30 hold three factors for two hours.
+  const s = scenario({ periods: [[4.5, 6.5, "major"]] });
+  const day: SummaryContext = {
+    ...ctx,
+    timeZone: s.tz,
+    date: s.date,
+    range: s.range,
+    isToday: false,
+    now: s.at(10),
   };
 
-  it("shows the next major period with a compact range", () => {
-    expect(periodCell(astronomy, ctx)).toMatchObject({
-      label: "Next major period",
-      value: "4:50–6:50 PM",
-      detail: "Starts in 6 h 50 min",
+  it("rates the whole day on other dates", () => {
+    expect(activityCell(s.model, day)).toMatchObject({
+      label: "Fishing activity",
+      value: "Peak",
+      detail: "4/4 for the day",
+      rating: { level: 4, missing: [] },
     });
   });
 
-  it("marks a period in progress", () => {
-    expect(periodCell(astronomy, { ...ctx, now: Date.parse(at(17)) })).toMatchObject({
-      label: "Major period now",
-      detail: "Ends in 1 h 50 min",
+  it("rates right now on today, with the day's rating beneath", () => {
+    const today = { ...day, isToday: true, now: s.at(5.5) };
+    expect(activityCell(s.model, today)).toMatchObject({
+      label: "Fishing activity now",
+      value: "Peak",
+      detail: "Today overall: 4/4 Peak",
+      rating: { level: 4 },
+    });
+    // Slack tide at 15:00 with nothing else going on
+    expect(activityCell(s.model, { ...today, now: s.at(15.2) })).toMatchObject({ value: "Low", rating: { level: 1 } });
+  });
+
+  it("is unavailable rather than Low when tide predictions are missing", () => {
+    const none = scenario({ tides: null });
+    const cell = activityCell(none.model, { ...day, range: none.range });
+    expect(cell).toMatchObject({
+      value: "Unavailable",
+      detail: "Unavailable: needs tide predictions",
+      rating: { level: null, missing: ["tides"] },
     });
   });
 
-  it("lists the day's majors for other dates", () => {
-    expect(periodCell(astronomy, { ...ctx, isToday: false })).toMatchObject({
-      value: "4:26–6:26 AM",
-      detail: "and 4:50–6:50 PM",
+  it("lists primary windows with secondary windows noted", () => {
+    expect(bestTimesCell(s.model, day)).toMatchObject({
+      label: "Best fishing times",
+      value: "4:30–6:30 AM",
+      detail: "also 7:15–8:00 PM",
+    });
+  });
+
+  it("calls out the Peak part of a window that is mostly High", () => {
+    const wide = scenario({ periods: [[5, 6, "major"]] });
+    expect(bestTimesCell(wide.model, { ...day, range: wide.range })).toMatchObject({
+      value: "4:30–6:30 AM",
+      detail: "Peak 5:00–6:00 AM · also 7:15–8:00 PM",
+    });
+  });
+
+  it("lists only windows still ahead on today", () => {
+    expect(bestTimesCell(s.model, { ...day, isToday: true, now: s.at(7) })).toMatchObject({
+      value: "7:15–8:00 PM",
+      detail: null,
+    });
+    expect(bestTimesCell(s.model, { ...day, isToday: true, now: s.at(21) })).toMatchObject({
+      value: "None left today",
+    });
+  });
+
+  it("says so when nothing is rated High", () => {
+    const quiet = scenario({ sun: { sunrise: 3, sunset: 21, first: null, last: null } });
+    expect(bestTimesCell(quiet.model, { ...day, range: quiet.range })).toMatchObject({
+      value: "None",
+      detail: "Nothing rated High or Peak",
+    });
+  });
+
+  it("is unavailable when the data needed is missing", () => {
+    const none = scenario({ tides: null });
+    expect(bestTimesCell(none.model, { ...day, range: none.range })).toMatchObject({
+      value: "Unavailable",
+      detail: "Unavailable: needs tide predictions",
     });
   });
 });
@@ -119,9 +172,9 @@ describe("weather cells", () => {
     ],
   };
 
-  it("uses the current hour on today", () => {
+  it("shows the day's peak wind and the current weather on today", () => {
     const [wind, wx] = weatherCells(weather, ctx);
-    expect(wind).toMatchObject({ value: "12 kn NW", detail: "Gusts 18 kn" });
+    expect(wind).toMatchObject({ label: "Peak wind", value: "16 kn SW", detail: "Rest of today · gusts 24 kn" });
     expect(wx).toMatchObject({ value: "48°F", detail: "Mostly clear · precip 15%", condition: "mostly-clear" });
   });
 

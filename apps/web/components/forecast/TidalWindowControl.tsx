@@ -41,8 +41,8 @@ export function TidalWindowControl() {
             </button>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
-            Shaded periods before and after each high and low tide, at the width you choose. They are a planning aid,
-            not a prediction of fish activity.
+            Shaded periods before and after each high and low tide, at the width you choose. They are a planning aid and do
+            not change the fishing activity rating.
           </TooltipContent>
         </Tooltip>
       </span>

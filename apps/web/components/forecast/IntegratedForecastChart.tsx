@@ -3,7 +3,10 @@
 import { ArrowUp, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { ACTIVITY_FILL_PERCENT } from "@/components/activity/palette";
 import { SectionMessage } from "@/components/status/SectionMessage";
+import { buildActivityModel, type ActivityLevel, type ActivityModel } from "@/lib/activity/engine";
+import { levelText, unavailableText } from "@/lib/activity/describe";
 import { compassPoint } from "@/lib/format/direction";
 import { formatHourTick, formatTime } from "@/lib/format/time";
 import {
@@ -45,7 +48,7 @@ import {
   plotWidth,
   timeToX,
 } from "./chart-layout";
-import { nightShade, readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
+import { mixOver, nightShade, readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
 import { conditionsAt, forecastTooltip, type TooltipInput } from "./forecast-tooltip";
 import { WeatherIcon } from "./WeatherIcon";
 
@@ -142,16 +145,23 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
     () => (tides ? tidalWindows(tides.events, props.windowHours) : []),
     [tides, props.windowHours],
   );
+  // Independent of the tidal-window setting: only tide events, astronomy and the time zone
+  const activity = useMemo(
+    () => (tides && astronomy ? buildActivityModel({ tides, astronomy, timeZone: tz }) : null),
+    [tides, astronomy, tz],
+  );
 
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !colors) return;
     if (width === 0) return;
-    chart.setOption(buildOption({ ...props, tides, astronomy, weather, windows, colors, width, pinned }), {
+    chart.setOption(buildOption({ ...props, tides, astronomy, weather, windows, activity, colors, width, pinned }), {
       notMerge: true,
     });
-  }, [props, tides, astronomy, weather, windows, colors, width, pinned]);
+  }, [props, tides, astronomy, weather, windows, activity, colors, width, pinned]);
 
+  /** Start of the clock hour containing `t`, the unit the activity lane is drawn in. */
+  const slotStart = (t: number) => range.start + Math.floor((t - range.start) / HOUR_MS) * HOUR_MS;
   const hours = weather ? hourlyInRange(weather.hourly, range) : [];
   const hourWidth = width > 0 ? plotWidth(width) / ((range.end - range.start) / HOUR_MS) : 0;
   const step = hourStep(hourWidth);
@@ -201,11 +211,14 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
           windows,
           astronomy,
           weather,
+          range,
+          activity,
           colors,
         }
       : null;
   const nowInRange = now !== null && now >= range.start && now < range.end;
 
+  const activityBlocker = tides ? (astronomy ? null : props.astronomy) : props.tides;
   const tideMessage = props.tides.status !== "available" && props.tides.status !== "stale";
   const periodMessage = props.astronomy.status !== "available" && props.astronomy.status !== "stale";
   const weatherMessage = props.weather.status !== "available" && props.weather.status !== "stale";
@@ -215,7 +228,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
       <div
         role="group"
         tabIndex={0}
-        aria-label={`${describe(props, tides, astronomy)} Use the left and right arrow keys to inspect an hour.`}
+        aria-label={`${describe(props, tides, astronomy, activity)} Use the left and right arrow keys to inspect an hour.`}
         onKeyDown={onKeyDown}
         className="relative cursor-crosshair rounded-sm"
         style={{ height: CHART_HEIGHT }}
@@ -246,6 +259,23 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
               }}
             />
           )}
+          {/* The activity cells are drawn by the chart, so the selected hour is outlined rather than filled */}
+          {width > 0 &&
+            [pinned, hoverTime !== null && pinned !== null && slotStart(hoverTime) === pinned ? null : hoverTime].map(
+              (t, k) =>
+                t !== null && (
+                  <div
+                    key={k}
+                    className={cn("absolute rounded-[2px] border", k === 0 ? "border-2 border-accent" : "border-ink-muted")}
+                    style={{
+                      left: x(slotStart(t)),
+                      width: hourWidth,
+                      top: LANES.activity.top - 1,
+                      height: LANES.activity.height + 2,
+                    }}
+                  />
+                ),
+            )}
           {/* The tide lane draws its own now line; this carries it through the lanes below */}
           {nowInRange && width > 0 && (
             <div
@@ -269,6 +299,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
           )}
 
           <LaneLabel gutter={gutter} top={LANES.periods.top + LANES.periods.height / 2} text="Periods" />
+          <LaneLabel gutter={gutter} top={LANES.activity.top + LANES.activity.height / 2} text="Activity" />
           <LaneLabel gutter={gutter} top={LANES.wind.top + 9} text="Wind" />
           <LaneLabel
             gutter={gutter}
@@ -347,6 +378,15 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
         {periodMessage && (
           <LaneMessage gutter={gutter} lane={LANES.periods}>
             <SectionMessage state={props.astronomy} loadingText="Loading fishing periods…" />
+          </LaneMessage>
+        )}
+        {activityBlocker && (
+          <LaneMessage gutter={gutter} lane={LANES.activity}>
+            <SectionMessage
+              state={activityBlocker}
+              loadingText="Loading fishing activity…"
+              className="text-xs"
+            />
           </LaneMessage>
         )}
         {weatherMessage && (
@@ -452,6 +492,7 @@ function describe(
   props: IntegratedForecastChartProps,
   tides: TideData | null,
   astronomy: AstronomyData | null,
+  activity: ActivityModel | null,
 ): string {
   const parts = [`Forecast timeline for ${props.date}.`];
   if (tides) {
@@ -476,6 +517,20 @@ function describe(
         .join("; ") + ".",
     );
   }
+  if (activity) {
+    const day = activity.day(props.range);
+    const fmt = (t: number) => formatTime(t, props.timeZone, props.timeFormat);
+    parts.push(
+      day.level === null
+        ? `Fishing activity ${unavailableText(day.missing).toLowerCase()}.`
+        : `Fishing activity for the day ${levelText(day.level)}.`,
+    );
+    if (day.windows.length > 0) {
+      parts.push(
+        `Best fishing times: ${day.windows.map((w) => `${fmt(w.start)} to ${fmt(w.end)} (${levelText(w.level)})`).join("; ")}.`,
+      );
+    }
+  }
   return parts.join(" ");
 }
 
@@ -484,6 +539,7 @@ interface OptionInput extends Omit<IntegratedForecastChartProps, "tides" | "astr
   astronomy: AstronomyData | null;
   weather: WeatherData | null;
   windows: ReturnType<typeof tidalWindows>;
+  activity: ActivityModel | null;
   colors: ChartColors;
   width: number;
   pinned: number | null;
@@ -494,7 +550,8 @@ type AnyOption = Record<string, unknown>;
 function buildOption(i: OptionInput): echarts.EChartsCoreOption {
   const { range, colors: c, timeZone: tz } = i;
   const toUnit = (m: number) => convertHeight(m, i.heightUnit);
-  const lanes = [LANES.tide, LANES.periods, LANES.wind, LANES.weather];
+  // The activity lane is last in the index order but sits between periods and wind on screen
+  const lanes = [LANES.tide, LANES.periods, LANES.wind, LANES.weather, LANES.activity];
 
   // Narrow plots label every six hours so tick labels never touch
   const tickHours = plotWidth(i.width) / 8 < 44 ? 6 : 3;
@@ -745,6 +802,77 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     });
   }
 
+  // Hourly fishing activity: one cell per clock hour, four steps of the accent. Hours that cannot be rated are outlined only.
+  if (i.activity) {
+    const hours = i.activity.hours(range);
+    const cellWidth = plotWidth(i.width) / ((range.end - range.start) / HOUR_MS);
+    series.push({
+      id: "activity",
+      type: "custom",
+      xAxisIndex: 4,
+      yAxisIndex: 4,
+      silent: true,
+      z: 2,
+      data: hours.map((h) => [h.start, h.end, h.reading.available ? h.reading.level : 0]),
+      renderItem: (
+        params: { coordSys: { x: number; width: number } },
+        api: { value: (i: number) => number; coord: (v: number[]) => number[] },
+      ) => {
+        const level = api.value(2) as 0 | ActivityLevel;
+        const x0 = Math.max(api.coord([api.value(0), 0])[0], params.coordSys.x);
+        const x1 = Math.min(api.coord([api.value(1), 0])[0], params.coordSys.x + params.coordSys.width);
+        const w = Math.max(0, x1 - x0 - 1);
+        const { top, height } = LANES.activity;
+        if (level === 0) {
+          return {
+            type: "rect",
+            shape: { x: x0 + 0.5, y: top + 0.5, width: Math.max(0, w - 1), height: height - 1, r: 2 },
+            style: { fill: "none", stroke: c.ruleStrong, lineWidth: 1, lineDash: [3, 3] },
+          };
+        }
+        const alpha = ACTIVITY_FILL_PERCENT[level] / 100;
+        const children: AnyOption[] = [
+          {
+            type: "rect",
+            shape: { x: x0, y: top, width: w, height, r: 2 },
+            style: { fill: withAlpha(c.accent, alpha) },
+          },
+        ];
+        // The number backs up the shade where a cell is wide enough to hold it
+        if (cellWidth >= 22) {
+          children.push({
+            type: "text",
+            style: {
+              text: String(level),
+              x: x0 + w / 2,
+              y: top + height / 2,
+              align: "center",
+              verticalAlign: "middle",
+              fill: readableOn(mixOver(c.accent, c.surface, alpha), c.ink, c.surface),
+              fontSize: 11,
+              fontWeight: 600,
+            },
+          });
+        }
+        return { type: "group", children };
+      },
+    });
+  } else {
+    series.push({
+      type: "line",
+      xAxisIndex: 4,
+      yAxisIndex: 4,
+      data: [
+        [range.start, 0],
+        [range.end, 0],
+      ],
+      symbol: "none",
+      showSymbol: false,
+      lineStyle: { opacity: 0 },
+      silent: true,
+    });
+  }
+
   // Night and twilight shade every lane, beneath everything else
   const day = i.astronomy && i.showNight ? astronomyFor(i.astronomy.days, i.date) : null;
   const lightAreas = lightRegions(day, range).map((r) => [
@@ -856,6 +984,8 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           windows: i.windows,
           astronomy: i.astronomy,
           weather: i.weather,
+          range: i.range,
+          activity: i.activity,
           colors: c,
           hint: i.pinned === null ? "Click to pin this hour" : undefined,
         });

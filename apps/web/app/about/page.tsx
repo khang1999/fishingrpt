@@ -23,8 +23,10 @@ export default function AboutPage() {
         into one report, so you can decide when and where to fish without switching between tools.
       </p>
       <p>
-        It shows the underlying conditions and leaves the judgment to you. There are no fishing scores, ratings or
-        &ldquo;best day&rdquo; labels, and nothing is estimated when a source has no data. See{" "}
+        It shows the underlying conditions and leaves the judgment to you. Fishing activity is a plain four-fish
+        rating of how many documented factors line up (moving tide, dawn or dusk light and solunar periods). It is not
+        a catch prediction, a probability or a safety rating, there are no &ldquo;best day&rdquo; labels, and nothing
+        is estimated when a source has no data. See{" "}
         <Link href="/data-sources/" className="text-accent underline underline-offset-2">
           Data sources
         </Link>{" "}

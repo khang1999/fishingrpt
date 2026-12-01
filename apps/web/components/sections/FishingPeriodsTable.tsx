@@ -36,7 +36,8 @@ export function FishingPeriodsTable() {
           <p className="max-w-[72ch] text-xs leading-relaxed text-ink-muted">
             Solunar periods are traditional planning indicators based on the moon&apos;s position. Major periods span
             about two hours around the moon passing overhead or underfoot; minor periods span about an hour around
-            moonrise and moonset. They are astronomical calculations, not predictions of fish activity.
+            moonrise and moonset. They are astronomical calculations and one of three inputs to the fishing activity
+            rating; tests of them as predictors of catch are mostly negative or mixed.
           </p>
           <DataSourceLine items={[{ label: "Fishing periods", state: astronomyState }]} />
         </div>

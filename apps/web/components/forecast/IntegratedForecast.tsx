@@ -3,10 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 
+import { activityFillCss } from "@/components/activity/palette";
 import { ForecastMetaRow } from "@/components/status/ForecastMetaRow";
 import { useLocationScope } from "@/lib/analytics/location-scope";
 import { locationProperties } from "@/lib/analytics/properties";
 import { shouldEmit, track } from "@/lib/analytics/track";
+import { ACTIVITY_LABELS, ACTIVITY_LEVELS } from "@/lib/activity/engine";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { formatLocalDateLabel } from "@/lib/format/time";
 import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
@@ -86,6 +88,16 @@ function Legend({
         <Swatch className="h-1.5 bg-solunar-minor" />
         Minor period
       </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="flex gap-px">
+          {ACTIVITY_LEVELS.map((level) => (
+            <Swatch key={level} style={{ background: activityFillCss(level) }} />
+          ))}
+        </span>
+        <span title={ACTIVITY_LEVELS.map((l) => `${l}/4 ${ACTIVITY_LABELS[l]}`).join(", ")}>
+          Fishing activity, Low to Peak
+        </span>
+      </li>
       <li>
         <button
           type="button"
@@ -103,6 +115,7 @@ function Legend({
         </button>
       </li>
       <li>Wind arrows point the way the wind blows; letters give the direction it comes from.</li>
+      <li>Fishing activity ignores weather and is not a safety rating.</li>
     </ul>
   );
 }

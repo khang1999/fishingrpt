@@ -181,11 +181,15 @@ export default async function DataSourcesPage() {
           ],
           [
             "Tidal windows",
-            "The shaded windows before and after each high and low tide use the width you choose in settings. They are a planning aid, not a prediction of fish activity.",
+            "The shaded windows before and after each high and low tide use the width you choose in settings. They are a personal planning aid and do not change the fishing activity rating.",
           ],
           [
             "Solunar periods",
-            "Major periods span about two hours centered on the moon passing overhead or underfoot. Minor periods span about one hour centered on moonrise and moonset. They are traditional astronomical indicators. Fishing Report does not score or rate them.",
+            "Major periods span about two hours centered on the moon passing overhead or underfoot. Minor periods span about one hour centered on moonrise and moonset. They are traditional astronomical indicators, and scientific tests of them are mostly negative or mixed. They are one of three inputs to the fishing activity rating, shown separately and labeled as traditional.",
+          ],
+          [
+            "Fishing activity",
+            "A four-level rating of how many documented factors line up, from tide movement, light and solunar periods. It is not a prediction of catch and not a safety rating. See Fishing activity below.",
           ],
           [
             "Wind",
@@ -206,6 +210,80 @@ export default async function DataSourcesPage() {
           </div>
         ))}
       </dl>
+
+      <h2 id="fishing-activity">Fishing activity</h2>
+      <p>
+        Fishing activity rates each hour, and each day, on four levels shown as four fish: 1/4 Low, 2/4 Moderate, 3/4
+        High and 4/4 Peak. It is a simple, transparent count, not a prediction. It is the same for every visitor and
+        every location, and it can be reproduced from the tide predictions and astronomical calculations shown in the
+        report.
+      </p>
+      <h3 className="text-sm font-semibold text-ink">How an hour is rated</h3>
+      <p>
+        Each hour starts at 1 and gains one point for each factor that holds at the middle of the hour. The three
+        factors count equally, because the evidence does not support any other weighting.
+      </p>
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>
+          <strong className="font-medium text-ink">Moving tide.</strong> The tide is moving except during the first and
+          last sixth of each rise or fall between predicted high and low tides. For a sinusoidal tide that is where the
+          rate of change is at least half its peak, so slack water is left out without choosing a threshold. Rising and
+          falling tides count alike.
+        </li>
+        <li>
+          <strong className="font-medium text-ink">Low light.</strong> Within one hour of sunrise or sunset, widened to
+          the whole of civil twilight (first light to last light) when twilight is longer. Studies define dawn and dusk
+          differently, so the one hour is a stated convention.
+        </li>
+        <li>
+          <strong className="font-medium text-ink">Solunar period.</strong> Inside a major or minor period. A major and
+          a minor period that overlap count once.
+        </li>
+      </ul>
+      <p>
+        There is no extra credit for tide and solunar periods overlapping, and moon phase is shown as context but not
+        used. A day&rsquo;s rating is the highest level that holds for two consecutive hours. The best fishing times are
+        the exact stretches rated High or Peak, with the Peak part called out. Stretches shorter than 30 minutes are not
+        listed. Because most days include a dawn, a dusk and a moving tide, day ratings differ less than hourly ones.
+      </p>
+      <h3 className="text-sm font-semibold text-ink">What the evidence supports</h3>
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>
+          Tide movement: field studies of nearshore predators find more feeding and higher catch in moving water, most
+          clearly on flooding tides, with effects that depend on the site. Slack water is generally not the high phase.
+        </li>
+        <li>
+          Dawn and dusk: many predators are more active in low light, but not all species or methods, and studies
+          define the periods differently.
+        </li>
+        <li>
+          Solunar periods: a century-old tradition. Controlled tests are mostly negative or mixed; a trout study of 361
+          trips found no relationship between catch and any solunar rating, and minor periods were associated with
+          lower catch.
+        </li>
+        <li>
+          Moon phase: small, species-specific effects, such as about 5% more muskellunge caught around new and full
+          moon, and none found for trout or striped marlin. Not used in the rating.
+        </li>
+      </ul>
+      <h3 className="text-sm font-semibold text-ink">What it is not</h3>
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>Not a probability, not a prediction of catch, and not scientifically validated.</li>
+        <li>Not specific to a species, method, water temperature, clarity, bait or fishing pressure.</li>
+        <li>
+          Not a safety rating. It ignores wind, waves, weather, warnings and every other hazard, so a high rating never
+          means conditions are safe. Check the forecast and local warnings.
+        </li>
+        <li>
+          Not affected by your tidal-window setting, which only shades the chart and marks overlaps for your own
+          planning.
+        </li>
+      </ul>
+      <p>
+        When tide predictions, sunrise and sunset or fishing periods are missing for a time, the rating for that time
+        is shown as unavailable rather than as Low. Weather is not an input, so a weather outage never changes it. The
+        full method is documented in the project repository as FISHING_ACTIVITY_METHODOLOGY.
+      </p>
 
       {isDemonstrationData() && (
         <p className="text-[13px] text-ink-muted">

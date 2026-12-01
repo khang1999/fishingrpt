@@ -67,8 +67,9 @@ export function LocationAbout({ location }: { location: Spot }) {
           All times are in {timeZoneName(location.timezone)}.
         </p>
         <p className="mt-2">
-          Fishing periods are astronomical calculations, not predictions of fish activity. Providers, stations and
-          methods are listed on{" "}
+          Fishing activity is a four-level rating of how many documented factors line up: tide movement, light and
+          solunar periods. It is not a prediction of catch and not a safety rating. Providers, stations and methods are
+          listed on{" "}
           <Link href="/data-sources/" className="text-accent underline underline-offset-2">
             Data sources
           </Link>

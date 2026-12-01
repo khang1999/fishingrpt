@@ -10,10 +10,14 @@ import {
   type TemperatureUnit,
   type WindUnit,
 } from "@/lib/format/units";
-import { hourAt, tideHeightAt, tideTrendAt, type TidalWindow } from "@/lib/forecast/day";
+import { readingText } from "@/lib/activity/describe";
+import type { ActivityModel } from "@/lib/activity/engine";
+import { hourAt, tideHeightAt, tideTrendAt, type TidalWindow, type TimeRange } from "@/lib/forecast/day";
 import type { AstronomyData, TideData, WeatherData } from "@/lib/types";
 
 import type { ChartColors } from "./chart-theme";
+
+const HOUR_MS = 3_600_000;
 
 export interface TooltipInput {
   at: number;
@@ -27,6 +31,10 @@ export interface TooltipInput {
   windows: TidalWindow[];
   astronomy: AstronomyData | null;
   weather: WeatherData | null;
+  /** The day shown, so an instant maps to the clock hour whose rating the activity lane draws. */
+  range: TimeRange;
+  /** Null when tide or astronomy data is missing. The row then says why. */
+  activity: ActivityModel | null;
   colors: ChartColors;
   /** Muted line under the rows, e.g. how to pin. */
   hint?: string;
@@ -66,6 +74,14 @@ export function conditionsAt(i: TooltipInput): ConditionRow[] {
         `${major ? "Major" : "Minor"} period ${formatTimeRange(period.start, period.end, tz, i.timeFormat)} · ${SOLUNAR_EVENT_LABELS[period.event].toLowerCase()}`,
       );
     }
+  }
+
+  // The rating is per clock hour, taken at the middle of the hour, exactly as the activity lane draws it
+  const slot = i.range.start + Math.floor((i.at - i.range.start) / HOUR_MS) * HOUR_MS;
+  if (i.activity) {
+    row(i.colors.accent, `Fishing activity ${readingText(i.activity.at(slot + HOUR_MS / 2)).replace(/^Unavailable/, "unavailable")}`);
+  } else {
+    row(null, "Fishing activity unavailable: needs tide predictions and fishing periods");
   }
 
   if (i.weather) {

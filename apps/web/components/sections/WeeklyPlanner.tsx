@@ -3,11 +3,13 @@
 import { ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { FishActivityRating } from "@/components/activity/FishActivityRating";
 import { MiniTideCurve } from "@/components/forecast/MiniTideCurve";
 import { useMeaningfulView } from "@/components/analytics/useMeaningfulView";
 import { WeatherIcon } from "@/components/forecast/WeatherIcon";
 import { DataSourceLine } from "@/components/status/DataSourceLine";
 import { SectionMessage } from "@/components/status/SectionMessage";
+import { useActivityModel } from "@/lib/activity/useActivityModel";
 import { coverageNote, isRemainingDay } from "@/lib/forecast/coverage";
 import { tidalWindows } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
@@ -70,6 +72,8 @@ export function WeeklyPlanner() {
   const astronomy = usableData(astronomyState);
   const weather = usableData(weatherState);
   const { timeFormat, windUnit, temperatureUnit: tu, tidalWindowHours: hours } = preferences;
+
+  const { model: activity, blocker: activityBlocker } = useActivityModel(timeZone);
 
   const windows = tides ? tidalWindows(tides.events, hours) : [];
   const days = plannerDays(week, timeZone, { tides, astronomy, weather, windows });
@@ -184,6 +188,33 @@ export function WeeklyPlanner() {
                 </tr>
               </thead>
               <tbody>
+                {row("Fishing activity", (d) => {
+                  if (!activity) {
+                    // Still loading shows a dash; a dataset that is unavailable or failed shows the unavailable rating
+                    return activityBlocker && activityBlocker.status !== "loading" ? (
+                      <FishActivityRating
+                        level={null}
+                        missing={[activityBlocker === tidesState ? "tides" : "solunar"]}
+                        variant="compact"
+                        stacked
+                      />
+                    ) : (
+                      "—"
+                    );
+                  }
+                  const rated = activity.day(d.range);
+                  const best = rated.windows.find((w) => w.kind === "primary");
+                  return (
+                    <>
+                      <FishActivityRating level={rated.level} missing={rated.missing} variant="compact" stacked />
+                      {best && (
+                        <span className="mt-0.5 block text-xs text-ink-muted">
+                          Best {formatTimeRange(best.start, best.end, timeZone, timeFormat)}
+                        </span>
+                      )}
+                    </>
+                  );
+                })}
                 {row("Weather", (d) =>
                   d.weather ? (
                     <span className="flex items-center gap-1.5">
@@ -283,7 +314,8 @@ export function WeeklyPlanner() {
           </div>
           <p className="mt-1.5 text-xs text-ink-muted">
             Wind and gusts are daily maximums; precipitation is the highest hourly chance. Today&rsquo;s weather
-            covers only the hours still ahead. Days are listed for comparison only, without a ranking.
+            covers only the hours still ahead. Fishing activity is rated from tide movement, light and solunar periods
+            and ignores weather; it is not a safety rating. Days are listed for comparison only, without a ranking.
           </p>
         </>
       )}

@@ -27,7 +27,7 @@ Follow these principles throughout the design:
 - No pricing page.
 - No onboarding wizard.
 - No AI-generated recommendations or chatbots.
-- No arbitrary fishing probability scores.
+- No arbitrary fishing probability scores. The only rating is fishing activity (see below), an ordinal four-fish count that is not a probability.
 - No unnecessary illustrations or decorative graphics.
 - No social features.
 - No excessive navigation or interaction requirements.
@@ -119,7 +119,7 @@ Avoid the following common AI-generated design patterns:
 - Large welcome messages.
 - Excessive whitespace that reduces information density.
 - Floating decorative elements.
-- Artificially generated fishing scores.
+- Artificially generated fishing scores (fishing activity is a documented, deterministic count, not a generated score).
 - Generic blue-and-white SaaS styling.
 - Repeated icons next to every section title.
 - Marketing copy within the application.
@@ -365,12 +365,16 @@ Use a single continuous surface with subtle vertical dividers.
 
 Include:
 
-- Next high tide: time and height.
-- Next low tide: time and height.
-- Current tidal trend: rising or falling.
-- Next major fishing period.
-- Wind speed and direction.
-- Air temperature and weather condition.
+Six columns, in this order (amended with the fishing activity feature):
+
+1. Fishing activity: the four-fish rating (now on today, the whole day on other dates).
+2. Best fishing times: exact favorable windows, with the Peak part and secondary windows noted.
+3. High tides: times and heights for the day.
+4. Low tides: times and heights for the day.
+5. Peak wind: speed, direction and gusts.
+6. Weather: temperature and condition.
+
+Tidal range is in the Tides table, and the tide trend is on the chart.
 
 Measurements should be clearly labeled.
 
@@ -378,7 +382,7 @@ The most important information should be visually emphasized through typography.
 
 Include measurement units directly alongside values.
 
-Avoid displaying a fishing quality score.
+Do not display a fishing quality score or probability. The one exception is the fishing activity rating defined in docs/FISHING_ACTIVITY_METHODOLOGY.md: four fish, a text label and an accessible description, never mixed with weather or safety.
 
 ## 11. Primary visualization: integrated daily forecast
 
@@ -451,7 +455,7 @@ Include:
 
 Major periods should be visually more prominent than minor periods.
 
-Do not assign unsupported percentages or fishing probability scores.
+Do not assign unsupported percentages or fishing probability scores. Solunar periods are one of three equally counted inputs to the fishing activity rating.
 
 Users should be able to visually identify when solunar periods overlap with their preferred tidal windows.
 
@@ -1118,3 +1122,13 @@ Build one cohesive, continuous, professional environmental forecast report.
 The final result should look like a mature fishing information service that has been carefully redesigned by an experienced product designer and data visualization specialist.
 
 It should not look like an AI-generated SaaS template.
+
+## Fishing activity and best fishing times
+
+Defined in full in `docs/FISHING_ACTIVITY_METHODOLOGY.md` and implemented in `apps/web/lib/activity/`.
+
+- Four-fish rating: 1/4 Low, 2/4 Moderate, 3/4 High, 4/4 Peak. Always four fish in a row, brand accent for active fish and a muted neutral for the rest, with a text label and an accessible description. One reusable `FishActivityRating` component (compact and standard).
+- Summary strip, in order: Fishing activity, Best fishing times, High tides, Low tides, Peak wind, Weather. Tidal range lives in the Tides table.
+- Hourly activity lane in the integrated forecast chart, aligned to the time axis, four steps of the accent, with the contributing factors in the tooltip and pinned readout.
+- Weekly planner: a rating and the day's best window for each day.
+- Rating inputs are tide predictions, sunrise and sunset, and solunar periods only. Weather and hazards never enter it, the visitor's tidal-window setting never changes it, and missing inputs make it "unavailable", never Low.

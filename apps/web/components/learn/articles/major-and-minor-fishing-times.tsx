@@ -38,8 +38,9 @@ export default function Article() {
       <p>
         Treat solunar periods as one input alongside things that directly affect where fish feed: moving water around a
         tide change, low light at dawn and dusk, water temperature, and wind. When a major period overlaps the hours
-        around a high or low tide, Fishing Report marks the overlap, but it does not turn that into a score. Whether the
-        combination matters for your species and spot is your call.
+        around a high or low tide, Fishing Report marks the overlap. Its fishing activity rating counts a solunar period as one of three
+        factors beside moving water and low light, and gives overlap no bonus. Whether the combination matters for your
+        species and spot is your call.
       </p>
     </>
   );

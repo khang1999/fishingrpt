@@ -1,9 +1,18 @@
 "use client";
 
+import { FishActivityRating } from "@/components/activity/FishActivityRating";
 import { WeatherIcon } from "@/components/forecast/WeatherIcon";
+import { useActivityModel } from "@/lib/activity/useActivityModel";
 import { isDaylight, astronomyFor } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
-import { periodCell, tideCells, weatherCells, type SummaryCell, type SummaryContext } from "@/lib/forecast/summary";
+import {
+  activityCell,
+  bestTimesCell,
+  tideCells,
+  weatherCells,
+  type SummaryCell,
+  type SummaryContext,
+} from "@/lib/forecast/summary";
 import { usableData, type DatasetState } from "@/lib/hooks/dataset-state";
 import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
@@ -14,22 +23,43 @@ const CELL = "min-w-0 px-4 py-3.5";
 const VALUE = "mt-1 h-8 text-[20px] leading-8 sm:text-[22px] min-[1680px]:text-[24px]";
 
 const PLACEHOLDER_LABELS = {
-  tides: ["Next high tide", "Next low tide", "Tide now"],
-  astronomy: ["Next major period"],
-  weather: ["Wind now", "Weather now"],
+  activity: ["Fishing activity now", "Best fishing times"],
+  tides: ["High tides", "Low tides"],
+  weather: ["Peak wind", "Weather now"],
 };
 
 function Cell({ cell, daylight }: { cell: SummaryCell; daylight: boolean }) {
   return (
     <div className={CELL}>
       <dt className="truncate text-xs text-ink-muted">{cell.label}</dt>
-      <dd className={cn(VALUE, "flex items-center gap-2 truncate font-medium tabular-nums text-ink")}>
-        {cell.condition && (
-          <WeatherIcon condition={cell.condition} daylight={daylight} className="size-5 shrink-0 text-ink-secondary" />
+      <dd
+        title={cell.title}
+        className={cn(
+          VALUE,
+          "flex items-center gap-2 truncate font-medium tabular-nums text-ink",
+          cell.compact && "text-[16px] sm:text-[17px] min-[1680px]:text-[19px]",
         )}
-        {cell.value}
+      >
+        {cell.rating ? (
+          <FishActivityRating level={cell.rating.level} missing={cell.rating.missing} variant="standard" />
+        ) : (
+          <>
+            {cell.condition && (
+              <WeatherIcon
+                condition={cell.condition}
+                daylight={daylight}
+                className="size-5 shrink-0 text-ink-secondary"
+              />
+            )}
+            {cell.value}
+          </>
+        )}
       </dd>
-      {cell.detail && <dd className="mt-0.5 truncate text-[13px] tabular-nums text-ink-secondary">{cell.detail}</dd>}
+      {cell.detail && (
+        <dd title={cell.title} className="mt-0.5 truncate text-[13px] tabular-nums text-ink-secondary">
+          {cell.detail}
+        </dd>
+      )}
     </div>
   );
 }
@@ -63,13 +93,14 @@ function PendingCells({ labels, state }: { labels: string[]; state: DatasetState
   ));
 }
 
-/** One continuous strip answering the first planning questions: tides, then fishing periods, then wind and weather. */
+/** One continuous strip answering the first planning questions: fishing activity and times, then tides, then wind and weather. */
 export function ConditionsSummary({ timeZone }: { timeZone: string }) {
   const { now, date, range, isToday } = useReportDate();
   const { preferences } = usePreferences();
   const tidesState = useTides();
   const astronomyState = useAstronomy();
   const weatherState = useWeather();
+  const { model: activity, blocker: activityBlocker } = useActivityModel(timeZone);
 
   const tides = usableData(tidesState);
   const astronomy = usableData(astronomyState);
@@ -95,15 +126,17 @@ export function ConditionsSummary({ timeZone }: { timeZone: string }) {
         "[&>*]:border-rule max-xl:[&>*]:border-b xl:divide-x",
       )}
     >
+      {ctx && activity ? (
+        [activityCell(activity, ctx), bestTimesCell(activity, ctx)].map((c) => (
+          <Cell key={c.id} cell={c} daylight={daylight} />
+        ))
+      ) : (
+        <PendingCells labels={PLACEHOLDER_LABELS.activity} state={ctx && activityBlocker ? activityBlocker : loading} />
+      )}
       {ctx && tides ? (
         tideCells(tides, ctx).map((c) => <Cell key={c.id} cell={c} daylight={daylight} />)
       ) : (
         <PendingCells labels={PLACEHOLDER_LABELS.tides} state={ctx ? tidesState : loading} />
-      )}
-      {ctx && astronomy ? (
-        <Cell cell={periodCell(astronomy, ctx)} daylight={daylight} />
-      ) : (
-        <PendingCells labels={PLACEHOLDER_LABELS.astronomy} state={ctx ? astronomyState : loading} />
       )}
       {ctx && weather ? (
         weatherCells(weather, ctx).map((c) => <Cell key={c.id} cell={c} daylight={daylight} />)

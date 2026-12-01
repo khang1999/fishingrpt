@@ -14,11 +14,13 @@ export const LANES = {
   /** Time-axis labels sit directly below the tide chart. */
   axis: { top: 270, height: 18 },
   periods: { top: 296, height: 28 },
-  wind: { top: 336, height: 54 },
-  weather: { top: 402, height: 54 },
+  /** Hourly fishing activity, directly under the solunar periods that feed it. */
+  activity: { top: 332, height: 20 },
+  wind: { top: 364, height: 54 },
+  weather: { top: 430, height: 54 },
 } as const;
 
-export const CHART_HEIGHT = 464;
+export const CHART_HEIGHT = 492;
 
 /** Space under the chart for the pinned-hour readout, reserved so pinning never shifts the page. */
 export const READOUT_HEIGHT = 30;

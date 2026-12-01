@@ -1,13 +1,15 @@
+import { levelText, unavailableText } from "@/lib/activity/describe";
+import {
+  ACTIVITY_LABELS,
+  hourContaining,
+  type ActivityLevel,
+  type ActivityModel,
+  type ActivityWindow,
+  type MissingInput,
+} from "@/lib/activity/engine";
 import { compassPoint } from "@/lib/format/direction";
 import { WEATHER_LABELS } from "@/lib/format/labels";
-import {
-  formatLocalDateLabel,
-  formatRelative,
-  formatTime,
-  formatTimeRange,
-  localDateOf,
-  type TimeFormat,
-} from "@/lib/format/time";
+import { formatTime, formatTimeRange, type TimeFormat } from "@/lib/format/time";
 import {
   formatHeight,
   formatPercent,
@@ -17,17 +19,9 @@ import {
   type TemperatureUnit,
   type WindUnit,
 } from "@/lib/format/units";
-import type { AstronomyData, LocalDate, TideData, TideEvent, WeatherCondition, WeatherData } from "@/lib/types";
+import type { LocalDate, TideData, TideEvent, WeatherCondition, WeatherData } from "@/lib/types";
 
-import {
-  currentOrNextPeriod,
-  eventsInRange,
-  hourAt,
-  periodsInRange,
-  tideHeightAt,
-  tideTrendAt,
-  type TimeRange,
-} from "./day";
+import { eventsInRange, hourAt, type TimeRange } from "./day";
 
 export interface SummaryContext {
   timeZone: string;
@@ -48,29 +42,12 @@ export interface SummaryCell {
   value: string;
   detail: string | null;
   condition?: WeatherCondition;
-}
-
-function eventTime(e: TideEvent, ctx: SummaryContext): string {
-  const time = formatTime(e.time, ctx.timeZone, ctx.timeFormat);
-  const day = localDateOf(e.time, ctx.timeZone);
-  return day === ctx.date ? time : `${formatLocalDateLabel(day, "weekday")} ${time}`;
-}
-
-function nextEventCell(
-  id: string,
-  label: string,
-  type: TideEvent["type"],
-  data: TideData,
-  ctx: SummaryContext,
-): SummaryCell {
-  const next = data.events.find((e) => e.type === type && Date.parse(e.time) > ctx.now);
-  if (!next) return { id, label, value: "—", detail: "Not in forecast" };
-  return {
-    id,
-    label,
-    value: eventTime(next, ctx),
-    detail: `${formatHeight(next.heightM, ctx.heightUnit)} · ${formatRelative(ctx.now, Date.parse(next.time))}`,
-  };
+  /** Cells that show the fish rating instead of a plain value. Level is null when it cannot be computed. */
+  rating?: { level: ActivityLevel | null; missing: MissingInput[] };
+  /** Full text for cells whose value or detail may be cut off. */
+  title?: string;
+  /** A longer value, such as two tide times, set a size smaller so it fits. */
+  compact?: boolean;
 }
 
 function dayEventsCell(
@@ -82,122 +59,116 @@ function dayEventsCell(
 ): SummaryCell {
   const events = eventsInRange(data.events, ctx.range).filter((e) => e.type === type);
   if (events.length === 0) return { id, label, value: "—", detail: `No ${type} tide this day` };
-  return {
-    id,
-    label,
-    value: events.map((e) => formatTime(e.time, ctx.timeZone, ctx.timeFormat)).join(", "),
-    detail: events.map((e) => formatHeight(e.heightM, ctx.heightUnit)).join(", "),
-  };
+  const value = events.map((e) => formatTime(e.time, ctx.timeZone, ctx.timeFormat)).join(", ");
+  const detail = events.map((e) => formatHeight(e.heightM, ctx.heightUnit)).join(", ");
+  return { id, label, value, detail, compact: events.length > 1, title: `${value} · ${detail}` };
 }
 
+/** High and low tides for the selected day, with their heights. Tidal range lives in the Tides section. */
 export function tideCells(data: TideData, ctx: SummaryContext): SummaryCell[] {
-  if (!ctx.isToday) {
-    const events = eventsInRange(data.events, ctx.range);
-    const heights = events.map((e) => e.heightM);
-    const range =
-      heights.length >= 2
-        ? {
-            value: formatHeight(Math.max(...heights) - Math.min(...heights), ctx.heightUnit),
-            detail: `${formatHeight(Math.min(...heights), ctx.heightUnit)} to ${formatHeight(Math.max(...heights), ctx.heightUnit)}`,
-          }
-        : { value: "—", detail: null };
-    return [
-      dayEventsCell("high", "High tides", "high", data, ctx),
-      dayEventsCell("low", "Low tides", "low", data, ctx),
-      { id: "trend", label: "Tidal range", ...range },
-    ];
-  }
-
-  const trend = tideTrendAt(data.events, ctx.now);
-  const height = tideHeightAt(data.curve, ctx.now);
-  return [
-    nextEventCell("high", "Next high tide", "high", data, ctx),
-    nextEventCell("low", "Next low tide", "low", data, ctx),
-    {
-      id: "trend",
-      label: "Tide now",
-      value: trend === "rising" ? "Rising" : trend === "falling" ? "Falling" : "—",
-      detail: height === null ? null : formatHeight(height, ctx.heightUnit),
-    },
-  ];
+  return [dayEventsCell("high", "High tides", "high", data, ctx), dayEventsCell("low", "Low tides", "low", data, ctx)];
 }
 
-export function periodCell(data: AstronomyData, ctx: SummaryContext): SummaryCell {
-  const fmt = (p: { start: string; end: string }) => formatTimeRange(p.start, p.end, ctx.timeZone, ctx.timeFormat);
-
+/** The fish rating: right now on today, the whole day otherwise. */
+export function activityCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
+  const day = model.day(ctx.range);
   if (!ctx.isToday) {
-    const majors = periodsInRange(data.solunar, ctx.range).filter((p) => p.type === "major");
-    if (majors.length === 0) return { id: "major", label: "Major periods", value: "—", detail: null };
     return {
-      id: "major",
-      label: "Major periods",
-      value: fmt(majors[0]),
-      detail: majors.length > 1 ? `and ${majors.slice(1).map(fmt).join(", ")}` : null,
+      id: "activity",
+      label: "Fishing activity",
+      value: day.level === null ? "Unavailable" : ACTIVITY_LABELS[day.level],
+      detail: day.level === null ? unavailableText(day.missing) : `${day.level}/4 for the day`,
+      rating: { level: day.level, missing: day.missing },
     };
   }
-
-  const next = currentOrNextPeriod(data.solunar, ctx.now, "major");
-  if (!next) return { id: "major", label: "Next major period", value: "—", detail: null };
-  const start = Date.parse(next.start);
-  const inProgress = start <= ctx.now;
-  const day = localDateOf(next.start, ctx.timeZone);
-  const dayPrefix = day === ctx.date ? "" : `${formatLocalDateLabel(day, "weekday")} `;
+  const current = hourContaining(day.hours, ctx.now);
+  const reading = current?.reading;
+  const level = reading?.available ? reading.level : null;
+  const missing = reading && !reading.available ? reading.missing : [];
   return {
-    id: "major",
-    label: inProgress ? "Major period now" : "Next major period",
-    value: `${dayPrefix}${fmt(next)}`,
-    detail: inProgress
-      ? `Ends ${formatRelative(ctx.now, Date.parse(next.end))}`
-      : `Starts ${formatRelative(ctx.now, start)}`,
+    id: "activity",
+    label: "Fishing activity now",
+    value: level === null ? "Unavailable" : ACTIVITY_LABELS[level],
+    detail:
+      level === null
+        ? unavailableText(missing)
+        : day.level === null
+          ? null
+          : `Today overall: ${levelText(day.level)}`,
+    rating: { level, missing },
   };
+}
+
+/** Exact favorable windows: primary first, with secondary windows noted. Today lists only what is still ahead. */
+export function bestTimesCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
+  const day = model.day(ctx.range);
+  const upcoming = (w: ActivityWindow) => !ctx.isToday || w.end > ctx.now;
+  const windows = day.windows.filter(upcoming);
+  const fmt = (w: { start: number; end: number }) => formatTimeRange(w.start, w.end, ctx.timeZone, ctx.timeFormat);
+  const base = { id: "best-times", label: "Best fishing times" };
+
+  if (day.windows.length === 0) {
+    return day.missing.length > 0
+      ? { ...base, value: "Unavailable", detail: unavailableText(day.missing) }
+      : { ...base, value: "None", detail: "Nothing rated High or Peak" };
+  }
+  if (windows.length === 0) return { ...base, value: "None left today", detail: null };
+
+  const primary = windows.filter((w) => w.kind === "primary");
+  const secondary = windows.filter((w) => w.kind === "secondary");
+  const lead = primary[0] ?? secondary[0];
+  const more = primary.slice(1);
+  const rest = lead.kind === "primary" ? secondary : secondary.slice(1);
+  const wholeIsPeak = lead.peaks.length === 1 && lead.peaks[0].start === lead.start && lead.peaks[0].end === lead.end;
+  const parts = [
+    lead.peaks.length > 0 && !wholeIsPeak ? `Peak ${lead.peaks.map(fmt).join(", ")}` : null,
+    more.length > 0 ? `and ${more.map(fmt).join(", ")}` : null,
+    rest.length > 0 ? `also ${rest.map(fmt).join(", ")}` : null,
+  ];
+  const detail = parts.filter(Boolean).join(" · ") || null;
+  return { ...base, value: fmt(lead), detail, title: [fmt(lead), detail].filter(Boolean).join(" · ") };
 }
 
 export function weatherCells(data: WeatherData, ctx: SummaryContext): SummaryCell[] {
-  if (!ctx.isToday) {
-    const day = data.daily.find((d) => d.date === ctx.date);
-    if (!day) {
-      return [
-        { id: "wind", label: "Wind", value: "—", detail: null },
-        { id: "weather", label: "Weather", value: "—", detail: null },
-      ];
-    }
-    return [
-      {
+  const day = data.daily.find((d) => d.date === ctx.date);
+  const hour = ctx.isToday ? hourAt(data.hourly, ctx.now) : null;
+
+  const wind: SummaryCell = day
+    ? {
         id: "wind",
         label: "Peak wind",
         value: `${formatWind(day.windSpeedMaxMs, ctx.windUnit)} ${compassPoint(day.prevailingWindFromDeg)}`,
-        detail: day.windGustMaxMs === null ? null : `Gusts ${formatWind(day.windGustMaxMs, ctx.windUnit)}`,
-      },
+        detail: [
+          ctx.isToday ? "Rest of today" : null,
+          day.windGustMaxMs === null ? null : `gusts ${formatWind(day.windGustMaxMs, ctx.windUnit)}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .replace(/^./, (c) => c.toUpperCase()) || null,
+      }
+    : { id: "wind", label: "Peak wind", value: "—", detail: null };
+
+  if (ctx.isToday && hour) {
+    return [
+      wind,
       {
         id: "weather",
-        label: "Weather",
-        value: `${formatTemperature(day.highC, ctx.temperatureUnit)} / ${formatTemperature(day.lowC, ctx.temperatureUnit)}`,
-        detail: `${WEATHER_LABELS[day.condition]} · precip ${formatPercent(day.precipProbabilityMax)}`,
-        condition: day.condition,
+        label: "Weather now",
+        value: formatTemperature(hour.temperatureC, ctx.temperatureUnit),
+        detail: `${WEATHER_LABELS[hour.condition]} · precip ${formatPercent(hour.precipProbability)}`,
+        condition: hour.condition,
       },
     ];
   }
-
-  const hour = hourAt(data.hourly, ctx.now);
-  if (!hour) {
-    return [
-      { id: "wind", label: "Wind now", value: "—", detail: null },
-      { id: "weather", label: "Weather now", value: "—", detail: null },
-    ];
-  }
+  if (!day) return [wind, { id: "weather", label: "Weather", value: "—", detail: null }];
   return [
-    {
-      id: "wind",
-      label: "Wind now",
-      value: `${formatWind(hour.windSpeedMs, ctx.windUnit)} ${compassPoint(hour.windFromDeg)}`,
-      detail: hour.windGustMs === null ? null : `Gusts ${formatWind(hour.windGustMs, ctx.windUnit)}`,
-    },
+    wind,
     {
       id: "weather",
-      label: "Weather now",
-      value: formatTemperature(hour.temperatureC, ctx.temperatureUnit),
-      detail: `${WEATHER_LABELS[hour.condition]} · precip ${formatPercent(hour.precipProbability)}`,
-      condition: hour.condition,
+      label: "Weather",
+      value: `${formatTemperature(day.highC, ctx.temperatureUnit)} / ${formatTemperature(day.lowC, ctx.temperatureUnit)}`,
+      detail: `${WEATHER_LABELS[day.condition]} · precip ${formatPercent(day.precipProbabilityMax)}`,
+      condition: day.condition,
     },
   ];
 }
