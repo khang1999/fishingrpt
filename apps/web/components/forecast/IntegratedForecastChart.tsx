@@ -974,8 +974,11 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     const windows = i.activity.highlights(range);
     const unavailable = i.activity.spans(range).filter((s) => s.level === null);
     series.push({
-      id: "activity",
+      // One series per day, redrawn rather than morphed: a changed number of fish per segment otherwise leaves
+      // elements from the previous day's layout behind
+      id: `activity-${range.start}`,
       type: "custom",
+      animation: false,
       xAxisIndex: 4,
       yAxisIndex: 4,
       silent: true,
@@ -1019,12 +1022,15 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           }
           return { type: "group", children };
         }
+        // Every element has an id of its own: reused by position, a path keeps the layout it was first drawn with
+        const key = `${api.value(0)}-${api.value(1)}-${w.toFixed(1)}`;
         const clip = (t: number) =>
           Math.min(Math.max(api.coord([t, 0])[0], params.coordSys.x), params.coordSys.x + params.coordSys.width);
         // The window in a light fill, its Peak stretches in a stronger one, one row of fish for its strength
         const children: AnyOption[] = [
           {
             type: "rect",
+            id: `${key}-window`,
             shape: { x: x0, y: top, width: w, height, r: 2 },
             style: { fill: withAlpha(c.accent, 0.16) },
           },
@@ -1033,13 +1039,15 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           const p0 = clip(peak.start);
           children.push({
             type: "rect",
+            id: `${key}-peak-${peak.start}`,
             shape: { x: p0, y: top, width: Math.max(MIN_SEGMENT_PX, clip(peak.end) - p0), height, r: 2 },
             style: { fill: withAlpha(c.accent, 0.34) },
           });
         }
-        for (const box of fishRow(level, w, height)) {
+        for (const [n, box] of fishRow(level, w, height).entries()) {
           children.push({
             type: "path",
+            id: `${key}-fish-${n}`,
             shape: { pathData: FISH_PATH, x: x0 + box.x, y: top + box.y, width: box.w, height: box.h },
             style: { fill: c.accent },
           });
