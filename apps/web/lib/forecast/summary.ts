@@ -265,6 +265,8 @@ export function bestTimesCell(model: ActivityModel, ctx: SummaryContext): Summar
   const rest = lead.kind === "primary" ? secondary : secondary.slice(1);
   const wholeIsPeak = lead.peaks.length === 1 && lead.peaks[0].start === lead.start && lead.peaks[0].end === lead.end;
   const parts = [
+    // Say which kind of window this is: High on its own is not Peak
+    lead.peaks.length === 0 ? "High activity (3/4)" : wholeIsPeak ? "Peak activity (4/4)" : null,
     lead.peaks.length > 0 && !wholeIsPeak ? `Peak ${lead.peaks.map(fmt).join(", ")}` : null,
     more.length > 0 ? `and ${more.map(fmt).join(", ")}` : null,
     rest.length > 0 ? `also ${rest.map(fmt).join(", ")}` : null,

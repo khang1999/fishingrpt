@@ -54,6 +54,8 @@ export const MIN_WINDOW_MS = 30 * MINUTE_MS;
 export const SUSTAINED_HOURS = 2;
 /** The lowest level that counts as a favorable window. */
 export const FAVORABLE_LEVEL: ActivityLevel = 3;
+/** The strongest alignment of conditions: the only level the timeline lane highlights. */
+export const PEAK_LEVEL: ActivityLevel = 4;
 
 /** Inputs a rating can be missing. Weather is not one of them. */
 export type MissingInput = "tides" | "sunlight" | "solunar";

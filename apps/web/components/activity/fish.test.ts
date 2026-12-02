@@ -1,54 +1,38 @@
 import { describe, expect, it } from "vitest";
 
-import { FISH_ASPECT, MIN_ROW_FISH_WIDTH, fishRow } from "./fish";
+import { FISH_ASPECT, MIN_FISH_WIDTH, peakFish } from "./fish";
 
-const LANE = 32;
-const within = (boxes: ReturnType<typeof fishRow>, width: number, height: number) =>
-  boxes.every((b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= width && b.y + b.h <= height);
+const LANE = 28;
 
-describe("fish rows", () => {
-  it("draws three fish for High and four for Peak when there is room", () => {
-    expect(fishRow(3, 90, LANE)).toHaveLength(3);
-    expect(fishRow(4, 90, LANE)).toHaveLength(4);
+describe("peak fish", () => {
+  it("draws one fish, centered, when the segment has room", () => {
+    const box = peakFish(80, LANE);
+    expect(box).not.toBeNull();
+    expect(box!.x + box!.w / 2).toBeCloseTo(40);
+    expect(box!.y + box!.h / 2).toBeCloseTo(LANE / 2);
   });
 
-  it("always draws one row: every fish shares a top edge", () => {
-    for (const width of [50, 60, 90, 200]) {
-      for (const level of [3, 4]) {
-        const boxes = fishRow(level, width, LANE);
-        expect(new Set(boxes.map((b) => b.y)).size).toBeLessThanOrEqual(1);
+  it("keeps the fish inside the segment and the lane at every width", () => {
+    for (const width of [16, 20, 24, 30, 40, 80, 300]) {
+      const b = peakFish(width, LANE);
+      if (b) {
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w).toBeLessThanOrEqual(width);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.y + b.h).toBeLessThanOrEqual(LANE);
       }
     }
   });
 
-  it("keeps every fish inside its segment and the lane", () => {
-    for (const width of [30, 40, 46, 52, 60, 90, 300]) {
-      for (const level of [3, 4]) expect(within(fishRow(level, width, LANE), width, LANE)).toBe(true);
-    }
-  });
-
-  it("never overlaps fish", () => {
-    for (const width of [46, 60, 90]) {
-      const boxes = fishRow(4, width, LANE);
-      boxes.slice(1).forEach((b, i) => expect(b.x).toBeGreaterThanOrEqual(boxes[i].x + boxes[i].w));
-    }
-  });
-
-  it("shrinks the fish to fit and leaves them out below the minimum size", () => {
-    const roomy = fishRow(4, 120, LANE)[0].w;
-    const snug = fishRow(4, 60, LANE)[0].w;
-    expect(snug).toBeLessThan(roomy);
-    expect(snug).toBeGreaterThanOrEqual(MIN_ROW_FISH_WIDTH);
-    // A short segment keeps its highlight and shows no icons rather than crowding them
-    expect(fishRow(4, 30, LANE)).toEqual([]);
-    expect(fishRow(3, 20, LANE)).toEqual([]);
+  it("shrinks to fit, and leaves the icon out of a segment that is too narrow", () => {
+    expect(peakFish(20, LANE)!.w).toBeLessThan(peakFish(80, LANE)!.w);
+    expect(peakFish(20, LANE)!.w).toBeGreaterThanOrEqual(MIN_FISH_WIDTH);
+    expect(peakFish(12, LANE)).toBeNull();
+    expect(peakFish(2, LANE)).toBeNull();
   });
 
   it("keeps the silhouette's proportions", () => {
-    for (const b of fishRow(3, 90, LANE)) expect(b.w / b.h).toBeCloseTo(FISH_ASPECT);
-  });
-
-  it("draws nothing without a level", () => {
-    expect(fishRow(0, 90, LANE)).toEqual([]);
+    const b = peakFish(80, LANE)!;
+    expect(b.w / b.h).toBeCloseTo(FISH_ASPECT);
   });
 });

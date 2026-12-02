@@ -142,9 +142,14 @@ describe("fishing activity cells", () => {
     expect(bestTimesCell(s.model, day)).toMatchObject({
       label: "Best fishing windows",
       value: "4:30–6:30 AM",
-      detail: "also 7:15–8:00 PM",
+      detail: "Peak activity (4/4) · also 7:15–8:00 PM",
       note: "Moving tide, dawn light, major solunar period",
     });
+  });
+
+  it("says High when a window has no Peak in it, so it is not read as Peak", () => {
+    const plain = scenario();
+    expect(bestTimesCell(plain.model, { ...day, range: plain.range }).detail).toMatch(/^High activity \(3\/4\)/);
   });
 
   it("calls out the Peak part of a window that is mostly High", () => {
@@ -158,7 +163,7 @@ describe("fishing activity cells", () => {
   it("lists only windows still ahead on today", () => {
     expect(bestTimesCell(s.model, { ...day, isToday: true, now: s.at(7) })).toMatchObject({
       value: "7:15–8:00 PM",
-      detail: null,
+      detail: "High activity (3/4)",
     });
     // Nothing is left tonight, so the next window is named instead of ending at "none"
     expect(bestTimesCell(s.model, { ...day, isToday: true, now: s.at(21) })).toMatchObject({
