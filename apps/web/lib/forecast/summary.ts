@@ -287,7 +287,10 @@ function windText(ms: number | null, fromDeg: number | null, ctx: SummaryContext
 }
 
 function windCell(day: DailyWeather | undefined, ctx: SummaryContext): SummaryCell {
-  if (!day) return { id: "wind", label: "Peak wind", value: "—", detail: null };
+  if (!day) {
+    // No summary for the day: too few hours were measured or forecast to state a peak honestly
+    return { id: "wind", label: "Peak wind", value: "—", detail: "Too few hours reported to summarize" };
+  }
   const gusts = day.windGustMaxMs === null ? null : `gusts ${formatWind(day.windGustMaxMs, ctx.windUnit)}`;
   const value = windText(day.windSpeedMaxMs, day.prevailingWindFromDeg, ctx);
 

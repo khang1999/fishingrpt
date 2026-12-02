@@ -380,4 +380,11 @@ describe("weather cells", () => {
     });
     expect(dayRangeCell(weather, { ...ctx, isToday: false })).toBeNull();
   });
+
+  it("says so when the day has too few hours to give a peak wind", () => {
+    expect(weatherCells({ ...weather, daily: [] }, ctx)[0]).toMatchObject({
+      value: "—",
+      detail: "Too few hours reported to summarize",
+    });
+  });
 });

@@ -1018,7 +1018,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           {
             type: "rect",
             shape: { x: x0, y: top, width: w, height, r: 2 },
-            style: { fill: withAlpha(c.accent, peak ? 0.3 : 0.13) },
+            style: { fill: withAlpha(c.accent, peak ? 0.34 : 0.18) },
           },
         ];
         for (const box of fishRow(level, w, height)) {
