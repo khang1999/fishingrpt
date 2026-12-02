@@ -118,7 +118,7 @@ describe.each(SPOTS.map((s) => [s.id, s] as const))("fixture %s", (id, spot) => 
       expect(Date.parse(hourly[i].time) - Date.parse(hourly[i - 1].time)).toBe(60 * MINUTE_MS);
     }
     for (const h of hourly) {
-      expect(h.windGustMs!).toBeGreaterThanOrEqual(h.windSpeedMs);
+      expect(h.windGustMs!).toBeGreaterThanOrEqual(h.windSpeedMs!);
       expect(h.precipProbability).toBeGreaterThanOrEqual(0);
       expect(h.precipProbability).toBeLessThanOrEqual(1);
       expect(h.windFromDeg).toBeGreaterThanOrEqual(0);

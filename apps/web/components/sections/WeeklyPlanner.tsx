@@ -218,12 +218,16 @@ export function WeeklyPlanner() {
                 {row("Weather", (d) =>
                   d.weather ? (
                     <span className="flex items-center gap-1.5">
-                      <WeatherIcon
-                        condition={d.weather.condition}
-                        daylight
-                        className="size-4 shrink-0 text-ink-secondary"
-                      />
-                      <span className="truncate text-ink-secondary">{WEATHER_LABELS[d.weather.condition]}</span>
+                      {d.weather.condition && (
+                        <WeatherIcon
+                          condition={d.weather.condition}
+                          daylight
+                          className="size-4 shrink-0 text-ink-secondary"
+                        />
+                      )}
+                      <span className="truncate text-ink-secondary">
+                        {d.weather.condition ? WEATHER_LABELS[d.weather.condition] : "—"}
+                      </span>
                     </span>
                   ) : (
                     "—"
@@ -285,15 +289,19 @@ export function WeeklyPlanner() {
                 )}
                 {row("Wind from", (d) =>
                   d.weather ? (
-                    <span className="flex items-center gap-1">
-                      <ArrowUp
-                        aria-hidden
-                        className="size-3.5 text-wind"
-                        strokeWidth={2.25}
-                        style={{ transform: `rotate(${d.weather.prevailingWindFromDeg + 180}deg)` }}
-                      />
-                      {compassPoint(d.weather.prevailingWindFromDeg)}
-                    </span>
+                    d.weather.prevailingWindFromDeg === null ? (
+                      "—"
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <ArrowUp
+                          aria-hidden
+                          className="size-3.5 text-wind"
+                          strokeWidth={2.25}
+                          style={{ transform: `rotate(${d.weather.prevailingWindFromDeg + 180}deg)` }}
+                        />
+                        {compassPoint(d.weather.prevailingWindFromDeg)}
+                      </span>
+                    )
                   ) : (
                     "—"
                   ),

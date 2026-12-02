@@ -6,7 +6,8 @@ import { coverageNote, isRemainingDay } from "./coverage";
 
 const day = (kind: "full" | "remaining", startsAt: string): DailyWeather => ({
   date: "2026-11-30",
-  coverage: { kind, hours: kind === "full" ? 24 : 9, startsAt, endsAt: "2026-12-01T05:00:00Z" },
+  coverage: { kind, hours: kind === "full" ? 24 : 9, startsAt, endsAt: "2026-12-01T05:00:00Z", observedHours: 0 },
+  basis: "forecast",
   condition: "clear",
   highC: 14,
   lowC: 2,

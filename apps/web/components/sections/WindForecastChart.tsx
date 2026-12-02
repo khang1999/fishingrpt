@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { hourSource } from "@/components/forecast/forecast-tooltip";
 import { readChartColors, type ChartColors } from "@/components/forecast/chart-theme";
 import { echarts } from "@/components/forecast/echarts";
 import type { TimeRange } from "@/lib/forecast/day";
 import { formatHourTick, formatTime, type TimeFormat } from "@/lib/format/time";
 import { compassPoint } from "@/lib/format/direction";
 import { WIND_UNIT_LABELS, convertWind, formatWind, type WindUnit } from "@/lib/format/units";
-import type { HourlyWeather } from "@/lib/types";
+import type { HourBasis, HourlyWeather } from "@/lib/types";
 
 import { WIND_CHART_GUTTER, WIND_CHART_HEIGHT } from "./wind-layout";
 
@@ -48,12 +49,47 @@ export default function WindForecastChart(props: WindForecastChartProps) {
     const chart = chartRef.current;
     if (!chart || !colors) return;
     const { hours, range, timeZone: tz, windUnit: unit, timeFormat } = props;
-    const sustained = hours.map((h) => [Date.parse(h.time), convertWind(h.windSpeedMs, unit)]);
-    const gusts = hours.map((h) => [
-      Date.parse(h.time),
-      h.windGustMs === null ? null : convertWind(h.windGustMs, unit),
-    ]);
-    const max = Math.max(5, ...gusts.map(([, v]) => v ?? 0), ...sustained.map(([, v]) => v ?? 0));
+    const converted = (ms: number | null) => (ms === null ? null : convertWind(ms, unit));
+    // Measured hours are drawn solid and forecast hours dashed, but only on a day that has both
+    const mixed = hours.some((h) => h.basis === "observed");
+    const pick = (basis: HourBasis | null, read: (h: HourlyWeather) => number | null) =>
+      hours.map((h) => [Date.parse(h.time), basis === null || h.basis === basis ? converted(read(h)) : null]);
+    const speed = (h: HourlyWeather) => h.windSpeedMs;
+    const gust = (h: HourlyWeather) => h.windGustMs;
+    const nowLine =
+      props.now !== null && props.now >= range.start && props.now < range.end
+        ? {
+            silent: true,
+            symbol: "none",
+            lineStyle: { color: colors.ink, width: 1, type: "solid" },
+            label: { formatter: "Now", position: "end", color: colors.ink, fontSize: 11 },
+            data: [{ xAxis: props.now }],
+          }
+        : undefined;
+    const line = (name: string, data: (number | null)[][], width: number, type: "solid" | number[], opacity = 1) => ({
+      name,
+      type: "line",
+      data,
+      showSymbol: false,
+      connectNulls: false,
+      lineStyle: { color: colors.wind, width, type, opacity },
+      itemStyle: { color: colors.wind },
+    });
+    const series = mixed
+      ? [
+          { ...line("Sustained, measured", pick("observed", speed), 2, "solid"), markLine: nowLine },
+          line("Sustained, forecast", pick("forecast", speed), 2, [6, 3]),
+          line("Gusts, measured", pick("observed", gust), 1.5, "solid", 0.6),
+          line("Gusts, forecast", pick("forecast", gust), 1.5, [2, 3], 0.85),
+        ]
+      : [
+          { ...line("Sustained", pick(null, speed), 2, "solid"), markLine: nowLine },
+          line("Gusts", pick(null, gust), 1.5, [4, 3], 0.85),
+        ];
+    const max = Math.max(
+      5,
+      ...hours.flatMap((h) => [converted(h.windSpeedMs) ?? 0, converted(h.windGustMs) ?? 0]),
+    );
     chart.setOption(
       {
         animation: false,
@@ -96,42 +132,16 @@ export default function WindForecastChart(props: WindForecastChartProps) {
           formatter: (params: { dataIndex: number }[]) => {
             const h = hours[params[0]?.dataIndex ?? -1];
             if (!h) return "";
+            const from = h.windFromDeg === null ? "" : ` from ${compassPoint(h.windFromDeg)}`;
             return [
               `<div style="font-weight:600">${formatTime(h.time, tz, timeFormat)}</div>`,
-              `<div>Sustained ${formatWind(h.windSpeedMs, unit)} from ${compassPoint(h.windFromDeg)}</div>`,
-              h.windGustMs === null ? "" : `<div>Gusts ${formatWind(h.windGustMs, unit)}</div>`,
+              `<div>Sustained ${formatWind(h.windSpeedMs, unit)}${from}</div>`,
+              `<div>Gusts ${formatWind(h.windGustMs, unit)}</div>`,
+              `<div style="color:${colors.inkMuted}">${hourSource(h, tz, timeFormat)}</div>`,
             ].join("");
           },
         },
-        series: [
-          {
-            name: "Sustained",
-            type: "line",
-            data: sustained,
-            showSymbol: false,
-            lineStyle: { color: colors.wind, width: 2 },
-            itemStyle: { color: colors.wind },
-            markLine:
-              props.now !== null && props.now >= range.start && props.now < range.end
-                ? {
-                    silent: true,
-                    symbol: "none",
-                    lineStyle: { color: colors.ink, width: 1, type: "solid" },
-                    label: { formatter: "Now", position: "end", color: colors.ink, fontSize: 11 },
-                    data: [{ xAxis: props.now }],
-                  }
-                : undefined,
-          },
-          {
-            name: "Gusts",
-            type: "line",
-            data: gusts,
-            showSymbol: false,
-            connectNulls: false,
-            lineStyle: { color: colors.wind, width: 1.5, type: [4, 3], opacity: 0.85 },
-            itemStyle: { color: colors.wind },
-          },
-        ],
+        series,
       },
       { notMerge: true },
     );
@@ -143,12 +153,20 @@ export default function WindForecastChart(props: WindForecastChartProps) {
 }
 
 function describe({ hours, windUnit, timeZone, timeFormat }: WindForecastChartProps): string {
-  if (hours.length === 0) return "No hourly wind forecast for this day.";
-  const peak = hours.reduce((a, h) => (h.windSpeedMs > a.windSpeedMs ? h : a));
+  const withSpeed = hours.filter((h) => h.windSpeedMs !== null);
+  if (withSpeed.length === 0) return "No hourly wind data for this day.";
+  const speedOf = (h: HourlyWeather) => h.windSpeedMs ?? 0;
+  const peak = withSpeed.reduce((a, h) => (speedOf(h) > speedOf(a) ? h : a));
   const gust = hours.reduce((a, h) => ((h.windGustMs ?? 0) > (a.windGustMs ?? 0) ? h : a));
+  const measured = hours.some((h) => h.basis === "observed");
+  const directions = withSpeed.filter((h) => h.windFromDeg !== null);
+  const first = directions[0]?.windFromDeg;
+  const last = directions[directions.length - 1]?.windFromDeg;
   return [
-    `Hourly wind forecast. Sustained wind peaks at ${formatWind(peak.windSpeedMs, windUnit)} around ${formatTime(peak.time, timeZone, timeFormat)}.`,
+    `Hourly wind${measured ? ", measured so far and forecast after" : " forecast"}. Sustained wind peaks at ${formatWind(peak.windSpeedMs, windUnit)} around ${formatTime(peak.time, timeZone, timeFormat)}.`,
     gust.windGustMs === null ? "" : `Gusts reach ${formatWind(gust.windGustMs, windUnit)}.`,
-    `Direction shifts from ${compassPoint(hours[0].windFromDeg)} to ${compassPoint(hours[hours.length - 1].windFromDeg)}.`,
-  ].join(" ");
+    first == null || last == null ? "" : `Direction shifts from ${compassPoint(first)} to ${compassPoint(last)}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

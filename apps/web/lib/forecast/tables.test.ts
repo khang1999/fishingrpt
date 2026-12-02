@@ -114,6 +114,7 @@ describe("planner days", () => {
 describe("representative hour", () => {
   const hour = (h: number, speed: number): HourlyWeather => ({
     time: at(h),
+    basis: "forecast",
     condition: "clear",
     temperatureC: 10,
     feelsLikeC: null,

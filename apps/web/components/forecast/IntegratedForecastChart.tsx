@@ -11,6 +11,7 @@ import { compassPoint } from "@/lib/format/direction";
 import { formatHourTick, formatTime } from "@/lib/format/time";
 import {
   convertHeight,
+  DASH,
   formatHeightValue,
   formatPercent,
   formatTemperatureValue,
@@ -33,7 +34,7 @@ import {
   type TimeRange,
 } from "@/lib/forecast/day";
 import { usableData, type DatasetState } from "@/lib/hooks/dataset-state";
-import type { AstronomyData, LocalDate, TideData, WeatherData } from "@/lib/types";
+import type { AstronomyData, HourBasis, LocalDate, TideData, WeatherData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { echarts } from "./echarts";
@@ -177,6 +178,17 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
           return hoverTime >= t && hoverTime < t + step * HOUR_MS;
         });
 
+  // Runs of consecutive hours with the same basis, for the solid and dashed rules
+  const hasObserved = hours.some((h) => h.basis === "observed");
+  const basisRuns = hours.reduce<{ basis: HourBasis; start: number; end: number }[]>((runs, h) => {
+    const start = Date.parse(h.time);
+    const last = runs[runs.length - 1];
+    if (last && last.basis === h.basis && last.end === start) last.end = start + HOUR_MS;
+    else runs.push({ basis: h.basis, start, end: start + HOUR_MS });
+    return runs;
+  }, []);
+  const elapsedEnd = now === null ? range.start : Math.min(now, range.end);
+
   const pinnedHour =
     pinned === null
       ? null
@@ -243,6 +255,34 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
 
         {/* Hourly rows and lane labels share the chart's time-to-pixel mapping */}
         <div aria-hidden className="pointer-events-none absolute inset-0 text-xs leading-none">
+          {/* Hours already past are shaded, and a solid rule marks measured hours where a dashed one marks forecast */}
+          {width > 0 && hasObserved && (
+            <>
+              {elapsedEnd > range.start && (
+                <div
+                  className="absolute bg-surface-sunken/60"
+                  style={{
+                    left: gutter,
+                    width: x(elapsedEnd) - gutter,
+                    top: LANES.wind.top,
+                    height: LANES_BOTTOM - LANES.wind.top,
+                  }}
+                />
+              )}
+              {basisRuns.flatMap((run) =>
+                [LANES.wind.top, LANES.weather.top].map((top) => (
+                  <div
+                    key={`${run.basis}-${run.start}-${top}`}
+                    className={cn(
+                      "absolute border-t-2",
+                      run.basis === "observed" ? "border-solid border-ink-secondary" : "border-dashed border-ink-muted",
+                    )}
+                    style={{ left: x(run.start) + 1, width: x(run.end) - x(run.start) - 2, top: top - 1 }}
+                  />
+                )),
+              )}
+            </>
+          )}
           {pinnedHour && width > 0 && (
             <div
               className="absolute bg-accent-soft"
@@ -333,37 +373,45 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
                   {child}
                 </div>
               );
-              const significantRain = h.precipProbability >= 0.3;
+              const significantRain = h.precipProbability !== null && h.precipProbability >= 0.3;
               return (
                 <div key={h.time}>
                   {cell(
                     LANES.wind.top + 9,
-                    <>
-                      <ArrowUp
-                        className="size-3 text-wind"
-                        strokeWidth={2.25}
-                        style={{ transform: `rotate(${h.windFromDeg + 180}deg)` }}
-                      />
-                      <span className="text-[11px] text-ink-secondary">{compassPoint(h.windFromDeg)}</span>
-                    </>,
+                    h.windFromDeg === null ? (
+                      <span className="text-ink-muted">{DASH}</span>
+                    ) : (
+                      <>
+                        <ArrowUp
+                          className="size-3 text-wind"
+                          strokeWidth={2.25}
+                          style={{ transform: `rotate(${h.windFromDeg + 180}deg)` }}
+                        />
+                        <span className="text-[11px] text-ink-secondary">{compassPoint(h.windFromDeg)}</span>
+                      </>
+                    ),
                   )}
                   {cell(LANES.wind.top + 27, formatWindValue(h.windSpeedMs, props.windUnit), "font-medium text-ink")}
                   {cell(
                     LANES.wind.top + 45,
-                    h.windGustMs === null ? "—" : formatWindValue(h.windGustMs, props.windUnit),
+                    formatWindValue(h.windGustMs, props.windUnit),
                     "text-ink-muted",
                   )}
                   {cell(
                     LANES.weather.top + 9,
-                    <WeatherIcon
-                      condition={h.condition}
-                      daylight={isDaylight(day, t + HOUR_MS / 2)}
-                      className="size-4 text-ink-secondary"
-                    />,
+                    h.condition === null ? (
+                      <span className="text-ink-muted">{DASH}</span>
+                    ) : (
+                      <WeatherIcon
+                        condition={h.condition}
+                        daylight={isDaylight(day, t + HOUR_MS / 2)}
+                        className="size-4 text-ink-secondary"
+                      />
+                    ),
                   )}
                   {cell(
                     LANES.weather.top + 27,
-                    `${formatTemperatureValue(h.temperatureC, props.temperatureUnit)}°`,
+                    h.temperatureC === null ? DASH : `${formatTemperatureValue(h.temperatureC, props.temperatureUnit)}°`,
                     "text-ink",
                   )}
                   {cell(
@@ -406,7 +454,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
               height: LANES.wind.height,
             }}
           >
-            Earlier hours are not forecast
+            Earlier hours have no station reports
           </div>
         )}
         {weatherMessage && (

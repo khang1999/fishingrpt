@@ -9,10 +9,11 @@ import { SectionMessage } from "@/components/status/SectionMessage";
 import { coverageNote, isRemainingDay } from "@/lib/forecast/coverage";
 import { hourlyInRange } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
+import { hourSource } from "@/components/forecast/forecast-tooltip";
 import { representativeHour } from "@/lib/forecast/tables";
 import { compassPoint } from "@/lib/format/direction";
 import { formatLocalDateLabel, formatTime } from "@/lib/format/time";
-import { formatWind, formatWindValue } from "@/lib/format/units";
+import { DASH, formatWind, formatWindValue } from "@/lib/format/units";
 import { usableData } from "@/lib/hooks/dataset-state";
 import { useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
@@ -27,7 +28,8 @@ const WindForecastChart = dynamic(() => import("./WindForecastChart"), {
   loading: () => <div aria-hidden style={{ height: WIND_CHART_HEIGHT }} />,
 });
 
-function Arrow({ fromDeg, className }: { fromDeg: number; className?: string }) {
+function Arrow({ fromDeg, className }: { fromDeg: number | null; className?: string }) {
+  if (fromDeg === null) return <span aria-hidden className="text-ink-muted">{DASH}</span>;
   return (
     <ArrowUp
       aria-hidden
@@ -47,6 +49,7 @@ export function WindSection() {
 
   const hours = weather && range ? hourlyInRange(weather.hourly, range) : [];
   const viewRef = useMeaningfulView(Boolean(weather && range), "wind_forecast_viewed", "wind");
+  const mixed = hours.some((h) => h.basis === "observed");
   const focus = representativeHour(hours, isToday ? now : null);
   const daily = weather ? week.map((d) => weather.daily.find((w) => w.date === d) ?? null) : [];
 
@@ -66,19 +69,21 @@ export function WindSection() {
         <div className="space-y-5">
           <div className="flex flex-col gap-5 md:flex-row">
             <div className="flex shrink-0 items-center gap-4 md:w-[260px] md:flex-col md:items-start">
-              {focus && <WindCompass fromDeg={focus.windFromDeg} />}
+              {focus && focus.windFromDeg !== null && <WindCompass fromDeg={focus.windFromDeg} />}
               {focus && (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px] tabular-nums">
                   <dt className="col-span-2 text-xs text-ink-muted">
-                    {isToday ? "Now" : `Peak hour, ${formatTime(focus.time, timeZone, timeFormat)}`} · forecast
+                    {isToday ? "Now" : `Peak hour, ${formatTime(focus.time, timeZone, timeFormat)}`} · {hourSource(focus, timeZone, timeFormat)}
                   </dt>
                   <dt className="text-ink-secondary">Sustained</dt>
                   <dd className="font-semibold text-ink">{formatWind(focus.windSpeedMs, unit)}</dd>
                   <dt className="text-ink-secondary">Gusts</dt>
-                  <dd className="text-ink">{focus.windGustMs === null ? "—" : formatWind(focus.windGustMs, unit)}</dd>
+                  <dd className="text-ink">{formatWind(focus.windGustMs, unit)}</dd>
                   <dt className="text-ink-secondary">From</dt>
                   <dd className="text-ink">
-                    {compassPoint(focus.windFromDeg)} ({Math.round(focus.windFromDeg)}°)
+                    {focus.windFromDeg === null
+                      ? DASH
+                      : `${compassPoint(focus.windFromDeg)} (${Math.round(focus.windFromDeg)}°)`}
                   </dd>
                 </dl>
               )}
@@ -93,6 +98,7 @@ export function WindSection() {
                   <span aria-hidden className="inline-block w-4 border-t-[1.5px] border-dashed border-wind" />
                   Gusts
                 </span>
+                {mixed && <span className="text-ink-muted">Solid lines are measured, dashed are forecast</span>}
               </div>
               <WindForecastChart
                 hours={hours}
@@ -114,7 +120,7 @@ export function WindSection() {
                         style={{ left: `${((Date.parse(h.time) - range.start) / (range.end - range.start)) * 100}%` }}
                       >
                         <Arrow fromDeg={h.windFromDeg} />
-                        {compassPoint(h.windFromDeg)}
+                        {h.windFromDeg === null ? "" : compassPoint(h.windFromDeg)}
                       </span>
                     ))}
                 </div>
@@ -154,7 +160,7 @@ export function WindSection() {
                               </span>
                             </span>
                             <span className="block text-xs text-ink-secondary">
-                              {compassPoint(day.prevailingWindFromDeg)}
+                              {day.prevailingWindFromDeg === null ? DASH : compassPoint(day.prevailingWindFromDeg)}
                             </span>
                           </>
                         ) : (
@@ -167,7 +173,9 @@ export function WindSection() {
               </ul>
             </ScrollRegion>
             <p className="mt-1 text-xs text-ink-muted">
-              Daily maximum sustained wind and gusts (G), with the prevailing direction it comes from. Today covers only the hours still ahead.
+              Daily maximum sustained wind and gusts (G), with the prevailing direction it comes from. {mixed
+                ? "Today combines the hours measured so far with the forecast for the rest."
+                : "Today covers only the hours still ahead."}
             </p>
           </div>
         </div>
