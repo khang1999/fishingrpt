@@ -14,39 +14,24 @@ export interface FishBox {
   h: number;
 }
 
-/** Slots at least this wide hold fish side by side; narrower slots stack them. */
-export const WIDE_SLOT = 30;
-const GAP = 3;
-const STACK_GAP = 1.5;
-
-/** Fish in each row of a wide slot: a pair, then the rest centered beneath. */
-const ROWS: Record<number, number[]> = { 1: [1], 2: [2], 3: [2, 1], 4: [2, 2] };
+/** Narrowest fish drawn in a row. A segment too narrow for this many fish shows none rather than crowding them. */
+export const MIN_ROW_FISH_WIDTH = 8;
+const ROW_FISH_MAX_WIDTH = 18;
+const ROW_GAP = 2.5;
+const ROW_PAD = 4;
 
 /**
- * Where to draw `count` fish (1 to 4) inside one hour's slot, as boxes relative to the slot's top-left
- * corner. A wide slot gets a small cluster: one fish centered, a pair, a pair over a single, or two pairs.
- * A narrow slot, such as a phone's hour, gets a short column. The group is centered in the lane.
+ * Where to draw `count` fish (1 to 4) in one row inside a segment of the fishing-windows lane, as boxes
+ * relative to the segment's top-left corner. They never wrap and never leave the segment: the fish shrink
+ * to fit, and below a minimum size the row is left out (an empty list) so the highlighted interval stands
+ * alone and the rating is read from the readout instead.
  */
-export function fishCluster(count: number, slotWidth: number, laneHeight: number): FishBox[] {
+export function fishRow(count: number, segmentWidth: number, laneHeight: number): FishBox[] {
   const n = Math.max(0, Math.min(4, Math.round(count)));
   if (n === 0) return [];
-
-  if (slotWidth < WIDE_SLOT) {
-    const w = Math.min(14, Math.max(4, slotWidth - 2));
-    const h = w / FISH_ASPECT;
-    const total = n * h + (n - 1) * STACK_GAP;
-    const top = (laneHeight - total) / 2;
-    return Array.from({ length: n }, (_, i) => ({ x: (slotWidth - w) / 2, y: top + i * (h + STACK_GAP), w, h }));
-  }
-
-  const rows = ROWS[n];
-  const w = Math.min(20, (slotWidth - 4 - GAP) / 2);
+  const w = Math.min(ROW_FISH_MAX_WIDTH, (segmentWidth - 2 * ROW_PAD - (n - 1) * ROW_GAP) / n, (laneHeight - 8) * FISH_ASPECT);
+  if (!(w >= MIN_ROW_FISH_WIDTH)) return [];
   const h = w / FISH_ASPECT;
-  const total = rows.length * h + (rows.length - 1) * GAP;
-  const top = (laneHeight - total) / 2;
-  return rows.flatMap((inRow, r) => {
-    const rowWidth = inRow * w + (inRow - 1) * GAP;
-    const left = (slotWidth - rowWidth) / 2;
-    return Array.from({ length: inRow }, (_, i) => ({ x: left + i * (w + GAP), y: top + r * (h + GAP), w, h }));
-  });
+  const left = (segmentWidth - (n * w + (n - 1) * ROW_GAP)) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: left + i * (w + ROW_GAP), y: (laneHeight - h) / 2, w, h }));
 }

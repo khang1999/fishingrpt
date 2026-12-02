@@ -10,6 +10,7 @@ import { locationProperties } from "@/lib/analytics/properties";
 import { shouldEmit, track } from "@/lib/analytics/track";
 import { ACTIVITY_LABELS, ACTIVITY_LEVELS } from "@/lib/activity/engine";
 import { hourlyInRange } from "@/lib/forecast/day";
+import { useActivityModel } from "@/lib/activity/useActivityModel";
 import { usableData } from "@/lib/hooks/dataset-state";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { formatLocalDateLabel } from "@/lib/format/time";
@@ -22,7 +23,7 @@ import { TidalWindowControl } from "./TidalWindowControl";
 function ChartSkeleton() {
   return (
     <div>
-      <div aria-hidden className="h-[446px] rounded-sm bg-surface-sunken/60 sm:h-[506px]" />
+      <div aria-hidden className="h-[452px] rounded-sm bg-surface-sunken/60 sm:h-[515px]" />
       <div style={{ height: READOUT_HEIGHT }} />
     </div>
   );
@@ -47,10 +48,12 @@ function Legend({
   showWindows,
   showNight,
   hasObserved,
+  hasUnavailable,
   onToggleWindows,
   onToggleNight,
 }: {
   hasObserved: boolean;
+  hasUnavailable: boolean;
   showWindows: boolean;
   showNight: boolean;
   onToggleWindows: () => void;
@@ -93,14 +96,32 @@ function Legend({
         <Swatch className="h-1.5 bg-solunar-minor" />
         Minor period
       </li>
-      <li className="flex items-center gap-1.5">
-        <span aria-hidden className="flex gap-0.5 rounded-[2px] bg-accent/15 px-1 py-0.5">
+      <li className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="text-ink">Fishing windows:</span>
+        <span
+          aria-hidden
+          className="flex gap-0.5 rounded-[2px] px-1 py-0.5"
+          style={{ background: "color-mix(in srgb, var(--accent) 13%, transparent)" }}
+        >
           <FishIcon active className="h-[7px] w-3.5" />
           <FishIcon active className="h-[7px] w-3.5" />
           <FishIcon active className="h-[7px] w-3.5" />
         </span>
-        <span title={ACTIVITY_LEVELS.map((l) => `${l}/4 ${ACTIVITY_LABELS[l]}`).join(", ")}>
-          Fishing activity: 1 to 4 fish an hour, shaded when High or Peak
+        <span title={ACTIVITY_LEVELS.map((l) => `${l}/4 ${ACTIVITY_LABELS[l]}`).join(", ")}>High</span>
+        <span
+          aria-hidden
+          className="flex gap-0.5 rounded-[2px] px-1 py-0.5"
+          style={{ background: "color-mix(in srgb, var(--accent) 30%, transparent)" }}
+        >
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+        </span>
+        <span>Peak</span>
+        <span>
+          Unshaded hours are Low or Moderate activity, not missing data.
+          {hasUnavailable && " A dashed outline means activity could not be rated."}
         </span>
       </li>
       <li>
@@ -112,10 +133,8 @@ function Legend({
           className={toggleClass}
         >
           <span className="flex items-center gap-1.5">
-            <Swatch
-              style={{ background: "color-mix(in srgb, var(--ink) 9%, transparent)", outline: "1px solid var(--rule)" }}
-            />
-            <span className="label">Night and twilight</span>
+            <Swatch className="h-1.5" style={{ background: "color-mix(in srgb, var(--ink) 50%, transparent)" }} />
+            <span className="label">Night and twilight strip</span>
           </span>
         </button>
       </li>
@@ -128,8 +147,9 @@ function Legend({
         </li>
       )}
       <li className="basis-full">
-        Wind arrows point the way the wind blows; letters give the direction it comes from. Fishing activity ignores
-        weather and is not a safety rating.
+        Wind arrows point the way the wind blows; letters give the direction it comes from. Fishing activity is a
+        planning aid from tide, light and moon timing. It ignores weather, does not predict catches and is not a
+        safety rating.
       </li>
     </ul>
   );
@@ -147,6 +167,8 @@ export function IntegratedForecast({ timeZone, children }: { timeZone: string; c
   const weather = useWeather();
   const location = useLocationScope();
   const weatherData = usableData(weather);
+  const { model: activity } = useActivityModel(timeZone);
+  const hasUnavailable = !!range && !!activity && activity.spans(range).some((span) => span.level === null);
   const hasObserved = !!range && !!weatherData && hourlyInRange(weatherData.hourly, range).some((h) => h.basis === "observed");
   const [showWindows, setShowWindows] = useState(true);
   const [showNight, setShowNight] = useState(true);
@@ -203,6 +225,7 @@ export function IntegratedForecast({ timeZone, children }: { timeZone: string; c
         </div>
         <Legend
           hasObserved={hasObserved}
+          hasUnavailable={hasUnavailable}
           showWindows={showWindows}
           showNight={showNight}
           onToggleWindows={() => setShowWindows((v) => !v)}

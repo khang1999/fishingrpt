@@ -17,6 +17,8 @@ export interface Lane {
 export interface Lanes {
   tide: Lane;
   axis: Lane;
+  /** A thin strip of day, twilight and night under the time axis. */
+  daylight: Lane;
   periods: Lane;
   activity: Lane;
   wind: Lane;
@@ -28,21 +30,23 @@ export const LANES: Lanes = {
   tide: { top: 32, height: 232 },
   /** Time-axis labels sit directly below the tide chart. */
   axis: { top: 270, height: 18 },
-  periods: { top: 296, height: 28 },
-  /** Hourly fishing activity as clusters of fish, directly under the solunar periods that feed it. */
-  activity: { top: 332, height: 34 },
-  wind: { top: 378, height: 54 },
-  weather: { top: 444, height: 54 },
+  daylight: { top: 292, height: 7 },
+  periods: { top: 307, height: 28 },
+  /** Favorable fishing windows, directly under the solunar periods that feed them. */
+  activity: { top: 343, height: 32 },
+  wind: { top: 387, height: 54 },
+  weather: { top: 453, height: 54 },
 };
 
 /** A phone's tide lane is shorter so the curve and the tracks under it fit above the fold. */
 const COMPACT_LANES: Lanes = {
   tide: { top: 28, height: 188 },
   axis: { top: 222, height: 18 },
-  periods: { top: 248, height: 26 },
-  activity: { top: 282, height: 30 },
-  wind: { top: 322, height: 54 },
-  weather: { top: 384, height: 54 },
+  daylight: { top: 243, height: 6 },
+  periods: { top: 256, height: 26 },
+  activity: { top: 290, height: 28 },
+  wind: { top: 328, height: 54 },
+  weather: { top: 390, height: 54 },
 };
 
 /** Below this chart width the compact layout applies. */

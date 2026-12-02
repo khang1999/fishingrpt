@@ -9,7 +9,14 @@ import {
 } from "@/lib/activity/engine";
 import { compassPoint } from "@/lib/format/direction";
 import { WEATHER_LABELS } from "@/lib/format/labels";
-import { formatTime, formatTimeRange, type TimeFormat } from "@/lib/format/time";
+import {
+  addDays,
+  formatLocalDateLabel,
+  formatTime,
+  formatTimeRange,
+  localDateOf,
+  type TimeFormat,
+} from "@/lib/format/time";
 import {
   formatHeight,
   formatPercent,
@@ -130,7 +137,6 @@ export function tideOverviewCells(data: TideData, ctx: SummaryContext): SummaryC
  */
 export function outlookCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
   const day = model.day(ctx.range);
-  const best = bestTimesCell(model, ctx);
   const label = ctx.isToday ? "Today's fishing outlook" : "Fishing outlook";
   if (day.level === null) {
     return {
@@ -148,7 +154,7 @@ export function outlookCell(model: ActivityModel, ctx: SummaryContext): SummaryC
     value: `${ACTIVITY_LABELS[day.level]} activity`,
     detail: `${day.level}/4 for the day`,
     note: current?.available ? `Now: ${levelText(current.level)}` : null,
-    title: [`${levelText(day.level)} for the day`, best.title ?? best.detail ?? best.value].join(" · "),
+    title: `${levelText(day.level)} for the day`,
     rating: { level: day.level, missing: [] },
   };
 }
@@ -169,6 +175,68 @@ function windowReasons(model: ActivityModel, w: ActivityWindow): string | null {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** How far past the selected day the next favorable window is looked for. */
+const LOOKAHEAD_DAYS = 2;
+const DAY_MS = 86_400_000;
+
+/** The first High or Peak window still ahead or under way, with the ones after it, looking into the coming days. */
+function upcomingWindows(model: ActivityModel, ctx: SummaryContext): ActivityWindow[] {
+  const horizon = { start: ctx.range.start, end: ctx.range.end + LOOKAHEAD_DAYS * DAY_MS };
+  return model.windows(horizon).filter((w) => w.end > ctx.now);
+}
+
+function peakText(w: ActivityWindow, fmt: (s: { start: number; end: number }) => string): string {
+  if (w.peaks.length === 0) return "High activity (3/4) throughout";
+  const wholeIsPeak = w.peaks.length === 1 && w.peaks[0].start === w.start && w.peaks[0].end === w.end;
+  return wholeIsPeak ? "Peak activity (4/4) throughout" : `Peak ${w.peaks.map(fmt).join(", ")}`;
+}
+
+/**
+ * The next favorable window on today, looking into the next days when nothing is left, so the answer is never a
+ * dead end. Another day shows its date. A window that has started says when it ends. Other days: the day's best.
+ */
+export function nextWindowCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
+  if (!ctx.isToday) return bestTimesCell(model, ctx);
+  const fmt = (w: { start: number; end: number }) => formatTimeRange(w.start, w.end, ctx.timeZone, ctx.timeFormat);
+  const list = upcomingWindows(model, ctx);
+  const first = list[0];
+  if (!first) {
+    const { missing } = model.day(ctx.range);
+    return missing.length > 0
+      ? { id: "next-window", label: "Next favorable window", value: "Unavailable", detail: unavailableText(missing) }
+      : {
+          id: "next-window",
+          label: "Next favorable window",
+          value: "None soon",
+          detail: `Nothing rated High or Peak in the next ${LOOKAHEAD_DAYS + 1} days`,
+        };
+  }
+
+  const underway = first.start <= ctx.now;
+  const startDate = localDateOf(first.start, ctx.timeZone);
+  const endDate = localDateOf(first.end, ctx.timeZone);
+  const dayLabel =
+    startDate === ctx.date ? null : startDate === addDays(ctx.date, 1) ? "Tomorrow" : formatLocalDateLabel(startDate, "short");
+  const dateText = startDate === ctx.date ? null : formatLocalDateLabel(startDate, "short");
+  const sameDay = list.slice(1).filter((w) => localDateOf(w.start, ctx.timeZone) === startDate);
+  const later = sameDay.length > 0 ? `Then ${sameDay.slice(0, 2).map(fmt).join(", ")}` : null;
+
+  const value = underway
+    ? `Until ${formatTime(first.end, ctx.timeZone, ctx.timeFormat)}${endDate === ctx.date ? "" : " tomorrow"}`
+    : [dayLabel, fmt(first)].filter(Boolean).join(" ");
+  const detail = [underway ? "Under way now" : dateText && dayLabel === "Tomorrow" ? dateText : null, peakText(first, fmt)]
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    id: "next-window",
+    label: underway ? "Favorable window now" : "Next favorable window",
+    value,
+    detail,
+    note: later,
+    title: [value, detail, later, windowReasons(model, first)].filter(Boolean).join(" · "),
+  };
+}
+
 /** Exact favorable windows: primary first, with secondary windows noted. Today lists only what is still ahead. */
 export function bestTimesCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
   const day = model.day(ctx.range);
@@ -176,6 +244,12 @@ export function bestTimesCell(model: ActivityModel, ctx: SummaryContext): Summar
   const windows = day.windows.filter(upcoming);
   const fmt = (w: { start: number; end: number }) => formatTimeRange(w.start, w.end, ctx.timeZone, ctx.timeFormat);
   const base = { id: "best-times", label: "Best fishing windows" };
+
+  // Nothing left on today: say when the next window is rather than stopping at "none"
+  if (ctx.isToday && windows.length === 0 && day.missing.length === 0) {
+    const next = nextWindowCell(model, ctx);
+    if (next.value !== "None soon") return { ...next, id: base.id };
+  }
 
   if (day.windows.length === 0) {
     return day.missing.length > 0
@@ -270,4 +344,38 @@ export function weatherCells(data: WeatherData, ctx: SummaryContext): SummaryCel
       ...(day.condition ? { condition: day.condition } : {}),
     },
   ];
+}
+
+/**
+ * One cell for the weather and the wind as they are now: the temperature and sky, with the wind beneath. For
+ * another day it is the day's range and sky, with that day's peak wind. A wind the source did not report is
+ * said to be unreported, never shown as calm.
+ */
+export function conditionsNowCell(data: WeatherData, ctx: SummaryContext): SummaryCell {
+  const [wind, weather] = weatherCells(data, ctx);
+  const hour = ctx.isToday ? hourAt(data.hourly, ctx.now) : null;
+  const base = { ...weather, id: "conditions", label: ctx.isToday && hour ? "Conditions now" : "Weather and wind" };
+  if (hour) {
+    const gusts = hour.windGustMs === null ? null : `gusts ${formatWind(hour.windGustMs, ctx.windUnit)}`;
+    const source = hour.basis === "observed" ? "measured" : "forecast";
+    const note =
+      hour.windSpeedMs === null
+        ? "Wind not reported this hour"
+        : [`Wind ${windText(hour.windSpeedMs, hour.windFromDeg, ctx)}`, gusts].filter(Boolean).join(", ") + ` · ${source}`;
+    return { ...base, note };
+  }
+  return { ...base, note: wind.value === "—" ? null : `Peak wind ${wind.value}` };
+}
+
+/** The day's high and low with the sky for the day and the best chance of rain. Today only; other days lead with it. */
+export function dayRangeCell(data: WeatherData, ctx: SummaryContext): SummaryCell | null {
+  const day = data.daily.find((d) => d.date === ctx.date);
+  if (!ctx.isToday || !day) return null;
+  return {
+    id: "day-range",
+    label: "Today's high and low",
+    value: `${formatTemperature(day.highC, ctx.temperatureUnit)} / ${formatTemperature(day.lowC, ctx.temperatureUnit)}`,
+    detail: weatherDetail(day.condition, day.precipProbabilityMax, false),
+    ...(day.condition ? { condition: day.condition } : {}),
+  };
 }

@@ -3,9 +3,9 @@
 import { ArrowUp, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { FISH_PATH, fishCluster } from "@/components/activity/fish";
+import { FISH_PATH, fishRow } from "@/components/activity/fish";
 import { SectionMessage } from "@/components/status/SectionMessage";
-import { buildActivityModel, FAVORABLE_LEVEL, type ActivityLevel, type ActivityModel } from "@/lib/activity/engine";
+import { buildActivityModel, FAVORABLE_LEVEL, type ActivityModel } from "@/lib/activity/engine";
 import { levelText, unavailableText } from "@/lib/activity/describe";
 import { compassPoint } from "@/lib/format/direction";
 import { formatHourTick, formatTime } from "@/lib/format/time";
@@ -28,7 +28,6 @@ import {
   isDaylight,
   lightRegions,
   periodsInRange,
-  tideHeightAt,
   tideSeries,
   tidalWindows,
   type TimeRange,
@@ -49,11 +48,15 @@ import {
   plotWidth,
   timeToX,
 } from "./chart-layout";
-import { nightShade, readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
+import { tideAxis } from "./tide-axis";
+import { daylightFills, readChartColors, readableOn, withAlpha, type ChartColors } from "./chart-theme";
 import { conditionsAt, forecastTooltip, type TooltipInput } from "./forecast-tooltip";
 import { WeatherIcon } from "./WeatherIcon";
 
 const HOUR_MS = 3_600_000;
+
+/** The narrowest a fishing-window segment is drawn, so an interval of a few minutes still shows. */
+const MIN_SEGMENT_PX = 2;
 
 export interface IntegratedForecastChartProps {
   date: LocalDate;
@@ -252,7 +255,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
         aria-label={`${describe(props, tides, astronomy, activity)} Use the left and right arrow keys to inspect an hour.`}
         onKeyDown={onKeyDown}
         // Until the chart is measured, CSS picks the height a phone or wide screen will end up with
-        className={cn("relative cursor-crosshair rounded-sm", width === 0 && "h-[446px] sm:h-[506px]")}
+        className={cn("relative cursor-crosshair rounded-sm", width === 0 && "h-[452px] sm:h-[515px]")}
         style={width > 0 ? { height: CHART_HEIGHT } : undefined}
       >
         <div ref={containerRef} aria-hidden className="absolute inset-0" style={{ touchAction: "pan-y" }} />
@@ -348,8 +351,33 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
             </>
           )}
 
+          {/* Day, twilight and night as one thin strip, so they do not tint the lanes the tide and wind sit in */}
+          {width > 0 && props.showNight && colors && day?.sunrise && day.sunset && (
+            <div
+              className="absolute overflow-hidden rounded-[2px]"
+              style={{ left: gutter, width: plotWidth(width), top: LANES.daylight.top, height: LANES.daylight.height }}
+            >
+              <div className="absolute inset-0" style={{ background: daylightFills(colors).day }} />
+              {lightRegions(day, range).map((r) => (
+                <div
+                  key={`${r.kind}-${r.start}`}
+                  className="absolute inset-y-0"
+                  style={{
+                    left: x(r.start) - gutter,
+                    width: x(r.end) - x(r.start),
+                    // Opaque underlay so a region replaces the day fill instead of stacking on it
+                    backgroundColor: colors.surface,
+                    backgroundImage: `linear-gradient(${daylightFills(colors)[r.kind]}, ${daylightFills(colors)[r.kind]})`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {props.showNight && day?.sunrise && day.sunset && (
+            <LaneLabel gutter={gutter} top={LANES.daylight.top + LANES.daylight.height / 2} text="Daylight" muted small />
+          )}
           <LaneLabel gutter={gutter} top={LANES.periods.top + LANES.periods.height / 2} text="Periods" />
-          <LaneLabel gutter={gutter} top={LANES.activity.top + LANES.activity.height / 2} text="Activity" />
+          <LaneLabel gutter={gutter} top={LANES.activity.top + LANES.activity.height / 2} text="Fishing windows" small />
           <LaneLabel gutter={gutter} top={LANES.wind.top + 9} text="Wind" />
           <LaneLabel
             gutter={gutter}
@@ -521,15 +549,22 @@ function LaneLabel({
   top,
   text,
   muted = false,
+  small = false,
 }: {
   gutter: number;
   top: number;
   text: string;
   muted?: boolean;
+  /** A smaller face for labels that must fit a phone's narrow gutter, wrapping onto two lines if need be. */
+  small?: boolean;
 }) {
   return (
     <div
-      className={cn("absolute left-0 -translate-y-1/2", muted ? "text-ink-muted" : "font-medium text-ink-secondary")}
+      className={cn(
+        "absolute left-0 -translate-y-1/2",
+        muted ? "text-ink-muted" : "font-medium text-ink-secondary",
+        small && "text-[10.5px] leading-[1.15]",
+      )}
       style={{ top, width: gutter - 8 }}
     >
       {text}
@@ -620,6 +655,16 @@ interface OptionInput extends Omit<IntegratedForecastChartProps, "tides" | "astr
 
 type AnyOption = Record<string, unknown>;
 
+/** Height on the drawn line at `t`, interpolating between its points, in meters. Null outside it. */
+function heightOnLine(points: readonly [number, number][], t: number): number | null {
+  for (let k = 1; k < points.length; k++) {
+    const [t0, h0] = points[k - 1];
+    const [t1, h1] = points[k];
+    if (t >= t0 && t <= t1) return t1 === t0 ? h0 : h0 + ((h1 - h0) * (t - t0)) / (t1 - t0);
+  }
+  return null;
+}
+
 function buildOption(i: OptionInput): echarts.EChartsCoreOption {
   const { range, colors: c, timeZone: tz } = i;
   const LANES = lanesFor(i.width);
@@ -643,7 +688,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     interval: tickHours * HOUR_MS,
     axisLine: { show: index === 0, lineStyle: { color: c.rule } },
     axisTick: { show: false },
-    splitLine: { show: true, lineStyle: { color: c.rule, width: 1 } },
+    splitLine: { show: true, lineStyle: { color: c.rule, width: 1, opacity: 0.6 } },
     axisLabel: {
       show: index === 0,
       color: c.inkMuted,
@@ -662,7 +707,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       {
         xAxis: Math.max(w.start, range.start),
         itemStyle: {
-          color: withAlpha(c.tide, w.type === "high" ? 0.16 : 0.07),
+          color: withAlpha(c.tide, w.type === "high" ? 0.09 : 0.04),
         },
       },
       { xAxis: Math.min(w.end, range.end) },
@@ -670,15 +715,25 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
 
   let yMin = 0;
   let yMax = 1;
+  let yStep = 1;
   if (i.tides) {
-    const points = tideSeries(i.tides.curve, range);
-    const heights = points.map(([, h]) => toUnit(h));
-    const lo = Math.min(...heights);
-    const hi = Math.max(...heights);
-    const span = Math.max(hi - lo, 0.5);
-    // Room above highs and below lows for their time and height labels
-    yMin = Math.floor(lo - span * 0.42);
-    yMax = Math.ceil(hi + span * 0.42);
+    // The curve is sampled every few minutes, so the high and low markers are added as points of it. That
+    // keeps every marker exactly on the line however the event times fall between samples.
+    const eventPoints = eventsInRange(i.tides.events, range).map((e): [number, number] => [Date.parse(e.time), e.heightM]);
+    const points = [
+      ...tideSeries(i.tides.curve, range).filter(([t]) => !eventPoints.some(([et]) => et === t)),
+      ...eventPoints,
+    ].sort((a, b) => a[0] - b[0]);
+    const heights = points.filter(([t]) => t >= range.start && t <= range.end).map(([, h]) => toUnit(h));
+    const axis = tideAxis({
+      low: Math.min(...heights),
+      high: Math.max(...heights),
+      plotHeight: LANES.tide.height,
+      minSpan: i.heightUnit === "ft" ? 0.5 : 0.15,
+    });
+    yMin = axis.min;
+    yMax = axis.max;
+    yStep = axis.step;
 
     const nowLine =
       i.now !== null && i.now >= range.start && i.now < range.end
@@ -717,8 +772,35 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       markLine: nowLine,
     });
 
+    // The datum the heights are measured from, drawn once where it falls inside the range
+    if (yMin < 0 && yMax > 0) {
+      series.push({
+        id: "datum",
+        type: "line",
+        xAxisIndex: 0,
+        yAxisIndex: 0,
+        data: [],
+        silent: true,
+        z: 1,
+        markLine: {
+          silent: true,
+          symbol: "none",
+          animation: false,
+          lineStyle: { color: c.ruleStrong, width: 1, type: "solid" },
+          label: {
+            show: true,
+            formatter: i.tides.datum,
+            position: "insideEndTop",
+            color: c.inkMuted,
+            fontSize: 10,
+          },
+          data: [{ yAxis: 0 }],
+        },
+      });
+    }
+
     if (i.now !== null && i.now >= range.start && i.now < range.end) {
-      const h = tideHeightAt(i.tides.curve, i.now);
+      const h = heightOnLine(points, i.now);
       if (h !== null) {
         series.push({
           id: "tide-now",
@@ -775,7 +857,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
               },
               h: {
                 fontSize: 11,
-                color: c.inkSecondary,
+                color: c.inkMuted,
                 lineHeight: 15,
                 textBorderColor: c.surface,
                 textBorderWidth: 3,
@@ -791,7 +873,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     const trendLabels = all.slice(1).flatMap((e, k) => {
       const prev = all[k];
       const mid = (Date.parse(prev.time) + Date.parse(e.time)) / 2;
-      const h = tideHeightAt(i.tides!.curve, mid);
+      const h = heightOnLine(points, mid);
       // Labels sit to the right of the point, so skip any too close to the right edge to fit
       const f = (mid - range.start) / (range.end - range.start);
       if (f < 0 || f > 0.94 || h === null) return [];
@@ -815,6 +897,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
         position: "right",
         distance: 8,
         color: c.inkMuted,
+        opacity: 0.7,
         fontSize: 10,
       },
     });
@@ -883,11 +966,11 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     });
   }
 
-  // Hourly fishing activity: a cluster of fish per clock hour, one fish per level, on a faint tint where the
-  // hour is High or Peak. Hours that cannot be rated are outlined only.
+  // Fishing windows: only the stretches rated High or Peak are drawn, as continuous segments between the
+  // instants the rating actually changes. Low and Moderate stay blank; they are real ratings, not missing
+  // data, and the hourly readout still gives them. A stretch that cannot be rated is outlined and dashed.
   if (i.activity) {
-    const hours = i.activity.hours(range);
-    const slotWidth = plotWidth(i.width) / ((range.end - range.start) / HOUR_MS);
+    const spans = i.activity.spans(range).filter((s) => s.level === null || s.level >= FAVORABLE_LEVEL);
     series.push({
       id: "activity",
       type: "custom",
@@ -895,32 +978,50 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       yAxisIndex: 4,
       silent: true,
       z: 2,
-      data: hours.map((h) => [h.start, h.end, h.reading.available ? h.reading.level : 0]),
+      data: spans.map((s) => [s.start, s.end, s.level ?? 0]),
       renderItem: (
         params: { coordSys: { x: number; width: number } },
         api: { value: (i: number) => number; coord: (v: number[]) => number[] },
       ) => {
-        const level = api.value(2) as 0 | ActivityLevel;
+        const level = api.value(2);
         const x0 = Math.max(api.coord([api.value(0), 0])[0], params.coordSys.x);
         const x1 = Math.min(api.coord([api.value(1), 0])[0], params.coordSys.x + params.coordSys.width);
-        const w = Math.max(0, x1 - x0 - 1);
         const { top, height } = LANES.activity;
+        // True width, with a floor so a very short interval is still a visible mark
+        const w = Math.max(MIN_SEGMENT_PX, x1 - x0);
         if (level === 0) {
-          return {
-            type: "rect",
-            shape: { x: x0 + 0.5, y: top + 0.5, width: Math.max(0, w - 1), height: height - 1, r: 2 },
-            style: { fill: "none", stroke: c.ruleStrong, lineWidth: 1, lineDash: [3, 3] },
-          };
+          const children: AnyOption[] = [
+            {
+              type: "rect",
+              shape: { x: x0 + 0.5, y: top + 0.5, width: Math.max(0, w - 1), height: height - 1, r: 2 },
+              style: { fill: "none", stroke: c.ruleStrong, lineWidth: 1, lineDash: [3, 3] },
+            },
+          ];
+          if (w > 84) {
+            children.push({
+              type: "text",
+              style: {
+                text: "Unavailable",
+                x: x0 + w / 2,
+                y: top + height / 2,
+                align: "center",
+                verticalAlign: "middle",
+                fill: c.inkMuted,
+                fontSize: 11,
+              },
+            });
+          }
+          return { type: "group", children };
         }
-        const children: AnyOption[] = [];
-        if (level >= FAVORABLE_LEVEL) {
-          children.push({
+        const peak = level === 4;
+        const children: AnyOption[] = [
+          {
             type: "rect",
             shape: { x: x0, y: top, width: w, height, r: 2 },
-            style: { fill: withAlpha(c.accent, level === 4 ? 0.2 : 0.12) },
-          });
-        }
-        for (const box of fishCluster(level, slotWidth, height)) {
+            style: { fill: withAlpha(c.accent, peak ? 0.3 : 0.13) },
+          },
+        ];
+        for (const box of fishRow(level, w, height)) {
           children.push({
             type: "path",
             shape: { pathData: FISH_PATH, x: x0 + box.x, y: top + box.y, width: box.w, height: box.h },
@@ -944,34 +1045,6 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       lineStyle: { opacity: 0 },
       silent: true,
     });
-  }
-
-  // Night and twilight shade every lane, beneath everything else
-  const day = i.astronomy && i.showNight ? astronomyFor(i.astronomy.days, i.date) : null;
-  const lightAreas = lightRegions(day, range).map((r) => [
-    { xAxis: r.start, itemStyle: { color: nightShade(c, r.kind) } },
-    { xAxis: r.end },
-  ]);
-  if (lightAreas.length > 0) {
-    for (const index of [0, 1, 2, 3]) {
-      const y = index === 0 ? yMin : 0;
-      series.push({
-        id: `light-${index}`,
-        type: "line",
-        xAxisIndex: index,
-        yAxisIndex: index,
-        data: [
-          [range.start, y],
-          [range.end, y],
-        ],
-        symbol: "none",
-        showSymbol: false,
-        lineStyle: { opacity: 0 },
-        silent: true,
-        z: 0,
-        markArea: { silent: true, data: lightAreas },
-      });
-    }
   }
 
   // Invisible series on the wind and weather lanes so the shared crosshair spans them
@@ -1005,7 +1078,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
             gridIndex: 0,
             min: yMin,
             max: yMax,
-            splitNumber: 4,
+            interval: yStep,
             name: i.tides ? i.heightUnit : "",
             nameGap: 12,
             nameTextStyle: { color: c.inkMuted, fontSize: 11, align: "right" },
@@ -1015,7 +1088,7 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
               fontSize: 11,
               formatter: (v: number) => String(Math.round(v * 10) / 10).replace("-", "\u2212"),
             },
-            splitLine: { lineStyle: { color: c.rule } },
+            splitLine: { lineStyle: { color: c.rule, opacity: 0.6 } },
           }
         : { type: "value", gridIndex: index, min: 0, max: 1, show: false },
     ),

@@ -38,7 +38,7 @@
 
   /* Data semantics */
   --tide: #2b6a93;
-  --tide-fill: rgb(43 106 147 / 0.12);
+  --tide-fill: rgb(43 106 147 / 0.07);
   --solunar-major: #956518;
   --solunar-minor: #d9b767;
   --wind: #6a56a6;
@@ -70,7 +70,7 @@
   --logo-lteal: #7ab7b5;
 
   --tide: #6aa9d6;
-  --tide-fill: rgb(106 169 214 / 0.16);
+  --tide-fill: rgb(106 169 214 / 0.09);
   --solunar-major: #d9a441;
   --solunar-minor: #9c8752;
   --wind: #a493e0;

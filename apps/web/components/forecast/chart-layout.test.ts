@@ -26,7 +26,7 @@ describe("chart layout", () => {
 
   // The loading placeholders and the pre-measure chart pick these heights with CSS classes
   it("matches the heights the placeholders reserve", () => {
-    expect(COMPACT_CHART_HEIGHT).toBe(446);
-    expect(CHART_HEIGHT).toBe(506);
+    expect(COMPACT_CHART_HEIGHT).toBe(452);
+    expect(CHART_HEIGHT).toBe(515);
   });
 });

@@ -98,6 +98,11 @@ export interface ActivityWindow extends TimeSpan {
   kind: "primary" | "secondary";
 }
 
+/** A stretch with one rating. `level` is null where the rating cannot be computed. */
+export interface ActivitySpan extends TimeSpan {
+  level: ActivityLevel | null;
+}
+
 export interface DayActivity {
   /** Null when any hour of the day cannot be rated. */
   level: ActivityLevel | null;
@@ -119,6 +124,11 @@ export interface ActivityModel {
   hours(range: TimeSpan): ActivityHour[];
   /** Favorable windows (High or Peak runs) with exact boundaries, clipped to the range. */
   windows(range: TimeSpan): ActivityWindow[];
+  /**
+   * The range cut at every instant a factor changes and merged where neighbors share a rating, so each
+   * span has the exact boundaries the rating changes at. Same ratings as `at`, for drawing intervals.
+   */
+  spans(range: TimeSpan): ActivitySpan[];
   day(range: TimeSpan): DayActivity;
 }
 
@@ -262,6 +272,21 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
     }));
   }
 
+  function spans(range: TimeSpan): ActivitySpan[] {
+    const edges = boundaries(range);
+    const out: ActivitySpan[] = [];
+    for (let i = 0; i + 1 < edges.length; i++) {
+      const start = edges[i];
+      const end = edges[i + 1];
+      const reading = at(start + (end - start) / 2);
+      const level = reading.available ? reading.level : null;
+      const last = out[out.length - 1];
+      if (last && last.end === start && last.level === level) last.end = end;
+      else out.push({ start, end, level });
+    }
+    return out;
+  }
+
   function hours(range: TimeSpan): ActivityHour[] {
     const out: ActivityHour[] = [];
     for (let start = range.start; start < range.end; start += HOUR_MS) {
@@ -292,7 +317,7 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
     return { level, missing: [...missing], hours: hourly, windows: windows(range) };
   }
 
-  return { at, hours, windows, day };
+  return { at, hours, windows, spans, day };
 }
 
 /** The clock hour containing `t`, if it is inside the range. */

@@ -60,13 +60,14 @@ export function readableOn(fill: string, a: string, b: string): string {
 }
 
 /**
- * Shading for night and twilight. Darkens in both themes: ink-tinted on a light
- * surface, black on a dark one, where tinting with light ink would read as day.
+ * Fills for the thin daylight strip. Day is the lightest and night the darkest in both themes: on a light
+ * surface the strip darkens with ink, on a dark one it brightens toward the muted ink.
  */
-export function nightShade(c: ChartColors, strength: "night" | "twilight"): string {
+export function daylightFills(c: ChartColors): { day: string; twilight: string; night: string } {
   const dark = luminance(c.surface) < 0.2;
-  const alpha = strength === "night" ? (dark ? 0.3 : 0.06) : dark ? 0.15 : 0.03;
-  return withAlpha(dark ? "#000000" : c.ink, alpha);
+  return dark
+    ? { day: withAlpha(c.inkMuted, 0.6), twilight: withAlpha(c.inkMuted, 0.3), night: withAlpha(c.inkMuted, 0.08) }
+    : { day: withAlpha(c.ink, 0.06), twilight: withAlpha(c.ink, 0.16), night: withAlpha(c.ink, 0.36) };
 }
 
 /** Hex color with alpha, for translucent window and night shading. */
