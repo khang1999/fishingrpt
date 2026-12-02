@@ -28,11 +28,11 @@ export default function PrivacyPage() {
       </p>
       <h2>Analytics</h2>
       <p>
-        On fishingrpt.com, analytics stays off until you allow it. You can change that later in Settings. A browser
-        privacy signal (Global Privacy Control or Do Not Track) keeps analytics off. Local development, staging, and
-        automated tests do not send events to the production projects.
+        On fishingrpt.com, anonymous analytics is on by default. You can turn it off at any time in Settings, and a
+        browser privacy signal (Global Privacy Control or Do Not Track) keeps it off without any action from you. Local
+        development, staging, and automated tests do not send events to the production projects.
       </p>
-      <p>If you allow analytics, the site loads two services:</p>
+      <p>While analytics is on, the site uses two services:</p>
       <ul className="list-disc space-y-2 pl-5">
         <li>
           <a href="https://policies.google.com/privacy" className="text-accent underline underline-offset-2">
@@ -57,8 +57,9 @@ export default function PrivacyPage() {
         then discard or truncate under their own policies.
       </p>
       <p>
-        Analytics uses an anonymous identifier stored in this browser. Blocking the analytics scripts, declining the
-        notice, or turning Analytics off in Settings stops further events. The rest of the forecast still works.
+        Analytics uses an anonymous identifier stored in this browser, and Google Analytics sets its own first-party
+        cookies. Blocking the analytics scripts, turning Analytics off in Settings, or sending a privacy signal stops
+        further events. The rest of the forecast still works.
       </p>
       <h2>What this site does not do</h2>
       <p>

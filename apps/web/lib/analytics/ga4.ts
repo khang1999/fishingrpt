@@ -10,7 +10,7 @@ declare global {
 let installed = false;
 let blocked = false;
 
-/** Loads gtag after consent. Advertising storage and Google Signals stay off. */
+/** Loads gtag when analytics is on for this visitor. Advertising storage and Google Signals stay off. */
 export function initGa4(env: AnalyticsEnv): void {
   if (typeof window === "undefined" || installed || !env.measurementId) return;
   installed = true;

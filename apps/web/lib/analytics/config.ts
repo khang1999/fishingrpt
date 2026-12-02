@@ -75,7 +75,7 @@ export interface DeliverySignals {
 export function canDeliver(signals: DeliverySignals): boolean {
   if (signals.test || signals.automated || signals.internal || signals.browserOptOut) return false;
   if (!signals.enabled || signals.siteEnv !== "production") return false;
-  if (signals.consent !== "granted") return false;
+  if (signals.consent === "denied") return false;
   if (!isProductionHost(signals.hostname)) return false;
   return signals.hasMeasurementId || signals.hasPosthogKey;
 }
