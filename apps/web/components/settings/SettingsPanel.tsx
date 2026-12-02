@@ -149,7 +149,7 @@ function AnalyticsChoice() {
   return (
     <Segmented
       label="Analytics"
-      value={choice === "granted" ? "on" : "off"}
+      value={choice === "denied" ? "off" : "on"}
       options={[
         { value: "off", label: "Off" },
         { value: "on", label: "On" },

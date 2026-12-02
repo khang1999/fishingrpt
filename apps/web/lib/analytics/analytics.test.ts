@@ -49,18 +49,18 @@ function memoryStore(initial: Record<string, string> = {}) {
 }
 
 describe("analytics delivery", () => {
-  it("sends only for a consented visitor on the production host", () => {
+  it("sends on the production host unless the visitor turned analytics off", () => {
     expect(canDeliver(signals())).toBe(true);
+    expect(canDeliver(signals({ consent: null }))).toBe(true);
     expect(canDeliver(signals({ hostname: "www.fishingrpt.com" }))).toBe(true);
     expect(isProductionHost("localhost")).toBe(false);
   });
 
-  it("stays off for development, staging, tests, opt-out, and automation", () => {
+  it("stays off for development, staging, tests, opt-out, a Settings opt-out, and automation", () => {
     expect(canDeliver(signals({ enabled: false }))).toBe(false);
     expect(canDeliver(signals({ siteEnv: "staging" }))).toBe(false);
     expect(canDeliver(signals({ siteEnv: "development" }))).toBe(false);
     expect(canDeliver(signals({ hostname: "localhost" }))).toBe(false);
-    expect(canDeliver(signals({ consent: null }))).toBe(false);
     expect(canDeliver(signals({ consent: "denied" }))).toBe(false);
     expect(canDeliver(signals({ browserOptOut: true }))).toBe(false);
     expect(canDeliver(signals({ internal: true }))).toBe(false);

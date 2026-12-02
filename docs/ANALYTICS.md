@@ -1,6 +1,6 @@
 # Analytics
 
-Fishing Report uses Google Analytics 4 for acquisition and PostHog for product behavior. Both run in the browser after a visitor allows them. The static site does not gain a server, a new AWS service, or an account system for this.
+Fishing Report uses Google Analytics 4 for acquisition and PostHog for product behavior. Both run in the browser. They are on by default for visitors on the production site, and a visitor can turn them off in Settings. The static site does not gain a server, a new AWS service, or an account system for this.
 
 The public client tokens below are safe to ship in the production bundle. They are not personal API keys. `deploy.sh` injects them only when building the production site. Staging, local development, and Vitest do not send events.
 
@@ -36,13 +36,13 @@ All of the following have to be true:
 
 - `NEXT_PUBLIC_ANALYTICS_ENABLED=true` and `NEXT_PUBLIC_SITE_ENV=production`
 - The page hostname is `fishingrpt.com` or `www.fishingrpt.com`
-- The visitor chose Allow (stored as `fishingrpt:analytics-consent=granted`)
+- The visitor has not turned analytics off in Settings (stored as `fishingrpt:analytics-consent=denied`; no stored value means on)
 - The browser is not sending Global Privacy Control or `DNT: 1`
 - The browser is not automated (`navigator.webdriver`, or a bot-like user agent)
 - This browser is not marked internal (see below)
 - The runtime is not Vitest or `NODE_ENV=test`
 
-SDKs load only after Allow. GA4 is the async gtag snippet with `send_page_view: false`. PostHog is a dynamic import with autocapture, session replay, surveys, heatmaps, exception capture, and feature-flag polling disabled. Advertising storage and Google Signals are denied. Failures are caught; a blocked script does not affect the forecast.
+SDKs load only when delivery is allowed, and never for a visitor who turned analytics off. GA4 is the async gtag snippet with `send_page_view: false`. PostHog is a dynamic import with autocapture, session replay, surveys, heatmaps, exception capture, and feature-flag polling disabled. Advertising storage and Google Signals are denied. Failures are caught; a blocked script does not affect the forecast.
 
 Client navigations emit one `page_view` per path. The same path is not sent twice in a row, including React's development double render. Changing `?date=` does not count as a new page. Query strings are stripped from the URLs PostHog would otherwise attach.
 
@@ -50,11 +50,11 @@ Client navigations emit one `page_view` per path. The same path is not sent twic
 
 On the production site, open any page with `?analytics_internal=1` once. That stores `fishingrpt:analytics-internal=1` and removes the parameter from the address bar. Later visits from that browser are not sent.
 
-`?analytics_debug=1` stores `fishingrpt:analytics-debug=1`. Events still send (if you have allowed analytics and are not marked internal), they log to the console, and GA4 receives `debug_mode` so they appear in Admin → DebugView. Clear the key in developer tools to stop.
+`?analytics_debug=1` stores `fishingrpt:analytics-debug=1`. Events still send (if analytics is on for you and you are not marked internal), they log to the console, and GA4 receives `debug_mode` so they appear in Admin → DebugView. Clear the key in developer tools to stop.
 
 In GA4, add a data filter if you also want a belt-and-suspenders exclusion for anyone who turns debug mode on: Admin → Data filters → Internal traffic, matching the `debug_mode` / developer traffic you define. The internal flag above simply never sends, so those hits never arrive.
 
-In PostHog, internal browsers never appear. There is nothing to filter unless someone allowed analytics before marking the browser internal; in that case exclude events where the person has opted out, or ask them to turn Analytics off in Settings.
+In PostHog, internal browsers never appear. There is nothing to filter unless someone browsed with analytics on before marking the browser internal; in that case exclude their person, or ask them to turn Analytics off in Settings.
 
 ## Event registry
 
@@ -125,7 +125,7 @@ Not sent as properties: GPS coordinates, IP address, email, the raw search box t
 
 ## Privacy
 
-The notice is a bar at the bottom of fishingrpt.com. Allow stores `fishingrpt:analytics-consent=granted` and loads the SDKs. Don't allow stores `denied` and loads nothing. Settings → Analytics repeats the same choice on production. Global Privacy Control and Do Not Track force analytics off and the settings control explains why; it cannot override the browser signal.
+Analytics is on by default on fishingrpt.com, with no popup. Settings → Analytics turns it Off, which stores `fishingrpt:analytics-consent=denied` and stops the SDKs; turning it back On stores `granted`. Global Privacy Control and Do Not Track force analytics off and the settings control explains why; it cannot override the browser signal. The privacy page discloses the default and the cookies Google Analytics sets. This is the usual US opt-out model; it does not satisfy EU or UK opt-in consent rules, so revisit it if those visitors become a meaningful share.
 
 The public description is [/privacy/](https://fishingrpt.com/privacy/).
 
@@ -194,9 +194,9 @@ Unit tests in `apps/web/lib/analytics/analytics.test.ts` cover delivery gates, r
 
 After a production deploy:
 
-1. Open fishingrpt.com in a clean browser profile. The forecast renders before any choice.
-2. Choose Don't allow. In the network panel, no requests go to `google-analytics.com` or `posthog.com`. Change the day, search, and open a location. The forecast still works.
-3. In Settings, turn Analytics on. Reload. A `page_view` appears in GA4 DebugView (add `?analytics_debug=1` first if you want the debug flag) and in PostHog Activity → Live events.
+1. Open fishingrpt.com in a clean browser profile. There is no popup, and the forecast renders immediately.
+2. Open Settings and turn Analytics Off. In the network panel, after a reload, no requests go to `google-analytics.com` or `posthog.com`. Change the day, search, and open a location. The forecast still works.
+3. Turn Analytics On. Reload. A `page_view` appears in GA4 DebugView (add `?analytics_debug=1` first if you want the debug flag) and in PostHog Activity → Live events.
 4. Open a location. `location_viewed` arrives once. Change the date. One `forecast_date_changed` arrives, and the path does not produce a second `page_view`.
 5. Type a location and pause. One `location_search_started` and one completed or no-results event arrive, with a count and no query text.
 6. Pin an hour on the tide chart. One `tide_chart_interacted`. Moving the pointer along the curve does not add events.
@@ -209,11 +209,11 @@ GA4 standard properties are free at Fishing Report's scale, including well past 
 
 PostHog's free allowance is the one to watch. This integration does not enable session replay, surveys, feature flags, or autocapture, which are the expensive switches. A rough ceiling: if 100,000 people each produce about 10 product events in a month, that is about 1 million PostHog events. Past the project's free quota, PostHog bills for additional events. Check Project settings → Billing before traffic gets there. No paid product is turned on by the code.
 
-The gtag script and `posthog-js` load only after Allow, and PostHog is a separate async chunk. Neither runs during server rendering (the site is a static export) and neither sits on the forecast request path. Visitors who decline, or who block the scripts, download neither SDK.
+The gtag script and `posthog-js` load only while analytics is on, and PostHog is a separate async chunk. Neither runs during server rendering (the site is a static export) and neither sits on the forecast request path. Visitors who turn analytics off, send a privacy signal, or block the scripts download neither SDK.
 
 ## Known limits
 
-- Visitors who decline are invisible. Acquisition and retention describe people who allowed analytics, not every visit.
+- Visitors who turn analytics off, send Global Privacy Control or Do Not Track, or run a blocker are invisible. Ad blockers hide a noticeable share of browsers, so the counts are a floor.
 - Unsuccessful searches are counts only. The words people typed are intentionally discarded, so the dashboard cannot list the missing place names.
 - There is no fishing dial, forecast image download, or embed widget, so those three events are never sent.
 - `appinstalled` does not fire on every browser. iOS Safari in particular will not report `pwa_installed`.
