@@ -132,10 +132,10 @@ export interface ActivityModel {
    */
   spans(range: TimeSpan): ActivitySpan[];
   /**
-   * The strongest `limit` windows of the range as High and Peak spans, in time order, for the timeline lane.
+   * The strongest `limit` windows of the range, in time order, for the timeline lane.
    * Presentation only: ratings and the window list are unchanged, and a day with fewer windows shows fewer.
    */
-  highlights(range: TimeSpan, limit?: number): ActivitySpan[];
+  highlights(range: TimeSpan, limit?: number): ActivityWindow[];
   day(range: TimeSpan): DayActivity;
 }
 
@@ -294,7 +294,7 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
     return out;
   }
 
-  function highlights(range: TimeSpan, limit = HIGHLIGHT_LIMIT): ActivitySpan[] {
+  function highlights(range: TimeSpan, limit = HIGHLIGHT_LIMIT): ActivityWindow[] {
     const strength = (w: ActivityWindow) => [
       w.level,
       w.peaks.reduce((total, p) => total + (p.end - p.start), 0),
@@ -304,10 +304,7 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
       const [x, y] = [strength(a), strength(b)];
       return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || a.start - b.start;
     });
-    return ranked
-      .slice(0, limit)
-      .sort((a, b) => a.start - b.start)
-      .flatMap((w) => spans(w).filter((s) => s.level !== null && s.level >= FAVORABLE_LEVEL));
+    return ranked.slice(0, limit).sort((a, b) => a.start - b.start);
   }
 
   function hours(range: TimeSpan): ActivityHour[] {

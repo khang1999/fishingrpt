@@ -971,10 +971,8 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
   // blank, including real High ratings the readout still gives. A stretch that cannot be rated is outlined and
   // dashed, so a blank lane is never mistaken for missing data.
   if (i.activity) {
-    const spans = [
-      ...i.activity.highlights(range),
-      ...i.activity.spans(range).filter((s) => s.level === null),
-    ].sort((a, b) => a.start - b.start);
+    const windows = i.activity.highlights(range);
+    const unavailable = i.activity.spans(range).filter((s) => s.level === null);
     series.push({
       id: "activity",
       type: "custom",
@@ -982,7 +980,11 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       yAxisIndex: 4,
       silent: true,
       z: 2,
-      data: spans.map((s) => [s.start, s.end, s.level ?? 0]),
+      // [start, end, level (0 = cannot be rated), index of the window for its Peak stretches]
+      data: [
+        ...windows.map((w, index) => [w.start, w.end, w.level, index]),
+        ...unavailable.map((s) => [s.start, s.end, 0, -1]),
+      ],
       renderItem: (
         params: { coordSys: { x: number; width: number } },
         api: { value: (i: number) => number; coord: (v: number[]) => number[] },
@@ -1017,14 +1019,24 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           }
           return { type: "group", children };
         }
-        const peak = level === 4;
+        const clip = (t: number) =>
+          Math.min(Math.max(api.coord([t, 0])[0], params.coordSys.x), params.coordSys.x + params.coordSys.width);
+        // The window in a light fill, its Peak stretches in a stronger one, one row of fish for its strength
         const children: AnyOption[] = [
           {
             type: "rect",
             shape: { x: x0, y: top, width: w, height, r: 2 },
-            style: { fill: withAlpha(c.accent, peak ? 0.34 : 0.18) },
+            style: { fill: withAlpha(c.accent, 0.16) },
           },
         ];
+        for (const peak of windows[api.value(3)]?.peaks ?? []) {
+          const p0 = clip(peak.start);
+          children.push({
+            type: "rect",
+            shape: { x: p0, y: top, width: Math.max(MIN_SEGMENT_PX, clip(peak.end) - p0), height, r: 2 },
+            style: { fill: withAlpha(c.accent, 0.34) },
+          });
+        }
         for (const box of fishRow(level, w, height)) {
           children.push({
             type: "path",

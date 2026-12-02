@@ -17,7 +17,7 @@ export interface FishBox {
 /** Narrowest fish drawn in a row. A segment too narrow for this many fish shows none rather than crowding them. */
 export const MIN_ROW_FISH_WIDTH = 8;
 const ROW_FISH_MAX_WIDTH = 18;
-const ROW_GAP = 2.5;
+const ROW_GAP = 4;
 const ROW_PAD = 4;
 
 /**
