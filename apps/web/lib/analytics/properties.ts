@@ -51,10 +51,17 @@ export function sanitizeProperties(input: Record<string, unknown>): Record<strin
   return out;
 }
 
-/** Removes sensitive keys and keeps PostHog's nested bookkeeping objects. */
+/** PostHog's own project token. Ingestion rejects any event that lacks it. */
+const POSTHOG_PASSTHROUGH_KEYS = new Set(["token"]);
+
+/** Removes sensitive keys and keeps PostHog's nested bookkeeping objects and project token. */
 export function cleanEventProperties(properties: Record<string, unknown>): Record<string, unknown> {
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties)) {
+    if (POSTHOG_PASSTHROUGH_KEYS.has(key)) {
+      clean[key] = value;
+      continue;
+    }
     if (BLOCKED_KEYS.has(key.trim().toLowerCase())) continue;
     if (value !== null && typeof value === "object") {
       clean[key] = value;

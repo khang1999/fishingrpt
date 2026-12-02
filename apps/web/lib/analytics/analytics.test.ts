@@ -147,6 +147,12 @@ describe("analytics properties", () => {
     });
   });
 
+  it("keeps PostHog's project token, which ingestion requires, while still dropping other secrets", () => {
+    expect(
+      cleanEventProperties({ token: "phc_public", password: "x", authorization: "Bearer y", location_id: "rudee-inlet" }),
+    ).toEqual({ token: "phc_public", location_id: "rudee-inlet" });
+  });
+
   it("uses the public location id and not the location's coordinates", () => {
     const spot = getSpot("rudee-inlet");
     expect(spot).toBeTruthy();
