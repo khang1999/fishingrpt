@@ -416,6 +416,8 @@ class DatasetService:
             | None
         ) = None
         for candidate in candidates:
+            if best is not None and candidate.distance_km > CLOSE_KM:
+                break  # nearest first: nothing farther can replace the station already in hand
             try:
                 result = await self.source_cache.get(
                     NWSObservationsCacheKey(candidate.id),
@@ -428,6 +430,8 @@ class DatasetService:
             if not is_adequate(result.data, now):
                 continue
             hours = observed_hours(result.data, candidate.id, day_start, elapsed_end)
+            # A station that is not a close match is used only when no nearer one was usable,
+            # never merely because it reported more hours
             if best is None or len(hours) > len(best[2]):
                 best = (candidate, result, hours)
             if wanted - len(best[2]) <= 1:

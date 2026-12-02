@@ -108,15 +108,23 @@ def _richness(report: dict[str, Any]) -> int:
     return sum(report.get(k) is not None for k in keys)
 
 
+def _first(reports: list[dict[str, Any]], key: str) -> dict[str, Any] | None:
+    """The report that has `key`, nearest the middle of the hour (they arrive sorted that way)."""
+    return next((r for r in reports if r.get(key) is not None), None)
+
+
 def observed_hours(
     reports: list[dict[str, Any]], station_id: str, start: datetime, end: datetime
 ) -> dict[datetime, HourlyWeather]:
     """One observed hour per clock hour from `start` up to `end` in which the station reported.
 
     Stations report anywhere from every 5 minutes to once an hour, and sometimes skip. Within an
-    hour the report with the most values wins, the one nearest the middle of the hour on a tie;
-    its time is kept on the hour. The hour's peak gust is the highest gust any report in it gave,
-    and none if none did. Hours with no usable report are absent, not filled.
+    hour the report with the most values is the hour's report, the one nearest the middle of the
+    hour on a tie; its time is kept. A value that report lacks is taken from the nearest other
+    report in the same hour that has it (wind speed and direction together), so a five-minute
+    station's missing wind does not blank the hour. The hour's peak gust is the highest gust any
+    report in it gave. Nothing is carried in from another hour, and hours with no usable report
+    are absent, not filled.
     """
     buckets: dict[datetime, list[dict[str, Any]]] = defaultdict(list)
     for r in reports:
@@ -127,22 +135,31 @@ def observed_hours(
     hours: dict[datetime, HourlyWeather] = {}
     for hour, rs in buckets.items():
         mid = hour + HOUR / 2
-        best = max(rs, key=lambda r: (_richness(r), -abs((_time(r) - mid).total_seconds())))
+        rs.sort(key=lambda r: abs((_time(r) - mid).total_seconds()))
+        best = max(rs, key=_richness)  # the first of equals: the one nearest the middle
         gusts = [r["windGustMs"] for r in rs if r.get("windGustMs") is not None]
+
+        def value(key: str, best: dict[str, Any] = best, rs: list[dict[str, Any]] = rs) -> Any:
+            if best.get(key) is not None:
+                return best[key]
+            other = _first(rs, key)
+            return None if other is None else other[key]
+
+        wind = best if best.get("windSpeedMs") is not None else _first(rs, "windSpeedMs")
         hours[hour] = HourlyWeather(
             time=hour,
             basis="observed",
             observation=HourObservation(station_id=station_id, reported_at=_time(best)),
-            condition=best.get("condition"),
-            temperature_c=best.get("temperatureC"),
+            condition=value("condition"),
+            temperature_c=value("temperatureC"),
             feels_like_c=None,
             precip_probability=None,
-            cloud_cover=best.get("cloudCover"),
-            humidity=best.get("humidity"),
-            pressure_hpa=best.get("pressureHpa"),
-            wind_speed_ms=best.get("windSpeedMs"),
+            cloud_cover=value("cloudCover"),
+            humidity=value("humidity"),
+            pressure_hpa=value("pressureHpa"),
+            wind_speed_ms=wind["windSpeedMs"] if wind else None,
             wind_gust_ms=max(gusts) if gusts else None,
-            wind_from_deg=best.get("windFromDeg"),
+            wind_from_deg=wind.get("windFromDeg") if wind else best.get("windFromDeg"),
         )
     return hours
 

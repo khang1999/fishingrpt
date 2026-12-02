@@ -247,6 +247,46 @@ def test_the_fuller_report_in_an_hour_wins_and_keeps_its_own_time() -> None:
     assert hour.observation.reported_at == utc(2026, 11, 30, 9, 53)
 
 
+def test_a_value_the_chosen_report_lacks_comes_from_another_in_the_same_hour() -> None:
+    # The fuller report has no wind (as half of a five-minute station's reports do); its neighbour has
+    full = {**reports_template(), "time": utc(2026, 11, 30, 9, 30).isoformat(), "windSpeedMs": None}
+    full["windFromDeg"] = None
+    windy = {
+        **reports_template(),
+        "time": utc(2026, 11, 30, 9, 40).isoformat(),
+        "windSpeedMs": 6.0,
+        "windFromDeg": 250,
+        "temperatureC": None,
+        "condition": None,
+    }
+    elsewhere = {
+        **reports_template(),
+        "time": utc(2026, 11, 30, 10, 5).isoformat(),
+        "windSpeedMs": 9.0,
+    }
+    hour = observed_hours([full, windy, elsewhere], "KORF", START, END)[utc(2026, 11, 30, 9)]
+    assert (hour.wind_speed_ms, hour.wind_from_deg) == (6.0, 250)  # speed and direction together
+    assert hour.temperature_c == 8.0 and hour.condition == "overcast"
+    assert hour.observation is not None
+    assert hour.observation.reported_at == utc(2026, 11, 30, 9, 30)  # the fuller report's time
+
+
+def test_a_calm_wind_has_no_direction() -> None:
+    reports = normalize_observations(
+        {
+            "features": [
+                feature(
+                    "2026-11-30T15:53:00+00:00",
+                    temperature=q(10, DEGC),
+                    windSpeed=q(0, KMH),
+                    windDirection=q(0, "wmoUnit:degree_(angle)"),
+                )
+            ]
+        }
+    )
+    assert reports[0]["windSpeedMs"] == 0 and reports[0]["windFromDeg"] is None
+
+
 def test_a_report_missing_a_value_leaves_it_null() -> None:
     report = {**reports_template(), "windGustMs": None, "condition": None, "windFromDeg": None}
     hour = observed_hours([report], "KORF", START, END)[utc(2026, 11, 30, 9)]
@@ -616,6 +656,23 @@ async def test_the_station_with_the_most_measured_hours_wins(
     observed = [h for h in result.data.hourly if h.basis == "observed"]
     assert len(observed) == 16
     assert {h.observation.station_id for h in observed if h.observation} == {"KNTU"}
+
+
+async def test_a_distant_station_does_not_replace_a_near_one_for_more_hours(
+    setup: tuple[DatasetService, FakeNws, Clock],
+) -> None:
+    service, nws, _ = setup
+    lat, lon = spot().coordinates.lat, spot().coordinates.lon
+    nws.station_list = [
+        {"id": "KORF", "name": "near", "lat": lat + 0.02, "lon": lon, "elevationM": 3.0},
+        {"id": "KNTU", "name": "far", "lat": lat + 0.3, "lon": lon, "elevationM": 3.0},  # ~33 km
+    ]
+    nws.reports["KORF"] = hourly_reports(utc(2026, 11, 30, 3), 18)[::2]
+    result = await weather(service)
+    assert result.data.observations.source is not None
+    assert result.data.observations.source.station_id == "KORF"
+    assert result.data.observations.source.confidence == "high"
+    assert nws.observation_calls == ["KORF"]  # the distant station was not even asked
 
 
 async def test_a_nearer_station_keeps_the_place_on_a_tie(
