@@ -215,3 +215,17 @@ describe("analytics consent", () => {
     expect(next).toBe("/about/");
   });
 });
+
+describe("build-time configuration", () => {
+  it("reads the production variables when no object is passed, as the browser bundle does", async () => {
+    const { readAnalyticsEnv: read } = await import("./config");
+    const before = { ...process.env };
+    process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = "true";
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-TESTID1234";
+    try {
+      expect(read()).toMatchObject({ enabled: true, measurementId: "G-TESTID1234" });
+    } finally {
+      process.env = before;
+    }
+  });
+});

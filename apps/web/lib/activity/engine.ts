@@ -54,6 +54,8 @@ export const MIN_WINDOW_MS = 30 * MINUTE_MS;
 export const SUSTAINED_HOURS = 2;
 /** The lowest level that counts as a favorable window. */
 export const FAVORABLE_LEVEL: ActivityLevel = 3;
+/** How many windows the day's timeline lane highlights: a couple, the strongest. */
+export const HIGHLIGHT_LIMIT = 2;
 
 /** Inputs a rating can be missing. Weather is not one of them. */
 export type MissingInput = "tides" | "sunlight" | "solunar";
@@ -98,6 +100,11 @@ export interface ActivityWindow extends TimeSpan {
   kind: "primary" | "secondary";
 }
 
+/** A stretch with one rating. `level` is null where the rating cannot be computed. */
+export interface ActivitySpan extends TimeSpan {
+  level: ActivityLevel | null;
+}
+
 export interface DayActivity {
   /** Null when any hour of the day cannot be rated. */
   level: ActivityLevel | null;
@@ -119,6 +126,16 @@ export interface ActivityModel {
   hours(range: TimeSpan): ActivityHour[];
   /** Favorable windows (High or Peak runs) with exact boundaries, clipped to the range. */
   windows(range: TimeSpan): ActivityWindow[];
+  /**
+   * The range cut at every instant a factor changes and merged where neighbors share a rating, so each
+   * span has the exact boundaries the rating changes at. Same ratings as `at`, for drawing intervals.
+   */
+  spans(range: TimeSpan): ActivitySpan[];
+  /**
+   * The strongest `limit` windows of the range, in time order, for the timeline lane.
+   * Presentation only: ratings and the window list are unchanged, and a day with fewer windows shows fewer.
+   */
+  highlights(range: TimeSpan, limit?: number): ActivityWindow[];
   day(range: TimeSpan): DayActivity;
 }
 
@@ -262,6 +279,34 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
     }));
   }
 
+  function spans(range: TimeSpan): ActivitySpan[] {
+    const edges = boundaries(range);
+    const out: ActivitySpan[] = [];
+    for (let i = 0; i + 1 < edges.length; i++) {
+      const start = edges[i];
+      const end = edges[i + 1];
+      const reading = at(start + (end - start) / 2);
+      const level = reading.available ? reading.level : null;
+      const last = out[out.length - 1];
+      if (last && last.end === start && last.level === level) last.end = end;
+      else out.push({ start, end, level });
+    }
+    return out;
+  }
+
+  function highlights(range: TimeSpan, limit = HIGHLIGHT_LIMIT): ActivityWindow[] {
+    const strength = (w: ActivityWindow) => [
+      w.level,
+      w.peaks.reduce((total, p) => total + (p.end - p.start), 0),
+      w.end - w.start,
+    ];
+    const ranked = [...windows(range)].sort((a, b) => {
+      const [x, y] = [strength(a), strength(b)];
+      return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || a.start - b.start;
+    });
+    return ranked.slice(0, limit).sort((a, b) => a.start - b.start);
+  }
+
   function hours(range: TimeSpan): ActivityHour[] {
     const out: ActivityHour[] = [];
     for (let start = range.start; start < range.end; start += HOUR_MS) {
@@ -292,7 +337,7 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
     return { level, missing: [...missing], hours: hourly, windows: windows(range) };
   }
 
-  return { at, hours, windows, day };
+  return { at, hours, windows, spans, highlights, day };
 }
 
 /** The clock hour containing `t`, if it is inside the range. */

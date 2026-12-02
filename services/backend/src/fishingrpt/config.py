@@ -51,6 +51,16 @@ class Settings(BaseSettings):
     ttl_water: int = 1800
     # Which NWS grid covers a place; a fact about geography, not a forecast
     ttl_nws_point: int = 30 * 86400
+    # Which observation stations are near a forecast grid point; likewise geography
+    ttl_nws_stations: int = 30 * 86400
+    # A station's recent reports. Shared by every place that uses the station, so this sets the
+    # request rate to the National Weather Service: at most one per station per interval.
+    ttl_observations: int = 900
+    # Longest the station lookup and report fetch may take in all (seconds). A slow or unreachable
+    # station costs the forecast its elapsed hours, never the forecast itself.
+    observation_budget: float = 8.0
+    # How far back each station fetch reaches (hours): past local midnight for any US time zone
+    observation_lookback_hours: int = 30
 
 
 @lru_cache

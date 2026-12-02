@@ -309,6 +309,73 @@ describe("daily rating", () => {
   });
 });
 
+describe("highlights", () => {
+  it("keeps the strongest windows, in time order, exactly as the model lists them", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    const windows = model.windows(range);
+    expect(windows.length).toBeGreaterThanOrEqual(2);
+    const out = model.highlights(range, 1);
+    expect(out).toEqual([windows.find((w) => w.peaks.length > 0)]);
+    const all = model.highlights(range, 10);
+    expect(all).toEqual(windows);
+  });
+
+  it("never returns more than a couple of windows, and fewer when the day has fewer", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    expect(model.highlights(range).length).toBeLessThanOrEqual(2);
+    expect(model.highlights({ start: range.start, end: range.start + 3_600_000 })).toEqual([]);
+  });
+
+  it("does not change what the model rates", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    const before = JSON.stringify(model.windows(range));
+    model.highlights(range);
+    expect(JSON.stringify(model.windows(range))).toBe(before);
+  });
+});
+
+describe("rating spans", () => {
+  it("cuts the day at the exact instants the rating changes, not at whole hours", () => {
+    const { model, at, range } = scenario({ periods: [[5, 6, "major"]] });
+    const spans = model.spans(range);
+    // Dawn 4:30 to 6:30 with a tide moving 4 to 8: High 4:30 to 5, Peak 5 to 6, High 6 to 6:30
+    const favorable = spans.filter((s) => s.level !== null && s.level >= 3);
+    expect(favorable.slice(0, 3)).toEqual([
+      { start: at(4.5), end: at(5), level: 3 },
+      { start: at(5), end: at(6), level: 4 },
+      { start: at(6), end: at(6.5), level: 3 },
+    ]);
+  });
+
+  it("covers the range without gaps or overlaps and agrees with the rating at every instant", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    const spans = model.spans(range);
+    expect(spans[0].start).toBe(range.start);
+    expect(spans[spans.length - 1].end).toBe(range.end);
+    spans.slice(1).forEach((s, i) => expect(s.start).toBe(spans[i].end));
+    for (const s of spans) {
+      const reading = model.at(s.start + (s.end - s.start) / 2);
+      expect(s.level).toBe(reading.available ? reading.level : null);
+    }
+  });
+
+  it("merges neighbors with the same rating", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    const spans = model.spans(range);
+    spans.slice(1).forEach((s, i) => expect(s.level).not.toBe(spans[i].level));
+  });
+
+  it("marks where the rating cannot be computed with a null level", () => {
+    const { model, range } = scenario({ tides: null });
+    expect(model.spans(range).every((s) => s.level === null)).toBe(true);
+  });
+
+  it("leaves the hourly ratings alone", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    expect(model.hours(range)).toHaveLength(24);
+  });
+});
+
 describe("best fishing windows", () => {
   it("lists windows that contain Peak as primary and the rest as secondary, with exact boundaries", () => {
     const { model, at, range } = scenario({ periods: [[4.5, 6.5, "major"]] });
@@ -367,7 +434,7 @@ describe("independence from user preferences and weather", () => {
   it("takes only tide events, astronomy and a time zone", () => {
     // The model has no parameter for tidal windows or weather, so neither can change a rating
     const { model } = scenario();
-    expect(Object.keys(model).sort()).toEqual(["at", "day", "hours", "windows"]);
+    expect(Object.keys(model).sort()).toEqual(["at", "day", "highlights", "hours", "spans", "windows"]);
   });
 });
 

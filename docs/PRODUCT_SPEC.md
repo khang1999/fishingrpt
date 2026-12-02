@@ -1128,7 +1128,7 @@ It should not look like an AI-generated SaaS template.
 Defined in full in `docs/FISHING_ACTIVITY_METHODOLOGY.md` and implemented in `apps/web/lib/activity/`.
 
 - Four-fish rating: 1/4 Low, 2/4 Moderate, 3/4 High, 4/4 Peak. Always four fish in a row, brand accent for active fish and a muted neutral for the rest, with a text label and an accessible description. One reusable `FishActivityRating` component (compact and standard).
-- Summary strip, in order: Fishing activity, Best fishing times, High tides, Low tides, Peak wind, Weather. Tidal range lives in the Tides table.
-- Hourly activity lane in the integrated forecast chart, aligned to the time axis, four steps of the accent, with the contributing factors in the tooltip and pinned readout.
+- Overview figures, set openly on the page with no boxes or card borders (amended; replaces the bordered six-cell strip), in order: Predicted tide now (the day's range on other dates), the day's outlook as a fish count with the best time beneath (and "Now" on today), Next high, Next low (every high and low on other dates), Weather, Peak wind. Two columns on a phone with hairlines between rows, three on a tablet, one open row on wide screens.
+- Hourly activity lane in the integrated forecast chart, aligned to the time axis: one fish per level in each hour (1 Low to 4 Peak), as a cluster in a wide hour and a short column in a narrow one, on a faint tint where the hour is High or Peak, with the contributing factors in the tooltip and pinned readout.
 - Weekly planner: a rating and the day's best window for each day.
 - Rating inputs are tide predictions, sunrise and sunset, and solunar periods only. Weather and hazards never enter it, the visitor's tidal-window setting never changes it, and missing inputs make it "unavailable", never Low.

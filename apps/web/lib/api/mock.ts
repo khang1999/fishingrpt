@@ -1,11 +1,15 @@
 import { getSpot } from "@/lib/catalog";
-import { addDays, daysBetween, startOfLocalDay, toInstant, todayIn } from "@/lib/format/time";
+import { addDays, daysBetween, localDayRange, startOfLocalDay, toInstant, todayIn } from "@/lib/format/time";
 import type {
   AstronomyData,
   DataSource,
   DatasetMeta,
+  DailyWeather,
   DatasetResult,
+  DaySlice,
+  HourlyWeather,
   Instant,
+  LocalDate,
   TideData,
   WaterData,
   WeatherData,
@@ -125,8 +129,98 @@ function shiftAstronomy(data: AstronomyData, s: Shift): AstronomyData {
   };
 }
 
+/** Demonstration stand-in for the airport station behind today's elapsed hours. */
+const DEMO_STATION: DataSource = {
+  provider: "NWS",
+  stationId: "KDEMO",
+  stationName: "Demonstration airport",
+  kind: "observed",
+  isNearbyStation: true,
+  distanceKm: 9.4,
+  confidence: "high",
+};
+
+const maxOf = (values: (number | null)[]): number | null => {
+  const present = values.filter((v): v is number => v !== null);
+  return present.length ? Math.max(...present) : null;
+};
+const minOf = (values: (number | null)[]): number | null => {
+  const present = values.filter((v): v is number => v !== null);
+  return present.length ? Math.min(...present) : null;
+};
+
+function demoSlice(hours: HourlyWeather[]): DaySlice {
+  return {
+    hours: hours.length,
+    highC: maxOf(hours.map((h) => h.temperatureC)),
+    lowC: minOf(hours.map((h) => h.temperatureC)),
+    windSpeedMaxMs: maxOf(hours.map((h) => h.windSpeedMs)),
+    windGustMaxMs: maxOf(hours.map((h) => h.windGustMs)),
+  };
+}
+
+/**
+ * Today's elapsed hours become station reports, the way the API serves them, so the observed
+ * styling can be developed against demonstration data. Some reports lack a gust or a sky
+ * condition, as real ones do, and a station never reports a chance of rain.
+ */
+function observeElapsed(data: WeatherData, today: LocalDate, timeZone: string, now: number): WeatherData {
+  const [dayStart] = localDayRange(today, timeZone);
+  const elapsedEnd = Math.floor(now / HOUR_MS) * HOUR_MS;
+  const hourly = data.hourly.map((h, i): HourlyWeather => {
+    const t = Date.parse(h.time);
+    if (t < dayStart || t + HOUR_MS > elapsedEnd) return h;
+    return {
+      ...h,
+      basis: "observed",
+      observation: { stationId: DEMO_STATION.stationId!, reportedAt: toInstant(t + 53 * MINUTE_MS) },
+      condition: i % 4 === 0 ? null : h.condition,
+      precipProbability: null,
+      feelsLikeC: null,
+      windGustMs: i % 3 === 0 ? null : h.windGustMs,
+    };
+  });
+
+  const observedHours = hourly.filter((h) => h.basis === "observed").length;
+  if (observedHours === 0) return { ...data, hourly };
+
+  const [, dayEnd] = localDayRange(today, timeZone);
+  const dayHours = hourly.filter((h) => Date.parse(h.time) >= dayStart && Date.parse(h.time) < dayEnd);
+  const observed = dayHours.filter((h) => h.basis === "observed");
+  const forecast = dayHours.filter((h) => h.basis === "forecast");
+  const whole = demoSlice(dayHours);
+  const daily = data.daily.map((d): DailyWeather => {
+    if (d.date !== today) return d;
+    return {
+      ...d,
+      coverage: { ...d.coverage, observedHours },
+      basis: forecast.length ? "combined" : "observed",
+      observed: demoSlice(observed),
+      ...(forecast.length ? { forecast: demoSlice(forecast) } : {}),
+      highC: whole.highC ?? d.highC,
+      lowC: whole.lowC ?? d.lowC,
+      windSpeedMaxMs: whole.windSpeedMaxMs ?? d.windSpeedMaxMs,
+      windGustMaxMs: whole.windGustMaxMs,
+      precipProbabilityMax: maxOf(forecast.map((h) => h.precipProbability)),
+    };
+  });
+
+  return {
+    hourly,
+    daily,
+    observations: {
+      status: "available",
+      source: DEMO_STATION,
+      fetchedAt: toInstant(now - 4 * MINUTE_MS),
+      latestReportAt: toInstant(elapsedEnd - 7 * MINUTE_MS),
+      reason: null,
+    },
+  };
+}
+
 function shiftWeather(data: WeatherData, s: Shift): WeatherData {
   return {
+    ...data,
     hourly: data.hourly.map((h) => ({ ...h, time: shiftInstant(h.time, s.ms) })),
     daily: data.daily.map((d) => ({
       ...d,
@@ -205,10 +299,15 @@ export class MockForecastClient implements ForecastClient {
   }
 
   getWeather(spotId: string) {
-    return this.request(spotId, "weather", (f, s) => ({
-      sources: [f.weather.source],
-      data: shiftWeather(f.weather.data, s),
-    }));
+    return this.request(spotId, "weather", (f, s, now) => {
+      const spot = getSpot(spotId)!;
+      const shifted = shiftWeather(f.weather.data, s);
+      const data = observeElapsed(shifted, todayIn(spot.timezone, now), spot.timezone, now);
+      return {
+        sources: data.observations.source ? [f.weather.source, data.observations.source] : [f.weather.source],
+        data,
+      };
+    });
   }
 
   getWater(spotId: string) {

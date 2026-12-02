@@ -20,7 +20,15 @@ from fishingrpt.models.water import (
     WaterTemperature,
     Waves,
 )
-from fishingrpt.models.weather import DailyWeather, DayCoverage, HourlyWeather, WeatherData
+from fishingrpt.models.weather import (
+    DailyWeather,
+    DayCoverage,
+    DaySlice,
+    HourlyWeather,
+    HourObservation,
+    ObservationStatus,
+    WeatherData,
+)
 
 __all__ = [
     "AstronomyData",
@@ -30,13 +38,16 @@ __all__ = [
     "DailyAstronomy",
     "DailyWeather",
     "DayCoverage",
+    "DaySlice",
     "DataSource",
     "DatasetAvailable",
     "DatasetMeta",
     "DatasetUnavailable",
+    "HourObservation",
     "HourlyWeather",
     "Measured",
     "NWSGridpoint",
+    "ObservationStatus",
     "SolunarPeriod",
     "Spot",
     "SpotStations",

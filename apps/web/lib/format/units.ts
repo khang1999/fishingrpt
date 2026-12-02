@@ -17,6 +17,9 @@ const MS_TO: Record<WindUnit, number> = {
 };
 
 const FEET_PER_METER = 1 / 0.3048;
+/** What a measurement a source did not supply is shown as. Never zero. */
+export const DASH = "\u2014";
+
 const MINUS = "\u2212";
 
 function signed(value: string): string {
@@ -36,12 +39,14 @@ export function convertTemperature(c: number, unit: TemperatureUnit): number {
 }
 
 /** Wind is shown in whole units, except m/s which keeps one decimal. */
-export function formatWindValue(ms: number, unit: WindUnit): string {
+export function formatWindValue(ms: number | null, unit: WindUnit): string {
+  if (ms === null) return DASH;
   const v = convertWind(ms, unit);
   return unit === "ms" ? v.toFixed(1) : String(Math.round(v));
 }
 
-export function formatWind(ms: number, unit: WindUnit): string {
+export function formatWind(ms: number | null, unit: WindUnit): string {
+  if (ms === null) return DASH;
   return `${formatWindValue(ms, unit)} ${WIND_UNIT_LABELS[unit]}`;
 }
 
@@ -56,16 +61,19 @@ export function formatHeight(m: number, unit: HeightUnit): string {
   return `${formatHeightValue(m, unit)} ${unit}`;
 }
 
-export function formatTemperatureValue(c: number, unit: TemperatureUnit): string {
+export function formatTemperatureValue(c: number | null, unit: TemperatureUnit): string {
+  if (c === null) return DASH;
   const v = Math.round(convertTemperature(c, unit));
   return signed(String(Object.is(v, -0) ? 0 : v));
 }
 
-export function formatTemperature(c: number, unit: TemperatureUnit): string {
+export function formatTemperature(c: number | null, unit: TemperatureUnit): string {
+  if (c === null) return DASH;
   return `${formatTemperatureValue(c, unit)}°${unit}`;
 }
 
-export function formatPercent(fraction: number): string {
+export function formatPercent(fraction: number | null): string {
+  if (fraction === null) return DASH;
   return `${Math.round(fraction * 100)}%`;
 }
 
@@ -76,11 +84,13 @@ export function pressureUnitFor(temperature: TemperatureUnit): PressureUnit {
   return temperature === "F" ? "inHg" : "hPa";
 }
 
-export function formatPressureValue(hpa: number, unit: PressureUnit): string {
+export function formatPressureValue(hpa: number | null, unit: PressureUnit): string {
+  if (hpa === null) return DASH;
   return unit === "inHg" ? (hpa * 0.02953).toFixed(2) : String(Math.round(hpa));
 }
 
-export function formatPressure(hpa: number, unit: PressureUnit): string {
+export function formatPressure(hpa: number | null, unit: PressureUnit): string {
+  if (hpa === null) return DASH;
   return `${formatPressureValue(hpa, unit)} ${unit}`;
 }
 

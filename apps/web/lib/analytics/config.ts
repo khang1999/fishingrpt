@@ -16,7 +16,23 @@ export interface AnalyticsEnv {
   appVersion: string;
 }
 
-export function readAnalyticsEnv(env: Record<string, string | undefined> = process.env): AnalyticsEnv {
+/**
+ * The build replaces only literal `process.env.NEXT_PUBLIC_*` reads. Passing `process.env` as an object leaves
+ * the browser with an empty object, so analytics would silently stay off. Read each variable by name here.
+ */
+function buildTimeEnv(): Record<string, string | undefined> {
+  return {
+    NEXT_PUBLIC_ANALYTICS_ENABLED: process.env.NEXT_PUBLIC_ANALYTICS_ENABLED,
+    NEXT_PUBLIC_SITE_ENV: process.env.NEXT_PUBLIC_SITE_ENV,
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
+    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    NEXT_PUBLIC_ANALYTICS_DEBUG: process.env.NEXT_PUBLIC_ANALYTICS_DEBUG,
+    NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION,
+  };
+}
+
+export function readAnalyticsEnv(env: Record<string, string | undefined> = buildTimeEnv()): AnalyticsEnv {
   const measurementId = env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "";
   const posthogKey = env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
   const host = env.NEXT_PUBLIC_POSTHOG_HOST || POSTHOG_HOST;
