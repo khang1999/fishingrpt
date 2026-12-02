@@ -19,7 +19,7 @@ import {
   type TemperatureUnit,
   type WindUnit,
 } from "@/lib/format/units";
-import type { LocalDate, TideData, TideEvent, WeatherCondition, WeatherData } from "@/lib/types";
+import type { DailyWeather, LocalDate, TideData, TideEvent, WeatherCondition, WeatherData } from "@/lib/types";
 
 import { eventsInRange, hourAt, nextTideEvent, tideHeightAt, tideTrendAt, type TimeRange } from "./day";
 
@@ -189,24 +189,45 @@ export function bestTimesCell(model: ActivityModel, ctx: SummaryContext): Summar
   return { ...base, value: fmt(lead), detail, title: [fmt(lead), detail].filter(Boolean).join(" · ") };
 }
 
+/** Wind with its compass point, or just the speed when the direction is not known. */
+function windText(ms: number | null, fromDeg: number | null, ctx: SummaryContext): string {
+  const speed = formatWind(ms, ctx.windUnit);
+  return ms === null || fromDeg === null ? speed : `${speed} ${compassPoint(fromDeg)}`;
+}
+
+function windCell(day: DailyWeather | undefined, ctx: SummaryContext): SummaryCell {
+  if (!day) return { id: "wind", label: "Peak wind", value: "—", detail: null };
+  const gusts = day.windGustMaxMs === null ? null : `gusts ${formatWind(day.windGustMaxMs, ctx.windUnit)}`;
+  const value = windText(day.windSpeedMaxMs, day.prevailingWindFromDeg, ctx);
+
+  // Hours already measured and hours still forecast keep their own maximums; they are not blended
+  if (day.basis === "combined" && day.observed && day.forecast) {
+    const observed = formatWind(day.observed.windSpeedMaxMs, ctx.windUnit);
+    const forecast = formatWind(day.forecast.windSpeedMaxMs, ctx.windUnit);
+    const detail = `Observed ${observed} · forecast ${forecast}`;
+    return { id: "wind", label: "Peak wind", value, detail, title: [detail, gusts].filter(Boolean).join(" · ") };
+  }
+  const detail = [ctx.isToday && day.coverage.kind === "remaining" ? "Rest of today" : null, gusts]
+    .filter(Boolean)
+    .join(" · ")
+    .replace(/^./, (c) => c.toUpperCase());
+  return { id: "wind", label: "Peak wind", value, detail: detail || null };
+}
+
+function weatherDetail(condition: WeatherCondition | null, precipProbability: number | null, observed: boolean): string | null {
+  return [
+    condition ? WEATHER_LABELS[condition] : null,
+    // A station reports no chance of precipitation, so an observed hour has none to show
+    observed ? null : `precip ${formatPercent(precipProbability)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ") || null;
+}
+
 export function weatherCells(data: WeatherData, ctx: SummaryContext): SummaryCell[] {
   const day = data.daily.find((d) => d.date === ctx.date);
   const hour = ctx.isToday ? hourAt(data.hourly, ctx.now) : null;
-
-  const wind: SummaryCell = day
-    ? {
-        id: "wind",
-        label: "Peak wind",
-        value: `${formatWind(day.windSpeedMaxMs, ctx.windUnit)} ${compassPoint(day.prevailingWindFromDeg)}`,
-        detail: [
-          ctx.isToday ? "Rest of today" : null,
-          day.windGustMaxMs === null ? null : `gusts ${formatWind(day.windGustMaxMs, ctx.windUnit)}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")
-          .replace(/^./, (c) => c.toUpperCase()) || null,
-      }
-    : { id: "wind", label: "Peak wind", value: "—", detail: null };
+  const wind = windCell(day, ctx);
 
   if (ctx.isToday && hour) {
     return [
@@ -215,8 +236,8 @@ export function weatherCells(data: WeatherData, ctx: SummaryContext): SummaryCel
         id: "weather",
         label: "Weather now",
         value: formatTemperature(hour.temperatureC, ctx.temperatureUnit),
-        detail: `${WEATHER_LABELS[hour.condition]} · precip ${formatPercent(hour.precipProbability)}`,
-        condition: hour.condition,
+        detail: weatherDetail(hour.condition, hour.precipProbability, hour.basis === "observed"),
+        ...(hour.condition ? { condition: hour.condition } : {}),
       },
     ];
   }
@@ -227,8 +248,8 @@ export function weatherCells(data: WeatherData, ctx: SummaryContext): SummaryCel
       id: "weather",
       label: "Weather",
       value: `${formatTemperature(day.highC, ctx.temperatureUnit)} / ${formatTemperature(day.lowC, ctx.temperatureUnit)}`,
-      detail: `${WEATHER_LABELS[day.condition]} · precip ${formatPercent(day.precipProbabilityMax)}`,
-      condition: day.condition,
+      detail: weatherDetail(day.condition, day.precipProbabilityMax, false),
+      ...(day.condition ? { condition: day.condition } : {}),
     },
   ];
 }

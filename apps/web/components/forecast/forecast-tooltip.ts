@@ -6,6 +6,7 @@ import {
   formatPercent,
   formatTemperature,
   formatWind,
+  DASH,
   type HeightUnit,
   type TemperatureUnit,
   type WindUnit,
@@ -13,7 +14,7 @@ import {
 import { readingText } from "@/lib/activity/describe";
 import type { ActivityModel } from "@/lib/activity/engine";
 import { hourAt, tideHeightAt, tideTrendAt, type TidalWindow, type TimeRange } from "@/lib/forecast/day";
-import type { AstronomyData, TideData, WeatherData } from "@/lib/types";
+import type { AstronomyData, HourlyWeather, TideData, WeatherData } from "@/lib/types";
 
 import type { ChartColors } from "./chart-theme";
 
@@ -38,6 +39,15 @@ export interface TooltipInput {
   colors: ChartColors;
   /** Muted line under the rows, e.g. how to pin. */
   hint?: string;
+}
+
+/** Where an hour's wind and weather came from. */
+export function hourSource(hour: HourlyWeather, timeZone: string, timeFormat: TimeFormat): string {
+  if (hour.basis === "forecast") return "forecast";
+  const report = hour.observation;
+  return report
+    ? `observed at ${report.stationId}, reported ${formatTime(report.reportedAt, timeZone, timeFormat)}`
+    : "observed";
 }
 
 export interface ConditionRow {
@@ -87,16 +97,18 @@ export function conditionsAt(i: TooltipInput): ConditionRow[] {
   if (i.weather) {
     const hour = hourAt(i.weather.hourly, i.at);
     if (hour) {
-      const gust = hour.windGustMs === null ? "" : `, gusts ${formatWind(hour.windGustMs, i.windUnit)}`;
+      // A value the source did not supply is a dash; nothing is carried over from the other source
+      const from = hour.windFromDeg === null ? "" : ` from ${compassPoint(hour.windFromDeg)}`;
       row(
         i.colors.wind,
-        `Wind ${formatWind(hour.windSpeedMs, i.windUnit)} from ${compassPoint(hour.windFromDeg)}${gust}`,
+        `Wind ${formatWind(hour.windSpeedMs, i.windUnit)}${from}, gusts ${formatWind(hour.windGustMs, i.windUnit)}`,
       );
       const cloud = hour.cloudCover === null ? "" : `, cloud ${formatPercent(hour.cloudCover)}`;
       row(
         null,
-        `${WEATHER_LABELS[hour.condition]}, ${formatTemperature(hour.temperatureC, i.temperatureUnit)}, precip ${formatPercent(hour.precipProbability)}${cloud}`,
+        `${hour.condition ? WEATHER_LABELS[hour.condition] : DASH}, ${formatTemperature(hour.temperatureC, i.temperatureUnit)}, precip ${formatPercent(hour.precipProbability)}${cloud}`,
       );
+      row(null, `Wind and weather: ${hourSource(hour, tz, i.timeFormat)}`);
     }
   }
 

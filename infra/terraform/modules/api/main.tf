@@ -61,6 +61,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "data" {
       "ndbc"         = { prefix = "cache/ndbc/", days = 3 }
       "nws-forecast" = { prefix = "cache/nws/forecast/", days = 3 }
       "nws-point"    = { prefix = "cache/nws/point/", days = 120 }
+      # A station's recent reports are always replaced by the next fetch; its place in the list of
+      # stations near a forecast grid point, like the grid lookup, only changes over years
+      "nws-observations" = { prefix = "cache/nws/observations/", days = 3 }
+      "nws-stations"     = { prefix = "cache/nws/stations/", days = 120 }
     }
     content {
       id     = "expire-${rule.key}"

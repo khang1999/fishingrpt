@@ -127,22 +127,41 @@ export type WeatherCondition =
   | "heavy-rain"
   | "thunderstorm";
 
+/** Where an hour's values come from. */
+export type HourBasis = "observed" | "forecast";
+
+/** The station report an observed hour was taken from. */
+export interface HourObservation {
+  stationId: string;
+  /** When the station made the report that was used for the hour. */
+  reportedAt: Instant;
+}
+
+/**
+ * One clock hour of weather. `basis` says whether its values are a station's report or the
+ * forecast; a null value is something that source did not supply (never zero), and nothing is
+ * borrowed from the other source to fill it. Station reports carry no chance of precipitation and
+ * often no gust or sky condition, so those are null on observed hours.
+ */
 export interface HourlyWeather {
   time: Instant;
-  condition: WeatherCondition;
-  temperatureC: number;
+  basis: HourBasis;
+  /** Present on observed hours. */
+  observation?: HourObservation;
+  condition: WeatherCondition | null;
+  temperatureC: number | null;
   feelsLikeC: number | null;
-  /** Probability of precipitation, 0–1. */
-  precipProbability: number;
+  /** Probability of precipitation, 0–1. Forecast hours only. */
+  precipProbability: number | null;
   /** Sky cover, 0–1. */
   cloudCover: number | null;
   /** Relative humidity, 0–1. */
   humidity: number | null;
   pressureHpa: number | null;
-  windSpeedMs: number;
+  windSpeedMs: number | null;
   windGustMs: number | null;
   /** Direction the wind blows from, degrees clockwise from true north. */
-  windFromDeg: number;
+  windFromDeg: number | null;
 }
 
 /**
@@ -154,24 +173,56 @@ export interface DayCoverage {
   hours: number;
   startsAt: Instant;
   endsAt: Instant;
+  /** How many of `hours` are station reports; the rest are forecast. */
+  observedHours: number;
 }
 
+/** Highs, lows and peak wind over only a day's observed hours, or only its forecast hours. */
+export interface DaySlice {
+  hours: number;
+  highC: number | null;
+  lowC: number | null;
+  windSpeedMaxMs: number | null;
+  windGustMaxMs: number | null;
+}
+
+/**
+ * A day's summary. The top-level figures cover every hour in `coverage`, observed and forecast
+ * together, each from only the hours that have it. `observed` and `forecast` break out each
+ * source's own maximums.
+ */
 export interface DailyWeather {
   date: LocalDate;
   coverage: DayCoverage;
-  condition: WeatherCondition;
+  /** "combined" mixes station reports with forecast hours, as today does once hours have elapsed. */
+  basis: "observed" | "forecast" | "combined";
+  observed?: DaySlice;
+  forecast?: DaySlice;
+  condition: WeatherCondition | null;
   highC: number;
   lowC: number;
-  precipProbabilityMax: number;
+  /** Forecast only: stations do not report a chance of rain. */
+  precipProbabilityMax: number | null;
   windSpeedMaxMs: number;
   windGustMaxMs: number | null;
   /** Vector-mean direction the wind blows from over the day. */
-  prevailingWindFromDeg: number;
+  prevailingWindFromDeg: number | null;
+}
+
+/** How the station reports behind today's elapsed hours fared, so a missing stretch can say why. */
+export interface ObservationStatus {
+  status: "available" | "stale" | "unavailable";
+  /** The reporting station; null when none was used. */
+  source: DataSource | null;
+  fetchedAt: Instant | null;
+  latestReportAt: Instant | null;
+  reason: string | null;
 }
 
 export interface WeatherData {
   hourly: HourlyWeather[];
   daily: DailyWeather[];
+  observations: ObservationStatus;
 }
 
 /* ── Water conditions ──────────────────────────────────────────────── */

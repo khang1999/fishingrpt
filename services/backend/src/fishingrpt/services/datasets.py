@@ -10,9 +10,11 @@ refetched and the provider fails, the last cached copy is served as stale; with 
 cached the request fails and the report offers a retry.
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from typing import Any, TypeVar
 from zoneinfo import ZoneInfo
 
@@ -23,7 +25,9 @@ from fishingrpt.cache import (
     CurrentsCacheKey,
     NDBCObservationsCacheKey,
     NWSForecastCacheKey,
+    NWSObservationsCacheKey,
     NWSPointCacheKey,
+    NWSStationsCacheKey,
     TidesCacheKey,
     WaterTempCacheKey,
 )
@@ -37,8 +41,10 @@ from fishingrpt.models import (
     DatasetMeta,
     DatasetUnavailable,
     DataSource,
+    HourlyWeather,
     Measured,
     NWSGridpoint,
+    ObservationStatus,
     Spot,
     Station,
     TemperatureReading,
@@ -50,6 +56,14 @@ from fishingrpt.models import (
     WeatherData,
 )
 from fishingrpt.models.common import MeasurementKind
+from fishingrpt.processing.observed import (
+    CLOSE_KM,
+    Candidate,
+    eligible_stations,
+    is_adequate,
+    merge_hourly,
+    observed_hours,
+)
 from fishingrpt.providers import ProviderError
 from fishingrpt.providers.astronomy import build_astronomy
 from fishingrpt.providers.ndbc import BuoyObservation, NdbcProvider
@@ -63,6 +77,26 @@ AT_SPOT_KM = 2.0
 # Buoy observations older than this are not shown as current conditions
 MAX_OBSERVATION_AGE = timedelta(hours=6)
 RECENT_TEMPERATURES = timedelta(hours=24)
+
+
+@dataclass(frozen=True)
+class _Observed:
+    """Station-reported hours for today, and how getting them went."""
+
+    hours: dict[datetime, HourlyWeather]
+    status: ObservationStatus
+    source: DataSource | None = None
+    # When these hours need refetching; None when no request was made or none succeeded
+    expires_at: datetime | None = None
+
+
+def _no_observations(reason: str) -> _Observed:
+    return _Observed(
+        hours={},
+        status=ObservationStatus(
+            status="unavailable", source=None, fetched_at=None, latest_report_at=None, reason=reason
+        ),
+    )
 
 
 class DatasetFailedError(Exception):
@@ -292,28 +326,147 @@ class DatasetService:
         except ProviderError as e:
             raise DatasetFailedError(str(e)) from e
 
-        hourly = hourly_from_grid(result.data, window.start, window.end)
-        if not hourly:
+        forecast = hourly_from_grid(result.data, window.start, window.end)
+        if not forecast:
             raise DatasetFailedError("The forecast has no hourly values")
+
+        # Today's elapsed hours come from a nearby station's reports. They never fail the forecast.
+        now = self.clock()
+        tz = ZoneInfo(spot.timezone)
+        day_start = datetime(
+            window.today.year, window.today.month, window.today.day, tzinfo=tz
+        ).astimezone(UTC)
+        observed = await self._observed(spot, grid, now, day_start)
+        hourly = merge_hourly(forecast, observed.hours, day_start, now)
 
         dates = [window.today + timedelta(days=i) for i in range(7)]
         data = WeatherData(
             hourly=hourly,
-            daily=daily_from_hourly(hourly, spot.timezone, dates, self.clock()),
+            daily=daily_from_hourly(hourly, spot.timezone, dates, now),
+            observations=observed.status,
         )
 
-        source = DataSource(
-            provider="National Weather Service",
-            station_id=f"{grid.office} {grid.grid_x},{grid.grid_y}",
-            station_name="Forecast grid point",
-            kind="forecast",
-            is_nearby_station=False,
-            distance_km=None,
-        )
+        sources = [
+            DataSource(
+                provider="National Weather Service",
+                station_id=f"{grid.office} {grid.grid_x},{grid.grid_y}",
+                station_name="Forecast grid point",
+                kind="forecast",
+                is_nearby_station=False,
+                distance_km=None,
+            )
+        ]
+        if observed.source is not None:
+            sources.append(observed.source)
+        meta = self._meta(sources, self.settings.ttl_weather, result.fetched_at)
+        if observed.expires_at is not None and observed.expires_at < meta.expires_at:
+            meta = meta.model_copy(update={"expires_at": observed.expires_at})
         return DatasetAvailable(
             status="stale" if result.is_stale else "available",
-            meta=self._meta([source], self.settings.ttl_weather, result.fetched_at),
+            meta=meta,
             data=data,
+        )
+
+    async def _observed(
+        self, spot: Spot, grid: NWSGridpoint, now: datetime, day_start: datetime
+    ) -> _Observed:
+        """Hours of today so far from the nearest usable airport station.
+
+        Asks for nothing until an hour of the day has finished. Whatever goes wrong, the answer
+        says why the hours are missing instead of raising: the forecast stands on its own.
+        """
+        if now.replace(minute=0, second=0, microsecond=0) <= day_start:
+            return _no_observations("No hour of today has finished yet.")
+        try:
+            async with asyncio.timeout(self.settings.observation_budget):
+                return await self._observed_from_station(spot, grid, now, day_start)
+        except TimeoutError:
+            emit("ObservationsUnavailable")
+            return _no_observations("Station reports took too long to load.")
+        except ProviderError:
+            emit("ObservationsUnavailable")
+            return _no_observations("Station reports could not be loaded.")
+        except Exception:  # a report the parser could not read must not take the forecast down
+            emit("ObservationsInvalid")
+            return _no_observations("Station reports could not be read.")
+
+    async def _observed_from_station(
+        self, spot: Spot, grid: NWSGridpoint, now: datetime, day_start: datetime
+    ) -> _Observed:
+        stations = await self.source_cache.get(
+            NWSStationsCacheKey(grid.office, grid.grid_x, grid.grid_y),
+            self.settings.ttl_nws_stations,
+            lambda: self.nws.stations(grid.office, grid.grid_x, grid.grid_y),
+            stale_ttl_seconds=self.settings.ttl_nws_stations * 3,
+        )
+        candidates = eligible_stations(stations.data, spot.coordinates.lat, spot.coordinates.lon)
+        if not candidates:
+            return _no_observations("No airport weather station near sea level is close enough.")
+
+        lookback = timedelta(hours=self.settings.observation_lookback_hours)
+        elapsed_end = now.replace(minute=0, second=0, microsecond=0)
+        wanted = int((elapsed_end - day_start) / timedelta(hours=1))
+        failed = False
+        # The nearest station is not always the one that reported the most. A station that left more
+        # than an hour of today unreported is compared with the next nearest, and the one with the
+        # most measured hours wins (the nearer on a tie). A station that answered is never asked
+        # twice, and each station's reports are cached for every place that uses it.
+        best: (
+            tuple[Candidate, CachedResult[list[dict[str, Any]]], dict[datetime, HourlyWeather]]
+            | None
+        ) = None
+        for candidate in candidates:
+            try:
+                result = await self.source_cache.get(
+                    NWSObservationsCacheKey(candidate.id),
+                    self.settings.ttl_observations,
+                    partial(self.nws.observations, candidate.id, now - lookback, now),
+                )
+            except ProviderError:
+                failed = True
+                continue
+            if not is_adequate(result.data, now):
+                continue
+            hours = observed_hours(result.data, candidate.id, day_start, elapsed_end)
+            if best is None or len(hours) > len(best[2]):
+                best = (candidate, result, hours)
+            if wanted - len(best[2]) <= 1:
+                break
+
+        if best is not None:
+            candidate, result, hours = best
+            source = DataSource(
+                provider="National Weather Service",
+                station_id=candidate.id,
+                station_name=candidate.name,
+                kind="observed",
+                is_nearby_station=candidate.distance_km > AT_SPOT_KM,
+                distance_km=candidate.distance_km,
+                confidence="high" if candidate.distance_km <= CLOSE_KM else "medium",
+            )
+            latest = max((datetime.fromisoformat(r["time"]) for r in result.data), default=None)
+            expires = (
+                now + timedelta(seconds=self.settings.failure_backoff)
+                if result.is_stale
+                else result.fetched_at + timedelta(seconds=self.settings.ttl_observations)
+            )
+            return _Observed(
+                hours=hours,
+                status=ObservationStatus(
+                    status="stale" if result.is_stale else "available",
+                    source=source,
+                    fetched_at=result.fetched_at,
+                    latest_report_at=latest,
+                    reason=None,
+                ),
+                source=source,
+                expires_at=expires,
+            )
+        emit("ObservationsUnavailable")
+        return _no_observations(
+            "Station reports could not be loaded."
+            if failed
+            else "Nearby stations have not reported enough today."
         )
 
     async def water(self, spot: Spot) -> DatasetAvailable[WaterData] | DatasetUnavailable:

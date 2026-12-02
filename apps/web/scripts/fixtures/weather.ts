@@ -118,6 +118,7 @@ export function buildWeather(
 
     hourly.push({
       time: toInstant(ms),
+      basis: "forecast",
       condition: condition(cloud, precip, storm, temp, humidity, speed, local),
       temperatureC: round(temp, 1),
       feelsLikeC: round(feelsLike(temp, speed, humidity), 1),
@@ -140,7 +141,7 @@ export function buildWeather(
       return t >= dayStart && t < dayEnd;
     });
     const dominant = hours.reduce((worst, w) =>
-      SEVERITY[w.condition] > SEVERITY[worst.condition] ? w : worst,
+      SEVERITY[w.condition!] > SEVERITY[worst.condition!] ? w : worst,
     );
     daily.push({
       date,
@@ -149,18 +150,30 @@ export function buildWeather(
         hours: hours.length,
         startsAt: toInstant(dayStart),
         endsAt: toInstant(dayEnd),
+        observedHours: 0,
       },
+      basis: "forecast",
       condition: dominant.condition,
-      highC: round(Math.max(...hours.map((w) => w.temperatureC)), 1),
-      lowC: round(Math.min(...hours.map((w) => w.temperatureC)), 1),
-      precipProbabilityMax: Math.max(...hours.map((w) => w.precipProbability)),
-      windSpeedMaxMs: round(Math.max(...hours.map((w) => w.windSpeedMs)), 2),
+      highC: round(Math.max(...hours.map((w) => w.temperatureC!)), 1),
+      lowC: round(Math.min(...hours.map((w) => w.temperatureC!)), 1),
+      precipProbabilityMax: Math.max(...hours.map((w) => w.precipProbability!)),
+      windSpeedMaxMs: round(Math.max(...hours.map((w) => w.windSpeedMs!)), 2),
       windGustMaxMs: round(Math.max(...hours.map((w) => w.windGustMs ?? 0)), 2),
       prevailingWindFromDeg: normalizeDegrees(
-        Math.round(meanDirection(hours.map((w) => w.windFromDeg), hours.map((w) => w.windSpeedMs))),
+        Math.round(meanDirection(hours.map((w) => w.windFromDeg!), hours.map((w) => w.windSpeedMs!))),
       ),
     });
   }
 
-  return { hourly, daily };
+  return {
+    hourly,
+    daily,
+    observations: {
+      status: "unavailable",
+      source: null,
+      fetchedAt: null,
+      latestReportAt: null,
+      reason: "Demonstration data has no station reports.",
+    },
+  };
 }

@@ -12,6 +12,8 @@ Structure:
     nws/
       forecast/{office}/{gridX}/{gridY}
       point/{lat},{lon}
+      stations/{office}/{gridX}/{gridY}
+      observations/{station}
     ndbc/
       observations/{station}
 """
@@ -87,6 +89,29 @@ class NWSPointCacheKey:
 
 
 @dataclass(frozen=True)
+class NWSStationsCacheKey:
+    """Observation stations near a forecast grid point: geography, so cached for weeks."""
+
+    office: str
+    grid_x: int
+    grid_y: int
+
+    def __str__(self) -> str:
+        return f"{CACHE_VERSION}/nws/stations/{self.office}/{self.grid_x}/{self.grid_y}"
+
+
+@dataclass(frozen=True)
+class NWSObservationsCacheKey:
+    """Recent reports from one NWS observation station, shared by every place that uses it."""
+
+    station_id: str
+    # The last day or so of reports, always the latest; no date range
+
+    def __str__(self) -> str:
+        return f"{CACHE_VERSION}/nws/observations/{self.station_id}"
+
+
+@dataclass(frozen=True)
 class NDBCObservationsCacheKey:
     """NDBC buoy observations."""
 
@@ -104,6 +129,8 @@ SourceCacheKey = (
     | WaterTempCacheKey
     | NWSForecastCacheKey
     | NWSPointCacheKey
+    | NWSStationsCacheKey
+    | NWSObservationsCacheKey
     | NDBCObservationsCacheKey
 )
 

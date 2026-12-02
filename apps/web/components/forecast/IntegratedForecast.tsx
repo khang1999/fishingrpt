@@ -9,6 +9,8 @@ import { useLocationScope } from "@/lib/analytics/location-scope";
 import { locationProperties } from "@/lib/analytics/properties";
 import { shouldEmit, track } from "@/lib/analytics/track";
 import { ACTIVITY_LABELS, ACTIVITY_LEVELS } from "@/lib/activity/engine";
+import { hourlyInRange } from "@/lib/forecast/day";
+import { usableData } from "@/lib/hooks/dataset-state";
 import { useReportDate } from "@/lib/forecast/report-date";
 import { formatLocalDateLabel } from "@/lib/format/time";
 import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
@@ -43,9 +45,11 @@ const toggleClass =
 function Legend({
   showWindows,
   showNight,
+  hasObserved,
   onToggleWindows,
   onToggleNight,
 }: {
+  hasObserved: boolean;
   showWindows: boolean;
   showNight: boolean;
   onToggleWindows: () => void;
@@ -114,6 +118,14 @@ function Legend({
           </span>
         </button>
       </li>
+      {hasObserved && (
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block w-3.5 border-t-2 border-solid border-ink-secondary" />
+          Measured
+          <span aria-hidden className="inline-block w-3.5 border-t-2 border-dashed border-ink-muted" />
+          Forecast
+        </li>
+      )}
       <li>Wind arrows point the way the wind blows; letters give the direction it comes from.</li>
       <li>Fishing activity ignores weather and is not a safety rating.</li>
     </ul>
@@ -128,6 +140,8 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
   const astronomy = useAstronomy();
   const weather = useWeather();
   const location = useLocationScope();
+  const weatherData = usableData(weather);
+  const hasObserved = !!range && !!weatherData && hourlyInRange(weatherData.hourly, range).some((h) => h.basis === "observed");
   const [showWindows, setShowWindows] = useState(true);
   const [showNight, setShowNight] = useState(true);
   const pinnedOnce = useRef(false);
@@ -152,6 +166,7 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
       </div>
       <div className="mt-2">
         <Legend
+          hasObserved={hasObserved}
           showWindows={showWindows}
           showNight={showNight}
           onToggleWindows={() => setShowWindows((v) => !v)}

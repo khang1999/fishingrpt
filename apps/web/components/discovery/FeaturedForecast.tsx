@@ -152,13 +152,16 @@ function Preview({ spot }: { spot: Spot }) {
                   <Row label="Wind now">
                     {hour ? (
                       <span className="inline-flex items-center gap-1">
-                        <ArrowUp
-                          aria-hidden
-                          className="size-3.5 text-wind"
-                          strokeWidth={2.25}
-                          style={{ transform: `rotate(${hour.windFromDeg + 180}deg)` }}
-                        />
-                        {formatWind(hour.windSpeedMs, windUnit)} from {compassPoint(hour.windFromDeg)}
+                        {hour.windFromDeg !== null && (
+                          <ArrowUp
+                            aria-hidden
+                            className="size-3.5 text-wind"
+                            strokeWidth={2.25}
+                            style={{ transform: `rotate(${hour.windFromDeg + 180}deg)` }}
+                          />
+                        )}
+                        {formatWind(hour.windSpeedMs, windUnit)}
+                        {hour.windFromDeg !== null && <> from {compassPoint(hour.windFromDeg)}</>}
                         {hour.windGustMs !== null && (
                           <span className="text-ink-muted">, gusts {formatWind(hour.windGustMs, windUnit)}</span>
                         )}
@@ -170,13 +173,15 @@ function Preview({ spot }: { spot: Spot }) {
                   <Row label="Weather">
                     {hour ? (
                       <span className="inline-flex items-center gap-1.5">
-                        <WeatherIcon
-                          condition={hour.condition}
-                          daylight={isDaylight(day, now)}
-                          className="size-4 text-ink-secondary"
-                        />
+                        {hour.condition && (
+                          <WeatherIcon
+                            condition={hour.condition}
+                            daylight={isDaylight(day, now)}
+                            className="size-4 text-ink-secondary"
+                          />
+                        )}
                         {formatTemperature(hour.temperatureC, temperatureUnit)}{" "}
-                        {WEATHER_LABELS[hour.condition].toLowerCase()}
+                        {hour.condition ? WEATHER_LABELS[hour.condition].toLowerCase() : ""}
                         <span className="text-ink-muted">· precip {formatPercent(daily ? daily.precipProbabilityMax : hour.precipProbability)}</span>
                       </span>
                     ) : (

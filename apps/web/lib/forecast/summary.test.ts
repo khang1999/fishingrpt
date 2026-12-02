@@ -182,6 +182,7 @@ describe("weather cells", () => {
     hourly: [
       {
         time: at(10),
+        basis: "forecast",
         condition: "mostly-clear",
         temperatureC: 9,
         feelsLikeC: 7,
@@ -197,7 +198,14 @@ describe("weather cells", () => {
     daily: [
       {
         date: "2026-11-30",
-        coverage: { kind: "full", hours: 24, startsAt: "2026-11-30T05:00:00Z", endsAt: "2026-12-01T05:00:00Z" },
+        coverage: {
+          kind: "full",
+          hours: 24,
+          startsAt: "2026-11-30T05:00:00Z",
+          endsAt: "2026-12-01T05:00:00Z",
+          observedHours: 0,
+        },
+        basis: "forecast",
         condition: "rain",
         highC: 11,
         lowC: 5,
@@ -207,11 +215,12 @@ describe("weather cells", () => {
         prevailingWindFromDeg: 225,
       },
     ],
+    observations: { status: "unavailable", source: null, fetchedAt: null, latestReportAt: null, reason: "none" },
   };
 
   it("shows the day's peak wind and the current weather on today", () => {
     const [wind, wx] = weatherCells(weather, ctx);
-    expect(wind).toMatchObject({ label: "Peak wind", value: "16 kn SW", detail: "Rest of today · gusts 24 kn" });
+    expect(wind).toMatchObject({ label: "Peak wind", value: "16 kn SW", detail: "Gusts 24 kn" });
     expect(wx).toMatchObject({ value: "48°F", detail: "Mostly clear · precip 15%", condition: "mostly-clear" });
   });
 
@@ -219,5 +228,50 @@ describe("weather cells", () => {
     const [wind, wx] = weatherCells(weather, { ...ctx, isToday: false });
     expect(wind).toMatchObject({ label: "Peak wind", value: "16 kn SW", detail: "Gusts 24 kn" });
     expect(wx).toMatchObject({ value: "52°F / 41°F", detail: "Rain · precip 80%" });
+  });
+
+  it("labels a rest-of-day summary, and a missing gust shows nothing rather than zero", () => {
+    const day = weather.daily[0];
+    const remaining: WeatherData = {
+      ...weather,
+      daily: [{ ...day, coverage: { ...day.coverage, kind: "remaining" }, windGustMaxMs: null }],
+    };
+    expect(weatherCells(remaining, ctx)[0]).toMatchObject({ detail: "Rest of today" });
+  });
+
+  it("keeps observed and forecast peak wind apart on a combined day", () => {
+    const day = weather.daily[0];
+    const slice = (windSpeedMaxMs: number) => ({
+      hours: 12,
+      highC: 10,
+      lowC: 6,
+      windSpeedMaxMs,
+      windGustMaxMs: null,
+    });
+    const combined: WeatherData = {
+      ...weather,
+      daily: [{ ...day, basis: "combined", observed: slice(5.66), forecast: slice(8.2) }],
+    };
+    expect(weatherCells(combined, ctx)[0]).toMatchObject({
+      value: "16 kn SW",
+      detail: "Observed 11 kn · forecast 16 kn",
+    });
+  });
+
+  it("shows dashes for an observed hour that lacks values, not zeros", () => {
+    const observed: WeatherData = {
+      ...weather,
+      hourly: [
+        {
+          ...weather.hourly[0],
+          basis: "observed",
+          condition: null,
+          precipProbability: null,
+          temperatureC: null,
+          windGustMs: null,
+        },
+      ],
+    };
+    expect(weatherCells(observed, ctx)[1]).toMatchObject({ value: "—", detail: null });
   });
 });

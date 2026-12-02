@@ -38,6 +38,29 @@ describe("MockForecastClient", () => {
     expect(hours.length).toBe(24);
   });
 
+  it("serves today's elapsed hours as station reports and the rest as forecast", async () => {
+    const weather = available(await client().getWeather("rudee-inlet"));
+    const hours = weather.hourly.filter((h) => localDateOf(h.time, TZ) === today);
+    // 14:00Z is 10:00 in New York: hours 0 to 9 have finished
+    const observed = hours.filter((h) => h.basis === "observed");
+    expect(observed).toHaveLength(10);
+    expect(hours.slice(10).every((h) => h.basis === "forecast")).toBe(true);
+    for (const h of observed) {
+      expect(h.precipProbability).toBeNull();
+      expect(h.observation?.stationId).toBe("KDEMO");
+    }
+    expect(observed.some((h) => h.windGustMs === null)).toBe(true);
+    expect(weather.observations.status).toBe("available");
+
+    const day = weather.daily.find((d) => d.date === today)!;
+    expect(day.basis).toBe("combined");
+    expect(day.coverage.observedHours).toBe(10);
+    expect(day.observed?.hours).toBe(10);
+    expect(day.forecast?.hours).toBe(14);
+    expect(day.windSpeedMaxMs).toBe(Math.max(day.observed!.windSpeedMaxMs!, day.forecast!.windSpeedMaxMs!));
+    expect(weather.daily.filter((d) => d.date !== today).every((d) => d.basis === "forecast")).toBe(true);
+  });
+
   it("preserves local clock times across a DST change", async () => {
     const raw = (await import("../../fixtures/rudee-inlet.json")).default;
     const astronomy = available(await client().getAstronomy("rudee-inlet"));

@@ -165,7 +165,7 @@ export function representativeHour(hours: readonly HourlyWeather[], now: number 
     const current = hours.find((h) => now >= ms(h.time) && now < ms(h.time) + 60 * MINUTE_MS);
     if (current) return current;
   }
-  return hours.reduce((max, h) => (h.windSpeedMs > max.windSpeedMs ? h : max));
+  return hours.reduce((max, h) => ((h.windSpeedMs ?? -1) > (max.windSpeedMs ?? -1) ? h : max));
 }
 
 /* ── Water ─────────────────────────────────────────────────────────── */
