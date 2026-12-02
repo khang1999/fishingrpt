@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import { FishIcon } from "@/components/activity/FishActivityRating";
 import { ForecastMetaRow } from "@/components/status/ForecastMetaRow";
@@ -16,13 +16,14 @@ import { formatLocalDateLabel } from "@/lib/format/time";
 import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 
-import { CHART_HEIGHT, READOUT_HEIGHT } from "./chart-layout";
+import { READOUT_HEIGHT } from "./chart-layout";
 import { TidalWindowControl } from "./TidalWindowControl";
 
 function ChartSkeleton() {
   return (
-    <div style={{ height: CHART_HEIGHT + READOUT_HEIGHT }}>
-      <div aria-hidden className="rounded-sm bg-surface-sunken/60" style={{ height: CHART_HEIGHT }} />
+    <div>
+      <div aria-hidden className="h-[446px] rounded-sm bg-surface-sunken/60 sm:h-[506px]" />
+      <div style={{ height: READOUT_HEIGHT }} />
     </div>
   );
 }
@@ -39,7 +40,7 @@ function Swatch({ className, style }: { className?: string; style?: React.CSSPro
 }
 
 const toggleClass =
-  "flex items-center gap-x-4 gap-y-1 rounded-sm px-1 -mx-1 hover:text-ink aria-[pressed=false]:opacity-45 aria-[pressed=false]:[&_.label]:line-through";
+  "flex items-center gap-x-3.5 gap-y-1 rounded-sm px-1 -mx-1 hover:text-ink aria-[pressed=false]:opacity-45 aria-[pressed=false]:[&_.label]:line-through";
 
 /** The legend doubles as layer toggles for the shading that can crowd the tide curve. */
 function Legend({
@@ -56,7 +57,7 @@ function Legend({
   onToggleNight: () => void;
 }) {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
+    <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] leading-4 text-ink-secondary md:text-xs">
       <li className="flex items-center gap-1.5">
         <span aria-hidden className="inline-block h-[3px] w-3.5 rounded-full bg-tide" />
         Predicted tide
@@ -126,14 +127,19 @@ function Legend({
           Forecast
         </li>
       )}
-      <li>Wind arrows point the way the wind blows; letters give the direction it comes from.</li>
-      <li>Fishing activity ignores weather and is not a safety rating.</li>
+      <li className="basis-full">
+        Wind arrows point the way the wind blows; letters give the direction it comes from. Fishing activity ignores
+        weather and is not a safety rating.
+      </li>
     </ul>
   );
 }
 
-/** Tides, tidal windows, fishing periods, wind and weather on one shared time axis. */
-export function IntegratedForecast({ timeZone }: { timeZone: string }) {
+/**
+ * Tides, tidal windows, fishing periods, wind and weather on one shared time axis, with the legend directly
+ * under it. `children` sit between the legend and the data sources: the day's figures that read against the chart.
+ */
+export function IntegratedForecast({ timeZone, children }: { timeZone: string; children?: ReactNode }) {
   const { date, range, now, isToday } = useReportDate();
   const { preferences, appearance } = usePreferences();
   const tides = useTides();
@@ -153,27 +159,20 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
   }, [location]);
 
   return (
-    <section aria-labelledby="integrated-forecast-heading" className="mt-8">
+    <section aria-labelledby="integrated-forecast-heading" className="mt-4 md:mt-5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="integrated-forecast-heading" className="text-lg font-semibold text-ink">
+        <h2 id="integrated-forecast-heading" className="text-[15px] font-semibold text-ink md:text-lg">
           {date
             ? isToday
               ? `Today, ${formatLocalDateLabel(date, "short")}`
               : formatLocalDateLabel(date, "long")
             : "Today"}
         </h2>
-        <TidalWindowControl />
+        <div className="max-md:hidden">
+          <TidalWindowControl />
+        </div>
       </div>
-      <div className="mt-2">
-        <Legend
-          hasObserved={hasObserved}
-          showWindows={showWindows}
-          showNight={showNight}
-          onToggleWindows={() => setShowWindows((v) => !v)}
-          onToggleNight={() => setShowNight((v) => !v)}
-        />
-      </div>
-      <div className="mt-3">
+      <div className="mt-1.5">
         {date && range ? (
           <IntegratedForecastChart
             date={date}
@@ -197,7 +196,21 @@ export function IntegratedForecast({ timeZone }: { timeZone: string }) {
           <ChartSkeleton />
         )}
       </div>
-      <div className="mt-2">
+      <div className="mt-1 space-y-2">
+        {/* On a phone the control joins the legend entries it changes; wide screens keep it in the heading row */}
+        <div className="md:hidden">
+          <TidalWindowControl />
+        </div>
+        <Legend
+          hasObserved={hasObserved}
+          showWindows={showWindows}
+          showNight={showNight}
+          onToggleWindows={() => setShowWindows((v) => !v)}
+          onToggleNight={() => setShowNight((v) => !v)}
+        />
+      </div>
+      {children}
+      <div className="mt-3">
         <ForecastMetaRow
           timeZone={timeZone}
           now={now}

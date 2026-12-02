@@ -9,14 +9,14 @@ export function DateNavigator() {
   const { week, date, setDate } = useReportDate();
 
   if (week.length === 0) {
-    return <div aria-hidden className="h-8 w-[476px] max-w-full rounded-md bg-surface-sunken/70" />;
+    return <div aria-hidden className="h-8 w-full rounded-md bg-surface-sunken/70 md:w-[476px]" />;
   }
 
   return (
     <div
       role="group"
       aria-label="Forecast date"
-      className="relative flex max-w-full overflow-x-auto rounded-md border border-rule"
+      className="relative flex w-full max-w-full overflow-x-auto rounded-md border border-rule md:w-auto"
     >
       {week.map((day, i) => {
         const selected = day === date;
@@ -29,7 +29,8 @@ export function DateNavigator() {
             aria-label={formatLocalDateLabel(day, "long")}
             onClick={() => setDate(day)}
             className={cn(
-              "h-8 shrink-0 px-3 text-[13px] tabular-nums",
+              // Seven days share a phone's width equally; wider screens size each to its label
+              "h-8 min-w-0 flex-1 whitespace-nowrap px-0 text-xs tabular-nums md:flex-none md:shrink-0 md:px-3 md:text-[13px]",
               i > 0 && "border-l border-rule",
               selected
                 ? "bg-accent-soft font-medium text-accent"

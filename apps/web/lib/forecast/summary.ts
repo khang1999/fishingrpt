@@ -125,13 +125,13 @@ export function tideOverviewCells(data: TideData, ctx: SummaryContext): SummaryC
 }
 
 /**
- * The day's fishing outlook as a fish count, with the best time beneath it. On today the line under
- * that says how the rating stands this hour.
+ * The day's fishing outlook as a fish count. On today a second line says how the rating stands this hour.
+ * The best times have their own cell, so they are not repeated here.
  */
 export function outlookCell(model: ActivityModel, ctx: SummaryContext): SummaryCell {
   const day = model.day(ctx.range);
   const best = bestTimesCell(model, ctx);
-  const label = ctx.isToday ? "Today's outlook" : "Day's outlook";
+  const label = ctx.isToday ? "Today's fishing outlook" : "Fishing outlook";
   if (day.level === null) {
     return {
       id: "outlook",
@@ -141,22 +141,32 @@ export function outlookCell(model: ActivityModel, ctx: SummaryContext): SummaryC
       rating: { level: null, missing: day.missing },
     };
   }
-  const detail =
-    best.value === "None"
-      ? "No best time today"
-      : best.value === "None left today"
-        ? "No best time left today"
-        : `Best ${best.value}`;
   const current = ctx.isToday ? hourContaining(day.hours, ctx.now)?.reading : undefined;
   return {
     id: "outlook",
     label,
     value: `${ACTIVITY_LABELS[day.level]} activity`,
-    detail,
+    detail: `${day.level}/4 for the day`,
     note: current?.available ? `Now: ${levelText(current.level)}` : null,
-    title: [`${levelText(day.level)} for the day`, best.title ?? detail].join(" · "),
+    title: [`${levelText(day.level)} for the day`, best.title ?? best.detail ?? best.value].join(" · "),
     rating: { level: day.level, missing: [] },
   };
+}
+
+/** What lines up inside a window, from the hour at the middle of its first Peak (or of the window). */
+function windowReasons(model: ActivityModel, w: ActivityWindow): string | null {
+  const span = w.peaks[0] ?? w;
+  const reading = model.at((span.start + span.end) / 2);
+  if (!reading.available) return null;
+  const { tide, light, solunar } = reading.factors;
+  const parts = [
+    tide ? "moving tide" : null,
+    light ? `${light.kind} light` : null,
+    solunar ? `${solunar.type} solunar period` : null,
+  ].filter((p): p is string => p !== null);
+  if (parts.length === 0) return null;
+  const text = parts.join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Exact favorable windows: primary first, with secondary windows noted. Today lists only what is still ahead. */
@@ -165,7 +175,7 @@ export function bestTimesCell(model: ActivityModel, ctx: SummaryContext): Summar
   const upcoming = (w: ActivityWindow) => !ctx.isToday || w.end > ctx.now;
   const windows = day.windows.filter(upcoming);
   const fmt = (w: { start: number; end: number }) => formatTimeRange(w.start, w.end, ctx.timeZone, ctx.timeFormat);
-  const base = { id: "best-times", label: "Best fishing times" };
+  const base = { id: "best-times", label: "Best fishing windows" };
 
   if (day.windows.length === 0) {
     return day.missing.length > 0
@@ -186,7 +196,14 @@ export function bestTimesCell(model: ActivityModel, ctx: SummaryContext): Summar
     rest.length > 0 ? `also ${rest.map(fmt).join(", ")}` : null,
   ];
   const detail = parts.filter(Boolean).join(" · ") || null;
-  return { ...base, value: fmt(lead), detail, title: [fmt(lead), detail].filter(Boolean).join(" · ") };
+  const note = windowReasons(model, lead);
+  return {
+    ...base,
+    value: fmt(lead),
+    detail,
+    note,
+    title: [fmt(lead), detail, note].filter(Boolean).join(" · "),
+  };
 }
 
 /** Wind with its compass point, or just the speed when the direction is not known. */
@@ -202,8 +219,9 @@ function windCell(day: DailyWeather | undefined, ctx: SummaryContext): SummaryCe
 
   // Hours already measured and hours still forecast keep their own maximums; they are not blended
   if (day.basis === "combined" && day.observed && day.forecast) {
-    const observed = formatWind(day.observed.windSpeedMaxMs, ctx.windUnit);
-    const forecast = formatWind(day.forecast.windSpeedMaxMs, ctx.windUnit);
+    // A non-breaking space keeps a speed and its unit together when the line wraps
+    const observed = formatWind(day.observed.windSpeedMaxMs, ctx.windUnit).replace(" ", "\u00a0");
+    const forecast = formatWind(day.forecast.windSpeedMaxMs, ctx.windUnit).replace(" ", "\u00a0");
     const detail = `Observed ${observed} · forecast ${forecast}`;
     return { id: "wind", label: "Peak wind", value, detail, title: [detail, gusts].filter(Boolean).join(" · ") };
   }

@@ -12,7 +12,7 @@ import { WaterConditions } from "@/components/sections/WaterConditions";
 import { WeatherSection } from "@/components/sections/WeatherSection";
 import { WeeklyPlanner } from "@/components/sections/WeeklyPlanner";
 import { WindSection } from "@/components/sections/WindSection";
-import { ConditionsSummary } from "@/components/summary/ConditionsSummary";
+import { DayConditions, PrimaryOverview } from "@/components/summary/ConditionsSummary";
 import { LocationScope } from "@/lib/analytics/location-scope";
 import { ReportDateProvider } from "@/lib/forecast/report-date";
 import { ForecastProvider } from "@/lib/hooks/forecast";
@@ -33,7 +33,7 @@ export function LocationReport({ location, children }: { location: Spot; childre
       <ForecastProvider spotId={location.id}>
         <ReportDateProvider timeZone={location.timezone}>
           <ForecastAnalytics location={location} />
-          <article className="mx-auto w-full max-w-[1480px] px-5 pb-24 pt-6 md:px-8 xl:px-12">
+          <article className="mx-auto w-full max-w-[1480px] px-4 pb-24 pt-3 sm:px-5 md:px-8 md:pt-6 xl:px-12">
             <section
               id="overview"
               data-report-section
@@ -42,8 +42,10 @@ export function LocationReport({ location, children }: { location: Spot; childre
               className="focus:outline-none"
             >
               <LocationHeader location={location} />
-              <ConditionsSummary timeZone={location.timezone} />
-              <IntegratedForecast timeZone={location.timezone} />
+              <PrimaryOverview timeZone={location.timezone} />
+              <IntegratedForecast timeZone={location.timezone}>
+                <DayConditions timeZone={location.timezone} />
+              </IntegratedForecast>
             </section>
 
             <TideEventTable />

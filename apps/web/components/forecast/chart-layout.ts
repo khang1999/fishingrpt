@@ -9,7 +9,22 @@ export function gutterLeft(width: number): number {
   return width < 560 ? 52 : 76;
 }
 
-export const LANES = {
+export interface Lane {
+  top: number;
+  height: number;
+}
+
+export interface Lanes {
+  tide: Lane;
+  axis: Lane;
+  periods: Lane;
+  activity: Lane;
+  wind: Lane;
+  weather: Lane;
+}
+
+/** The layout of a wide chart. */
+export const LANES: Lanes = {
   tide: { top: 32, height: 232 },
   /** Time-axis labels sit directly below the tide chart. */
   axis: { top: 270, height: 18 },
@@ -18,15 +33,41 @@ export const LANES = {
   activity: { top: 332, height: 34 },
   wind: { top: 378, height: 54 },
   weather: { top: 444, height: 54 },
-} as const;
+};
 
-export const CHART_HEIGHT = 506;
+/** A phone's tide lane is shorter so the curve and the tracks under it fit above the fold. */
+const COMPACT_LANES: Lanes = {
+  tide: { top: 28, height: 188 },
+  axis: { top: 222, height: 18 },
+  periods: { top: 248, height: 26 },
+  activity: { top: 282, height: 30 },
+  wind: { top: 322, height: 54 },
+  weather: { top: 384, height: 54 },
+};
+
+/** Below this chart width the compact layout applies. */
+export const COMPACT_WIDTH = 560;
+
+/** Width 0, before the chart has been measured, gets the wide layout. */
+export function lanesFor(width: number): Lanes {
+  return width > 0 && width < COMPACT_WIDTH ? COMPACT_LANES : LANES;
+}
+
+/** Bottom of the last lane, where full-height markers end. */
+export function lanesBottom(lanes: Lanes): number {
+  return lanes.weather.top + lanes.weather.height;
+}
+
+export function chartHeightFor(width: number): number {
+  return lanesBottom(lanesFor(width)) + 8;
+}
+
+export const CHART_HEIGHT = chartHeightFor(1000);
+/** Height of the compact chart, for placeholders that reserve its space. */
+export const COMPACT_CHART_HEIGHT = chartHeightFor(1);
 
 /** Space under the chart for the pinned-hour readout, reserved so pinning never shifts the page. */
 export const READOUT_HEIGHT = 30;
-
-/** Bottom of the last lane, where full-height markers end. */
-export const LANES_BOTTOM = LANES.weather.top + LANES.weather.height;
 
 /** Hourly rows show every nth hour so each cell keeps at least this many px. */
 export const MIN_HOUR_WIDTH = 34;

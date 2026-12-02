@@ -9,6 +9,7 @@ import { useActivityModel } from "@/lib/activity/useActivityModel";
 import { isDaylight, astronomyFor } from "@/lib/forecast/day";
 import { useReportDate } from "@/lib/forecast/report-date";
 import {
+  bestTimesCell,
   outlookCell,
   tideOverviewCells,
   weatherCells,
@@ -20,20 +21,10 @@ import { useAstronomy, useTides, useWeather } from "@/lib/hooks/forecast";
 import { usePreferences } from "@/lib/prefs/PreferencesProvider";
 import { cn } from "@/lib/utils";
 
-/** Labels shown while a cell loads, in the order the cells sit: tide, outlook, next high, next low, weather, wind. */
-const PLACEHOLDER_LABELS = ["Predicted tide now", "Today's outlook", "Next high", "Next low", "Weather now", "Peak wind"];
-/** The cell that carries the retry button for each dataset, so a failure shows it once. */
-const RETRY_AT = { tides: 0, activity: 1, weather: 4 } as const;
-
-const LABEL = "truncate text-[11px] font-medium uppercase tracking-[0.06em] text-ink-muted";
-const DETAIL = "mt-0.5 line-clamp-2 text-[13px] tabular-nums text-ink-secondary";
-
-/** Rules sit between rows on a phone and tablet; the wide layout is one open row. */
-const SLOT = cn(
-  "min-w-0 py-3.5 xl:py-1",
-  "max-xl:border-t max-xl:border-rule",
-  "max-md:nth-[-n+2]:border-t-0 md:max-xl:nth-[-n+3]:border-t-0",
-);
+/** Sentence-case labels, one size down from the values they name. */
+const LABEL = "truncate text-xs text-ink-muted";
+const DETAIL = "line-clamp-2 text-xs leading-4 tabular-nums text-ink-secondary";
+const VALUE = "truncate text-base font-semibold leading-6 tabular-nums text-ink";
 
 /** A height such as "2.4 ft" with the number large and the unit small. */
 function Figure({ value }: { value: string }) {
@@ -47,17 +38,18 @@ function Figure({ value }: { value: string }) {
   );
 }
 
-function CellValue({ cell, daylight }: { cell: SummaryCell; daylight: boolean }) {
+/** The two figures in the opening band: the tide as the one large number, the outlook as fish and a word. */
+function PrimaryValue({ cell }: { cell: SummaryCell }) {
   if (cell.id === "tide-now") {
     const Trend = cell.trend === "rising" ? ArrowUpRight : ArrowDownRight;
     return (
       <>
-        <dd className="mt-1 text-[34px] font-bold leading-[1.15] tabular-nums text-tide">
+        <dd className="text-[28px] font-bold leading-9 tabular-nums text-tide">
           <Figure value={cell.value} />
         </dd>
         {cell.detail && (
           <dd className={cn(DETAIL, "flex items-center gap-1")}>
-            {cell.trend && <Trend aria-hidden className="size-4 shrink-0" strokeWidth={2} />}
+            {cell.trend && <Trend aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />}
             {cell.detail}
           </dd>
         )}
@@ -65,41 +57,37 @@ function CellValue({ cell, daylight }: { cell: SummaryCell; daylight: boolean })
     );
   }
 
-  if (cell.rating) {
-    return (
-      <>
-        <dd className="mt-2 flex h-[22px] items-center">
+  return (
+    <>
+      {cell.rating && (
+        <dd className="flex h-5 items-center">
           <FishActivityRating level={cell.rating.level} missing={cell.rating.missing} variant="standard" showLabel={false} />
         </dd>
-        <dd title={cell.title} className="mt-1 truncate text-xl font-bold leading-7 text-ink">
-          {cell.value}
+      )}
+      <dd title={cell.title} className={VALUE}>
+        {cell.value}
+      </dd>
+      {cell.detail && (
+        <dd title={cell.title} className={DETAIL}>
+          {cell.detail}
         </dd>
-        {cell.detail && (
-          <dd title={cell.title} className={DETAIL}>
-            {cell.detail}
-          </dd>
-        )}
-        {cell.note && <dd className="mt-0.5 truncate text-[13px] tabular-nums text-ink-muted">{cell.note}</dd>}
-      </>
-    );
-  }
+      )}
+      {cell.note && <dd className="truncate text-xs leading-4 tabular-nums text-ink-muted">{cell.note}</dd>}
+    </>
+  );
+}
 
+function DetailValue({ cell, daylight }: { cell: SummaryCell; daylight: boolean }) {
   const lead: ReactNode =
     cell.id === "wind" ? (
-      <Wind aria-hidden className="size-5 shrink-0 text-accent" strokeWidth={1.75} />
+      <Wind aria-hidden className="size-[18px] shrink-0 text-accent" strokeWidth={1.75} />
     ) : cell.condition ? (
-      <WeatherIcon condition={cell.condition} daylight={daylight} className="size-6 shrink-0 text-ink-secondary" />
+      <WeatherIcon condition={cell.condition} daylight={daylight} className="size-5 shrink-0 text-ink-secondary" />
     ) : null;
 
   return (
     <>
-      <dd
-        title={cell.title}
-        className={cn(
-          "mt-1 flex items-center gap-2 truncate font-bold tabular-nums text-ink",
-          cell.compact ? "text-[17px] leading-8" : "text-xl leading-8",
-        )}
-      >
+      <dd title={cell.title} className={cn(VALUE, "flex items-center gap-1.5")}>
         {lead}
         <span className="truncate">{cell.value}</span>
       </dd>
@@ -108,26 +96,27 @@ function CellValue({ cell, daylight }: { cell: SummaryCell; daylight: boolean })
           {cell.detail}
         </dd>
       )}
+      {cell.note && <dd className="text-xs leading-4 text-ink-muted">{cell.note}</dd>}
     </>
   );
 }
 
 function Pending({ label, state, retry }: { label: string; state: DatasetState<unknown>; retry: boolean }) {
   return (
-    <div className={SLOT}>
+    <>
       <dt className={LABEL}>{label}</dt>
       {state.status === "loading" ? (
         <>
           {/* Same line heights as a loaded cell, so values arrive without moving the page */}
-          <dd aria-hidden className="mt-1 flex h-8 items-center">
-            <span className="h-5 w-24 rounded-sm bg-surface-sunken" />
+          <dd aria-hidden className="flex h-6 items-center">
+            <span className="h-4 w-20 rounded-sm bg-surface-sunken" />
           </dd>
-          <dd aria-hidden className="mt-0.5 flex h-[19.5px] items-center">
-            <span className="h-3 w-16 rounded-sm bg-surface-sunken/70" />
+          <dd aria-hidden className="flex h-4 items-center">
+            <span className="h-2.5 w-14 rounded-sm bg-surface-sunken/70" />
           </dd>
         </>
       ) : (
-        <dd className="mt-1 flex h-8 items-center truncate text-[13px] text-ink-muted">
+        <dd className="flex h-6 items-center truncate text-xs text-ink-muted">
           {state.status === "error" && retry ? (
             <button type="button" onClick={state.retry} className="font-medium text-accent hover:underline">
               Couldn&apos;t load · Retry
@@ -137,16 +126,20 @@ function Pending({ label, state, retry }: { label: string; state: DatasetState<u
           )}
         </dd>
       )}
-    </div>
+    </>
   );
 }
 
-/**
- * The overview's opening figures, set directly on the page with no boxes: the tide now, the day's
- * fishing outlook as a fish count, the next high and low, then weather and wind. Two columns on a
- * phone, three on a tablet, one open row on wide screens.
- */
-export function ConditionsSummary({ timeZone }: { timeZone: string }) {
+interface Slot {
+  key: string;
+  /** Shown while the cell is not there. */
+  label: string;
+  cell: SummaryCell | undefined;
+  state: DatasetState<unknown>;
+  retry?: boolean;
+}
+
+function useSlots(timeZone: string) {
   const { now, date, range, isToday } = useReportDate();
   const { preferences } = usePreferences();
   const tidesState = useTides();
@@ -169,46 +162,96 @@ export function ConditionsSummary({ timeZone }: { timeZone: string }) {
         )
       : true;
   const loading = { status: "loading" } as const;
+  const activityState: DatasetState<unknown> = ctx && activityBlocker ? activityBlocker : loading;
+  const tideState: DatasetState<unknown> = ctx ? tidesState : loading;
+  const weatherStateNow: DatasetState<unknown> = ctx ? weatherState : loading;
 
   const tideCells = ctx && tides ? tideOverviewCells(tides, ctx) : null;
   const weatherPair = ctx && weather ? weatherCells(weather, ctx) : null; // [wind, weather]
-  const cells: (SummaryCell | undefined)[] = [
-    tideCells?.[0],
-    ctx && activity ? outlookCell(activity, ctx) : undefined,
-    tideCells?.[1],
-    tideCells?.[2],
-    weatherPair?.[1],
-    weatherPair?.[0],
+
+  const primary: Slot[] = [
+    { key: "tide", label: "Predicted tide now", cell: tideCells?.[0], state: tideState, retry: true },
+    {
+      key: "outlook",
+      label: ctx?.isToday === false ? "Fishing outlook" : "Today's fishing outlook",
+      cell: ctx && activity ? outlookCell(activity, ctx) : undefined,
+      state: activityState,
+      retry: true,
+    },
   ];
-  const states: DatasetState<unknown>[] = [
-    ctx ? tidesState : loading,
-    ctx && activityBlocker ? activityBlocker : loading,
-    ctx ? tidesState : loading,
-    ctx ? tidesState : loading,
-    ctx ? weatherState : loading,
-    ctx ? weatherState : loading,
+  const details: Slot[] = [
+    {
+      key: "best",
+      label: "Best fishing windows",
+      cell: ctx && activity ? bestTimesCell(activity, ctx) : undefined,
+      state: activityState,
+    },
+    { key: "second", label: "Next high", cell: tideCells?.[1], state: tideState },
+    { key: "third", label: "Next low", cell: tideCells?.[2], state: tideState },
+    { key: "wind", label: "Peak wind", cell: weatherPair?.[0], state: weatherStateNow },
+    { key: "weather", label: "Weather now", cell: weatherPair?.[1], state: weatherStateNow, retry: true },
   ];
+  return { primary, details, daylight };
+}
+
+/**
+ * The two figures that open the page: the tide now and the day's fishing outlook, on one quiet band.
+ * Everything else about the day sits under the chart, where it can be read against it.
+ */
+export function PrimaryOverview({ timeZone }: { timeZone: string }) {
+  const { primary } = useSlots(timeZone);
+
+  return (
+    <dl
+      aria-label="Tide and fishing outlook"
+      className="mt-3 grid grid-cols-2 gap-x-4 rounded-md bg-surface-sunken/70 px-3.5 py-2.5 md:w-fit md:grid-cols-[repeat(2,max-content)] md:gap-x-16 md:px-5 md:py-3"
+    >
+      {primary.map(({ key, label, cell, state, retry }) => (
+        <div key={key} className="min-w-0">
+          {cell ? (
+            <>
+              <dt className={LABEL}>{cell.label}</dt>
+              <PrimaryValue cell={cell} />
+            </>
+          ) : (
+            <Pending label={label} state={state} retry={!!retry} />
+          )}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Under the chart: the best fishing windows, then the next high and low tide, then the wind and weather.
+ * Rows are separated by full-width rules and the columns have none; on a wide screen it is one row.
+ */
+export function DayConditions({ timeZone }: { timeZone: string }) {
+  const { details, daylight } = useSlots(timeZone);
 
   return (
     <dl
       aria-label="Conditions summary"
-      className="mt-6 grid grid-cols-2 gap-x-8 border-b border-rule md:grid-cols-3 xl:grid-cols-6 xl:pb-5"
+      className="mt-3 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-[minmax(0,1.9fr)_repeat(4,minmax(0,1fr))]"
     >
-      {cells.map((cell, i) =>
-        cell ? (
-          <div key={cell.id} className={SLOT}>
-            <dt className={LABEL}>{cell.label}</dt>
-            <CellValue cell={cell} daylight={daylight} />
-          </div>
-        ) : (
-          <Pending
-            key={PLACEHOLDER_LABELS[i]}
-            label={PLACEHOLDER_LABELS[i]}
-            state={states[i]}
-            retry={i === RETRY_AT.tides || i === RETRY_AT.activity || i === RETRY_AT.weather}
-          />
-        ),
-      )}
+      {details.map(({ key, label, cell, state, retry }, i) => (
+        <div
+          key={key}
+          className={cn(
+            "min-w-0 border-t border-rule py-2.5 pr-4 xl:py-3",
+            i === 0 && "col-span-2 md:col-span-4 xl:col-span-1",
+          )}
+        >
+          {cell ? (
+            <>
+              <dt className={LABEL}>{cell.label}</dt>
+              <DetailValue cell={cell} daylight={daylight} />
+            </>
+          ) : (
+            <Pending label={label} state={state} retry={!!retry} />
+          )}
+        </div>
+      ))}
     </dl>
   );
 }

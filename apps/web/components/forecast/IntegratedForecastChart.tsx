@@ -39,13 +39,13 @@ import { cn } from "@/lib/utils";
 
 import { echarts } from "./echarts";
 import {
-  CHART_HEIGHT,
   GUTTER_RIGHT,
-  LANES,
-  LANES_BOTTOM,
   READOUT_HEIGHT,
+  chartHeightFor,
   gutterLeft,
   hourStep,
+  lanesBottom,
+  lanesFor,
   plotWidth,
   timeToX,
 } from "./chart-layout";
@@ -116,7 +116,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
     chart.getZr().on("click", (event: { offsetX: number; offsetY: number }) => {
       const { range: r, width: w } = geometry.current;
       const left = gutterLeft(w);
-      if (event.offsetX < left || event.offsetX > left + plotWidth(w) || event.offsetY > LANES_BOTTOM) return;
+      if (event.offsetX < left || event.offsetX > left + plotWidth(w) || event.offsetY > lanesBottom(lanesFor(w))) return;
       const t = snapToHour(r.start + ((event.offsetX - left) / plotWidth(w)) * (r.end - r.start), r);
       let pinned = false;
       setPinned((current) => {
@@ -167,6 +167,9 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
   const hourWidth = width > 0 ? plotWidth(width) / ((range.end - range.start) / HOUR_MS) : 0;
   const step = hourStep(hourWidth);
   const gutter = gutterLeft(width);
+  const LANES = lanesFor(width);
+  const LANES_BOTTOM = lanesBottom(LANES);
+  const CHART_HEIGHT = chartHeightFor(width);
   const shownHours = hours.filter((_, i) => i % step === 0);
   const day = astronomy ? astronomyFor(astronomy.days, props.date) : null;
   const x = (t: number) => timeToX(t, range.start, range.end, width);
@@ -248,8 +251,9 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
         tabIndex={0}
         aria-label={`${describe(props, tides, astronomy, activity)} Use the left and right arrow keys to inspect an hour.`}
         onKeyDown={onKeyDown}
-        className="relative cursor-crosshair rounded-sm"
-        style={{ height: CHART_HEIGHT }}
+        // Until the chart is measured, CSS picks the height a phone or wide screen will end up with
+        className={cn("relative cursor-crosshair rounded-sm", width === 0 && "h-[446px] sm:h-[506px]")}
+        style={width > 0 ? { height: CHART_HEIGHT } : undefined}
       >
         <div ref={containerRef} aria-hidden className="absolute inset-0" style={{ touchAction: "pan-y" }} />
 
@@ -504,7 +508,8 @@ function PinnedReadout({ input, onClear }: { input: TooltipInput | null; onClear
         </>
       ) : (
         <span className="text-xs text-ink-muted">
-          Click the chart, or focus it and use the arrow keys, to pin an hour.
+          <span className="sm:hidden">Tap the chart to inspect an hour.</span>
+          <span className="max-sm:hidden">Click the chart, or focus it and use the arrow keys, to pin an hour.</span>
         </span>
       )}
     </div>
@@ -617,6 +622,7 @@ type AnyOption = Record<string, unknown>;
 
 function buildOption(i: OptionInput): echarts.EChartsCoreOption {
   const { range, colors: c, timeZone: tz } = i;
+  const LANES = lanesFor(i.width);
   const toUnit = (m: number) => convertHeight(m, i.heightUnit);
   // The activity lane is last in the index order but sits between periods and wind on screen
   const lanes = [LANES.tide, LANES.periods, LANES.wind, LANES.weather, LANES.activity];
@@ -729,6 +735,10 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     }
 
     const events = eventsInRange(i.tides.events, range);
+    // A label is about 64 px wide. One nearer an end than half of that is nudged back inside rather than clipped;
+    // ECharts ignores `align` for labels above and below a point.
+    const LABEL_HALF = 32;
+    const plotW = plotWidth(i.width);
     series.push({
       id: "tide-events",
       type: "scatter",
@@ -741,13 +751,16 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
       data: events.map((e) => {
         const t = Date.parse(e.time);
         const f = (t - range.start) / (range.end - range.start);
+        const toLeft = f * plotW;
+        const toRight = (1 - f) * plotW + GUTTER_RIGHT;
+        const shift = toLeft < LABEL_HALF ? LABEL_HALF - toLeft : toRight < LABEL_HALF ? toRight - LABEL_HALF : 0;
         return {
           value: [t, toUnit(e.heightM)],
           label: {
             show: true,
             position: e.type === "high" ? "top" : "bottom",
             distance: 9,
-            align: f < 0.04 ? "left" : f > 0.96 ? "right" : "center",
+            offset: [shift, 0],
             formatter: `{t|${formatTime(e.time, tz, i.timeFormat)}}\n{h|${formatHeightValue(e.heightM, i.heightUnit)} ${i.heightUnit}}`,
             // A surface-colored halo keeps labels legible over gridlines and shading
             rich: {

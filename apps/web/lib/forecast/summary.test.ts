@@ -95,11 +95,12 @@ describe("fishing activity cells", () => {
     now: s.at(10),
   };
 
-  it("rates the whole day as a fish count, with the best time beneath", () => {
+  it("rates the whole day as a fish count, leaving the best times to their own cell", () => {
     expect(outlookCell(s.model, day)).toMatchObject({
-      label: "Day's outlook",
+      label: "Fishing outlook",
       value: "Peak activity",
-      detail: "Best 4:30–6:30 AM",
+      detail: "4/4 for the day",
+      title: expect.stringContaining("4:30–6:30 AM"),
       note: null,
       rating: { level: 4, missing: [] },
     });
@@ -108,9 +109,9 @@ describe("fishing activity cells", () => {
   it("adds how the rating stands this hour on today", () => {
     const today = { ...day, isToday: true, now: s.at(5.5) };
     expect(outlookCell(s.model, today)).toMatchObject({
-      label: "Today's outlook",
+      label: "Today's fishing outlook",
       value: "Peak activity",
-      detail: "Best 4:30–6:30 AM",
+      detail: "4/4 for the day",
       note: "Now: 4/4 Peak",
       rating: { level: 4 },
     });
@@ -118,9 +119,10 @@ describe("fishing activity cells", () => {
     expect(outlookCell(s.model, { ...today, now: s.at(15.2) })).toMatchObject({ note: "Now: 1/4 Low" });
   });
 
-  it("says when no High or Peak window is left", () => {
+  it("keeps the day's rating after the last window has passed", () => {
     expect(outlookCell(s.model, { ...day, isToday: true, now: s.at(21) })).toMatchObject({
-      detail: "No best time left today",
+      detail: "4/4 for the day",
+      title: expect.stringContaining("None left today"),
     });
   });
 
@@ -136,9 +138,10 @@ describe("fishing activity cells", () => {
 
   it("lists primary windows with secondary windows noted", () => {
     expect(bestTimesCell(s.model, day)).toMatchObject({
-      label: "Best fishing times",
+      label: "Best fishing windows",
       value: "4:30–6:30 AM",
       detail: "also 7:15–8:00 PM",
+      note: "Moving tide, dawn light, major solunar period",
     });
   });
 
@@ -254,7 +257,7 @@ describe("weather cells", () => {
     };
     expect(weatherCells(combined, ctx)[0]).toMatchObject({
       value: "16 kn SW",
-      detail: "Observed 11 kn · forecast 16 kn",
+      detail: "Observed 11\u00a0kn · forecast 16\u00a0kn",
     });
   });
 

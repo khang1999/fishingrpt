@@ -16,7 +16,8 @@ export function DemonstrationDataIndicator() {
           className="inline-flex h-6 items-center gap-1.5 rounded-sm border border-rule-strong px-2 text-xs text-ink-secondary hover:text-ink"
         >
           <FlaskConical aria-hidden className="size-3.5" strokeWidth={1.75} />
-          Demonstration data
+          <span className="max-sm:hidden">Demonstration data</span>
+          <span className="sm:hidden">Demo data</span>
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">
