@@ -97,17 +97,30 @@ function Legend({
         Minor period
       </li>
       <li className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        <span className="text-ink">Peak fishing:</span>
+        <span className="text-ink">Best times:</span>
+        <span
+          aria-hidden
+          className="flex gap-0.5 rounded-[2px] px-1 py-0.5"
+          style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)" }}
+        >
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+        </span>
+        <span title={ACTIVITY_LEVELS.map((l) => `${l}/4 ${ACTIVITY_LABELS[l]}`).join(", ")}>High</span>
         <span
           aria-hidden
           className="flex gap-0.5 rounded-[2px] px-1 py-0.5"
           style={{ background: "color-mix(in srgb, var(--accent) 34%, transparent)" }}
         >
           <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
+          <FishIcon active className="h-[7px] w-3.5" />
         </span>
-        <span title={ACTIVITY_LEVELS.map((l) => `${l}/4 ${ACTIVITY_LABELS[l]}`).join(", ")}>Peak activity (4/4)</span>
+        <span>Peak</span>
         <span>
-          Blank means no Peak, not missing data. High and lower ratings are in the hourly readout.
+          The day's strongest windows. Blank is not missing data; each hour's rating is in the readout.
           {hasUnavailable && " A dashed outline means activity could not be rated."}
         </span>
       </li>

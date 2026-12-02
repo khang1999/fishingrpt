@@ -3,9 +3,9 @@
 import { ArrowUp, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { FISH_PATH, peakFish } from "@/components/activity/fish";
+import { FISH_PATH, fishRow } from "@/components/activity/fish";
 import { SectionMessage } from "@/components/status/SectionMessage";
-import { buildActivityModel, PEAK_LEVEL, type ActivityModel } from "@/lib/activity/engine";
+import { buildActivityModel, type ActivityModel } from "@/lib/activity/engine";
 import { levelText, unavailableText } from "@/lib/activity/describe";
 import { compassPoint } from "@/lib/format/direction";
 import { formatHourTick, formatTime } from "@/lib/format/time";
@@ -377,7 +377,7 @@ export default function IntegratedForecastChart(props: IntegratedForecastChartPr
             <LaneLabel gutter={gutter} top={LANES.daylight.top + LANES.daylight.height / 2} text="Daylight" muted small />
           )}
           <LaneLabel gutter={gutter} top={LANES.periods.top + LANES.periods.height / 2} text="Periods" />
-          <LaneLabel gutter={gutter} top={LANES.activity.top + LANES.activity.height / 2} text="Peak fishing" small />
+          <LaneLabel gutter={gutter} top={LANES.activity.top + LANES.activity.height / 2} text="Best times" small />
           <LaneLabel gutter={gutter} top={LANES.wind.top + 9} text="Wind" />
           <LaneLabel
             gutter={gutter}
@@ -966,12 +966,15 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
     });
   }
 
-  // Peak fishing: only the stretches rated Peak are drawn, as continuous segments between the instants the
-  // rating actually changes. Everything else is blank, High included: those are real ratings, not missing
-  // data, and the readout still gives them. A stretch that cannot be rated is outlined and dashed, so an
-  // empty lane (no Peak today) is never mistaken for missing data.
+  // Best times: the day's strongest couple of windows, drawn as continuous segments between the instants the
+  // rating actually changes, with fish for the strength (three for High, four for Peak). Everything else is
+  // blank, including real High ratings the readout still gives. A stretch that cannot be rated is outlined and
+  // dashed, so a blank lane is never mistaken for missing data.
   if (i.activity) {
-    const spans = i.activity.spans(range).filter((s) => s.level === null || s.level >= PEAK_LEVEL);
+    const spans = [
+      ...i.activity.highlights(range),
+      ...i.activity.spans(range).filter((s) => s.level === null),
+    ].sort((a, b) => a.start - b.start);
     series.push({
       id: "activity",
       type: "custom",
@@ -1014,18 +1017,18 @@ function buildOption(i: OptionInput): echarts.EChartsCoreOption {
           }
           return { type: "group", children };
         }
+        const peak = level === 4;
         const children: AnyOption[] = [
           {
             type: "rect",
             shape: { x: x0, y: top, width: w, height, r: 2 },
-            style: { fill: withAlpha(c.accent, 0.34) },
+            style: { fill: withAlpha(c.accent, peak ? 0.34 : 0.18) },
           },
         ];
-        const fish = peakFish(w, height);
-        if (fish) {
+        for (const box of fishRow(level, w, height)) {
           children.push({
             type: "path",
-            shape: { pathData: FISH_PATH, x: x0 + fish.x, y: top + fish.y, width: fish.w, height: fish.h },
+            shape: { pathData: FISH_PATH, x: x0 + box.x, y: top + box.y, width: box.w, height: box.h },
             style: { fill: c.accent },
           });
         }

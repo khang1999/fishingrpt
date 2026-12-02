@@ -309,6 +309,37 @@ describe("daily rating", () => {
   });
 });
 
+describe("highlights", () => {
+  it("keeps the strongest windows, in time order, as High and Peak spans", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    const windows = model.windows(range);
+    expect(windows.length).toBeGreaterThanOrEqual(2);
+    const out = model.highlights(range, 1);
+    // One window: the one with the Peak, whole, with its High edges and its Peak
+    const lead = windows.find((w) => w.peaks.length > 0)!;
+    expect(out[0].start).toBe(lead.start);
+    expect(out[out.length - 1].end).toBe(lead.end);
+    expect(out.some((s) => s.level === 4)).toBe(true);
+    expect(out.every((s) => s.level === 3 || s.level === 4)).toBe(true);
+  });
+
+  it("never shows more than a couple of windows, and fewer when the day has fewer", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    const count = (spans: { start: number; end: number }[]) =>
+      spans.filter((s, i) => i === 0 || s.start !== spans[i - 1].end).length;
+    expect(count(model.highlights(range))).toBeLessThanOrEqual(2);
+    expect(count(model.highlights(range, 1))).toBe(1);
+    expect(model.highlights({ start: range.start, end: range.start + 3_600_000 })).toEqual([]);
+  });
+
+  it("does not change what the model rates", () => {
+    const { model, range } = scenario({ periods: [[5, 6, "major"]] });
+    const before = JSON.stringify(model.windows(range));
+    model.highlights(range);
+    expect(JSON.stringify(model.windows(range))).toBe(before);
+  });
+});
+
 describe("rating spans", () => {
   it("cuts the day at the exact instants the rating changes, not at whole hours", () => {
     const { model, at, range } = scenario({ periods: [[5, 6, "major"]] });
@@ -409,7 +440,7 @@ describe("independence from user preferences and weather", () => {
   it("takes only tide events, astronomy and a time zone", () => {
     // The model has no parameter for tidal windows or weather, so neither can change a rating
     const { model } = scenario();
-    expect(Object.keys(model).sort()).toEqual(["at", "day", "hours", "spans", "windows"]);
+    expect(Object.keys(model).sort()).toEqual(["at", "day", "highlights", "hours", "spans", "windows"]);
   });
 });
 

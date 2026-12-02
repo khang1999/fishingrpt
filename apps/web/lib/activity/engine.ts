@@ -54,8 +54,8 @@ export const MIN_WINDOW_MS = 30 * MINUTE_MS;
 export const SUSTAINED_HOURS = 2;
 /** The lowest level that counts as a favorable window. */
 export const FAVORABLE_LEVEL: ActivityLevel = 3;
-/** The strongest alignment of conditions: the only level the timeline lane highlights. */
-export const PEAK_LEVEL: ActivityLevel = 4;
+/** How many windows the day's timeline lane highlights: a couple, the strongest. */
+export const HIGHLIGHT_LIMIT = 2;
 
 /** Inputs a rating can be missing. Weather is not one of them. */
 export type MissingInput = "tides" | "sunlight" | "solunar";
@@ -131,6 +131,11 @@ export interface ActivityModel {
    * span has the exact boundaries the rating changes at. Same ratings as `at`, for drawing intervals.
    */
   spans(range: TimeSpan): ActivitySpan[];
+  /**
+   * The strongest `limit` windows of the range as High and Peak spans, in time order, for the timeline lane.
+   * Presentation only: ratings and the window list are unchanged, and a day with fewer windows shows fewer.
+   */
+  highlights(range: TimeSpan, limit?: number): ActivitySpan[];
   day(range: TimeSpan): DayActivity;
 }
 
@@ -289,6 +294,22 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
     return out;
   }
 
+  function highlights(range: TimeSpan, limit = HIGHLIGHT_LIMIT): ActivitySpan[] {
+    const strength = (w: ActivityWindow) => [
+      w.level,
+      w.peaks.reduce((total, p) => total + (p.end - p.start), 0),
+      w.end - w.start,
+    ];
+    const ranked = [...windows(range)].sort((a, b) => {
+      const [x, y] = [strength(a), strength(b)];
+      return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || a.start - b.start;
+    });
+    return ranked
+      .slice(0, limit)
+      .sort((a, b) => a.start - b.start)
+      .flatMap((w) => spans(w).filter((s) => s.level !== null && s.level >= FAVORABLE_LEVEL));
+  }
+
   function hours(range: TimeSpan): ActivityHour[] {
     const out: ActivityHour[] = [];
     for (let start = range.start; start < range.end; start += HOUR_MS) {
@@ -319,7 +340,7 @@ export function buildActivityModel(input: ActivityInput): ActivityModel {
     return { level, missing: [...missing], hours: hourly, windows: windows(range) };
   }
 
-  return { at, hours, windows, spans, day };
+  return { at, hours, windows, spans, highlights, day };
 }
 
 /** The clock hour containing `t`, if it is inside the range. */
