@@ -271,6 +271,12 @@ def test_a_value_the_chosen_report_lacks_comes_from_another_in_the_same_hour() -
     assert hour.observation.reported_at == utc(2026, 11, 30, 9, 30)  # the fuller report's time
 
 
+def test_a_gust_without_a_sustained_wind_is_not_shown() -> None:
+    report = {**reports_template(), "windSpeedMs": None, "windFromDeg": None, "windGustMs": 9.0}
+    hour = observed_hours([report], "KORF", START, END)[utc(2026, 11, 30, 9)]
+    assert hour.wind_speed_ms is None and hour.wind_gust_ms is None
+
+
 def test_a_calm_wind_has_no_direction() -> None:
     reports = normalize_observations(
         {

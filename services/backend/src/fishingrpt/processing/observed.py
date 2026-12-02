@@ -158,7 +158,8 @@ def observed_hours(
             humidity=value("humidity"),
             pressure_hpa=value("pressureHpa"),
             wind_speed_ms=wind["windSpeedMs"] if wind else None,
-            wind_gust_ms=max(gusts) if gusts else None,
+            # A gust is only meaningful beside a sustained wind from the same hour
+            wind_gust_ms=max(gusts) if gusts and wind else None,
             wind_from_deg=wind.get("windFromDeg") if wind else best.get("windFromDeg"),
         )
     return hours
