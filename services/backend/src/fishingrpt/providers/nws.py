@@ -209,7 +209,8 @@ def normalize_observations(payload: dict[str, Any]) -> list[dict[str, Any]]:
             "windSpeedMs": speed,
             # A gust below the sustained speed is not a gust
             "windGustMs": gust if gust is not None and (speed is None or gust >= speed) else None,
-            "windFromDeg": None if direction is None else direction % 360,
+            # A calm wind has no direction, whatever the station's code for it says
+            "windFromDeg": None if direction is None or speed == 0 else direction % 360,
             "condition": condition_from_observation(p.get("presentWeather"), p.get("cloudLayers")),
             "cloudCover": sky_cover_from_layers(p.get("cloudLayers")),
             "humidity": None if humidity is None else round(humidity, 2),
